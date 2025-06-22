@@ -1,5 +1,6 @@
 import { Section, PagePlan } from '../types';
 import { formatCode } from './formatterService';
+import { wrapSectionCode } from '../utils/sectionPlaceholders';
 
 export async function composePage(sections: Section[], pagePlan?: PagePlan): Promise<{ html: string; css: string; js: string }> {
   // Sort sections by their order in the plan
@@ -19,7 +20,7 @@ export async function composePage(sections: Section[], pagePlan?: PagePlan): Pro
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    ${sortedSections.map(section => section.html).join('\n    ')}
+    ${sortedSections.map(section => wrapSectionCode(section).html).join('\n    ')}
     <script src="script.js"></script>
 </body>
 </html>`;
@@ -41,7 +42,7 @@ body {
 /* Section Styles */
 ${pagePlan?.globalStyles || ''}
 
-${sortedSections.map(section => section.css || '').join('\n\n')}`;
+${sortedSections.map(section => wrapSectionCode(section).css || '').join('\n\n')}`;
 
   // Combine all JavaScript
   const combinedJs = `// Page JavaScript
@@ -52,7 +53,7 @@ document.addEventListener('DOMContentLoaded', function() {
     ${pagePlan?.globalScripts || ''}
     
     // Section-specific functionality
-    ${sortedSections.map(section => section.js || '').join('\n\n    ')}
+    ${sortedSections.map(section => wrapSectionCode(section).js || '').join('\n\n    ')}
 });`;
 
   try {

@@ -6,6 +6,7 @@ import { GeneratedFiles, PageState } from '../types';
 import { Eye, Code, Download, ExternalLink, Globe, Loader2, CheckCircle, AlertCircle, Copy } from 'lucide-react';
 import { deployToNetlify, DeployResult } from '../services/netlifyApi';
 import { buildZip } from '../utils/buildZip';
+import { prepareFilesForExport, prepareFilesForPreview } from '../utils/previewUtils';
 
 interface CodePreviewPanelProps {
   generatedFiles?: GeneratedFiles;
@@ -31,10 +32,13 @@ export function CodePreviewPanel({ generatedFiles, pageState, onRegenerateSectio
   const handleDownloadFiles = async () => {
     if (generatedFiles) {
       try {
+        // Prepare files for export (remove placeholders)
+        const cleanFiles = prepareFilesForExport(generatedFiles);
+        
         const zipBlob = await buildZip({
-          html: generatedFiles.html,
-          css: generatedFiles.css,
-          js: generatedFiles.js
+          html: cleanFiles.html,
+          css: cleanFiles.css,
+          js: cleanFiles.js
         });
         
         const url = URL.createObjectURL(zipBlob);
@@ -59,8 +63,15 @@ export function CodePreviewPanel({ generatedFiles, pageState, onRegenerateSectio
     const jsFile = files.find(f => f.name === 'script.js');
 
     if (htmlFile) {
-      // Start with the HTML content
-      let htmlContent = htmlFile.content;
+      // Prepare files for preview (remove placeholders)
+      const cleanFiles = prepareFilesForPreview({
+        html: htmlFile.content,
+        css: cssFile?.content || '',
+        js: jsFile?.content || ''
+      });
+      
+      // Start with the cleaned HTML content
+      let htmlContent = cleanFiles.html;
       
       // Remove any existing external CSS/JS references
       htmlContent = htmlContent.replace(/<link[^>]*rel=["']stylesheet["'][^>]*>/gi, '');
@@ -68,8 +79,8 @@ export function CodePreviewPanel({ generatedFiles, pageState, onRegenerateSectio
       htmlContent = htmlContent.replace(/<script[^>]*src=["']script\.js["'][^>]*><\/script>/gi, '');
       
       // Inject CSS directly into the head
-      if (cssFile && cssFile.content.trim()) {
-        const cssTag = `<style>${cssFile.content}</style>`;
+      if (cleanFiles.css && cleanFiles.css.trim()) {
+        const cssTag = `<style>${cleanFiles.css}</style>`;
         if (htmlContent.includes('</head>')) {
           htmlContent = htmlContent.replace('</head>', `  ${cssTag}\n</head>`);
         } else if (htmlContent.includes('<head>')) {
@@ -81,8 +92,8 @@ export function CodePreviewPanel({ generatedFiles, pageState, onRegenerateSectio
       }
       
       // Inject JavaScript directly before closing body tag
-      if (jsFile && jsFile.content.trim()) {
-        const jsTag = `<script>${jsFile.content}</script>`;
+      if (cleanFiles.js && cleanFiles.js.trim()) {
+        const jsTag = `<script>${cleanFiles.js}</script>`;
         if (htmlContent.includes('</body>')) {
           htmlContent = htmlContent.replace('</body>', `  ${jsTag}\n</body>`);
         } else {

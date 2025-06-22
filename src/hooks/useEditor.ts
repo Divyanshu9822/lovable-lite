@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { EditorState, EditorFile, GeneratedFiles } from '../types';
+import { prepareFilesForPreview } from '../utils/previewUtils';
 
 const DEFAULT_FILES: EditorFile[] = [
   {
@@ -84,12 +85,15 @@ export function useEditor() {
   }, []);
 
   const loadGeneratedFiles = useCallback((generatedFiles: GeneratedFiles) => {
+    // Prepare files for editing (remove placeholders for clean editing experience)
+    const cleanFiles = prepareFilesForPreview(generatedFiles);
+    
     setState(prev => ({
       ...prev,
       files: [
-        { name: 'index.html', content: generatedFiles.html, language: 'html' },
-        { name: 'style.css', content: generatedFiles.css, language: 'css' },
-        { name: 'script.js', content: generatedFiles.js, language: 'javascript' }
+        { name: 'index.html', content: cleanFiles.html, language: 'html' },
+        { name: 'style.css', content: cleanFiles.css, language: 'css' },
+        { name: 'script.js', content: cleanFiles.js, language: 'javascript' }
       ]
     }));
   }, []);

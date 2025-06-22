@@ -8,6 +8,7 @@ import {
   getEditPlanningPrompt,
   getEditSectionPrompt
 } from '../prompts/editSectionPrompt';
+import { wrapSectionCode } from '../utils/sectionPlaceholders';
 
 /**
  * Analyzes user edit request and identifies which sections need to be modified
@@ -83,10 +84,20 @@ export async function regenerateSection(
       const formattedCss = parsedResponse.css ? await formatCode(parsedResponse.css, 'css') : section.css || '';
       const formattedJs = parsedResponse.js ? await formatCode(parsedResponse.js, 'js') : section.js || '';
 
-      return {
+      // Create a temporary section object to wrap with placeholders
+      const editedSection: Section = {
+        ...section,
         html: formattedHtml,
         css: formattedCss,
         js: formattedJs
+      };
+
+      // Return the wrapped section code
+      const wrappedSection = wrapSectionCode(editedSection);
+      return {
+        html: wrappedSection.html,
+        css: wrappedSection.css || '',
+        js: wrappedSection.js || ''
       };
     },
     {
@@ -100,11 +111,12 @@ export async function regenerateSection(
       onFailure: (error, attempts) => {
         console.error(`Failed to edit section ${section.name} after ${attempts} attempts:`, error);
         
-        // Return the original section content instead of throwing
+        // Return the original section content wrapped with placeholders
+        const wrappedSection = wrapSectionCode(section);
         return {
-          html: section.html,
-          css: section.css || '',
-          js: section.js || ''
+          html: wrappedSection.html,
+          css: wrappedSection.css || '',
+          js: wrappedSection.js || ''
         };
       }
     }

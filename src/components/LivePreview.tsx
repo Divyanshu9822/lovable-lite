@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { EditorFile } from '../types';
+import { prepareFilesForPreview } from '../utils/previewUtils';
 
 interface LivePreviewProps {
   files: EditorFile[];
@@ -19,8 +20,15 @@ export function LivePreview({ files }: LivePreviewProps) {
         const jsFile = files.find(f => f.name === 'script.js');
 
         if (htmlFile) {
-          // Start with the HTML content
-          let htmlContent = htmlFile.content;
+          // Prepare files for preview (remove placeholders)
+          const cleanFiles = prepareFilesForPreview({
+            html: htmlFile.content,
+            css: cssFile?.content || '',
+            js: jsFile?.content || ''
+          });
+          
+          // Start with the cleaned HTML content
+          let htmlContent = cleanFiles.html;
           
           // Remove any existing external CSS/JS references
           htmlContent = htmlContent.replace(/<link[^>]*rel=["']stylesheet["'][^>]*>/gi, '');
@@ -28,8 +36,8 @@ export function LivePreview({ files }: LivePreviewProps) {
           htmlContent = htmlContent.replace(/<script[^>]*src=["']script\.js["'][^>]*><\/script>/gi, '');
           
           // Inject CSS directly into the head
-          if (cssFile && cssFile.content.trim()) {
-            const cssTag = `<style>${cssFile.content}</style>`;
+          if (cleanFiles.css && cleanFiles.css.trim()) {
+            const cssTag = `<style>${cleanFiles.css}</style>`;
             if (htmlContent.includes('</head>')) {
               htmlContent = htmlContent.replace('</head>', `  ${cssTag}\n</head>`);
             } else if (htmlContent.includes('<head>')) {
@@ -41,8 +49,8 @@ export function LivePreview({ files }: LivePreviewProps) {
           }
           
           // Inject JavaScript directly before closing body tag
-          if (jsFile && jsFile.content.trim()) {
-            const jsTag = `<script>${jsFile.content}</script>`;
+          if (cleanFiles.js && cleanFiles.js.trim()) {
+            const jsTag = `<script>${cleanFiles.js}</script>`;
             if (htmlContent.includes('</body>')) {
               htmlContent = htmlContent.replace('</body>', `  ${jsTag}\n</body>`);
             } else {

@@ -3,6 +3,7 @@ import { PagePlan, Section, SectionPlan } from '../../types';
 import { generatePagePlan, generateSection } from '../../services/pageGenService';
 import { composePage } from '../../services/pageComposer';
 import { identifyEditTargets, executeEditPlan } from '../../services/pageEditService';
+import { parseSectionsFromFiles, hasPlaceholders, unwrapSectionCode } from '../../utils/sectionPlaceholders';
 
 export interface GenerationState {
   // Page state
@@ -319,16 +320,21 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       // Step 4: Edit all sections in parallel
       const editResults = await executeEditPlan(userPrompt, plan, sections, updateProgress);
       
-      // Step 5: Update all sections with edited code
+      // Step 5: Update all sections with edited code (unwrap from placeholders)
       set(state => ({
         sections: state.sections.map(section => {
           const editedSection = editResults.get(section.id);
           if (editedSection) {
+            // Unwrap the section code from placeholders for storage in state
+            const unwrappedHtml = unwrapSectionCode(editedSection.html, section.id, 'html');
+            const unwrappedCss = unwrapSectionCode(editedSection.css, section.id, 'css');
+            const unwrappedJs = unwrapSectionCode(editedSection.js, section.id, 'js');
+            
             return {
               ...section,
-              html: editedSection.html,
-              css: editedSection.css,
-              js: editedSection.js,
+              html: unwrappedHtml || editedSection.html,
+              css: unwrappedCss || editedSection.css,
+              js: unwrappedJs || editedSection.js,
               isGenerating: false,
               isGenerated: true
             };
@@ -420,13 +426,22 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       return;
     }
     
-    console.log('Restoring page state from files:', { hasFiles: !!(files.html || files.css || files.js), pagePlan: !!pagePlan });
+    console.log('Restoring page state from files:', {
+      hasFiles: !!(files.html || files.css || files.js),
+      pagePlan: !!pagePlan,
+      hasPlaceholders: hasPlaceholders(files)
+    });
     
     if (files.html || files.css || files.js) {
       let restoredSections: Section[] = [];
       
-      if (pagePlan && pagePlan.sections && pagePlan.sections.length > 0) {
-        // When we have a plan, create sections based on the plan structure
+      // Check if files contain section placeholders
+      if (hasPlaceholders(files)) {
+        // Parse sections from placeholders
+        restoredSections = parseSectionsFromFiles(files, pagePlan);
+        console.log('Page state restored from placeholders:', restoredSections.length, 'sections');
+      } else if (pagePlan && pagePlan.sections && pagePlan.sections.length > 0) {
+        // Legacy: When we have a plan but no placeholders, create mock sections
         // But also store the actual files in a special way for getComposedPage to use
         restoredSections = pagePlan.sections.map(sectionPlan => ({
           id: sectionPlan.id,
@@ -451,7 +466,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
           isGenerating: false
         });
         
-        console.log('Page state restored with plan-based sections:', restoredSections.length - 1);
+        console.log('Page state restored with legacy plan-based sections:', restoredSections.length - 1);
       } else {
         // Fallback: create a single section representing the entire page
         restoredSections = [{
