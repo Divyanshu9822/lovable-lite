@@ -3,11 +3,11 @@ import { FileEditor } from './FileEditor';
 import { LivePreview } from './LivePreview';
 import { useEditor } from '../hooks/useEditor';
 import { GeneratedFiles, PageState } from '../types';
-import { Eye, Code, Download, ExternalLink, Globe, Loader2, CheckCircle, AlertCircle, Copy, RefreshCw } from 'lucide-react';
+import { Eye, Code, Download, ExternalLink, Globe, Loader2, CheckCircle, AlertCircle, Copy } from 'lucide-react';
 import { deployToNetlify, DeployResult } from '../services/netlifyApi';
 import { buildZip } from '../utils/buildZip';
 
-interface WorkspaceInterfaceProps {
+interface CodePreviewPanelProps {
   generatedFiles?: GeneratedFiles;
   pageState?: PageState;
   onRegenerateSection?: (sectionId: string) => void;
@@ -15,7 +15,7 @@ interface WorkspaceInterfaceProps {
 
 type ViewMode = 'preview' | 'code';
 
-export function WorkspaceInterface({ generatedFiles, pageState, onRegenerateSection }: WorkspaceInterfaceProps) {
+export function CodePreviewPanel({ generatedFiles, pageState, onRegenerateSection }: CodePreviewPanelProps) {
   const { files, activeFile, updateFileContent, setActiveFile, loadGeneratedFiles } = useEditor();
   const [viewMode, setViewMode] = useState<ViewMode>('preview');
   const [isDeploying, setIsDeploying] = useState(false);

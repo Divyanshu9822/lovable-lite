@@ -4,7 +4,7 @@ import { useAppStore } from '../../store';
 import { useChatFlow } from '../../hooks/useChatFlow';
 import { MessageBubble } from '../MessageBubble';
 import { ChatInput } from '../ChatInput';
-import { WorkspaceInterface } from '../WorkspaceInterface';
+import { CodePreviewPanel } from '../CodePreviewPanel';
 import { GeneratedFiles } from '../../types';
 import bg from '../../assets/bg.png';
 
@@ -241,7 +241,7 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
           {/* Right Panel - Workspace */}
           <div className="flex-1 bg-onyx-bg-secondary flex flex-col">
             {hasGeneratedFiles && composedFiles ? (
-              <WorkspaceInterface
+              <CodePreviewPanel
                 generatedFiles={composedFiles}
                 pageState={pageState}
                 onRegenerateSection={handleRegenerateSection}
