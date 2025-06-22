@@ -1,13 +1,11 @@
 import React, { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../../store';
-import { useChatFlow } from '../../hooks/useChatFlow';
 import { Header } from '../common/Header';
 import { Sidebar } from '../common/Sidebar';
 import { SidebarTrigger } from '../common/SidebarTrigger';
 import { AuthModal } from '../common/AuthModal';
 import { ChatInput } from '../ChatInput';
-import { LogIn } from 'lucide-react';
 import biglogo from '../../assets/biglogo.png';
 import bg from '../../assets/bg.png';
 
@@ -28,9 +26,11 @@ export function LandingView() {
     
     // Project
     createProject,
+    
+    // Chat
+    clearChat,
+    clearProject,
   } = useAppStore();
-
-  const { sendMessage } = useChatFlow();
 
   const [isCreatingProject, setIsCreatingProject] = React.useState(false);
 
@@ -42,6 +42,10 @@ export function LandingView() {
 
     setIsCreatingProject(true);
     try {
+      // Clear any existing state
+      clearChat();
+      clearProject();
+      
       // Create new project and navigate to it
       const project = await createProject(content);
       navigate(`/project/${project.id}`);
@@ -52,6 +56,9 @@ export function LandingView() {
   };
 
   const handleSelectProject = (projectId: string) => {
+    // Clear current state before navigating
+    clearChat();
+    clearProject();
     navigate(`/project/${projectId}`);
     setSidebarVisible(false);
     if (sidebarTimeoutRef.current) {

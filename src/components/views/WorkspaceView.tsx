@@ -46,12 +46,13 @@ export function WorkspaceView() {
 
   const [isLoadingProject, setIsLoadingProject] = useState(false);
   const [projectLoadError, setProjectLoadError] = useState<string | null>(null);
+  const [hasInitialized, setHasInitialized] = useState(false);
   
   const hasMessages = messages.length > 0;
 
   // Load project when projectId changes
   useEffect(() => {
-    if (projectId && isAuthenticated) {
+    if (projectId && isAuthenticated && !hasInitialized) {
       setIsLoadingProject(true);
       setProjectLoadError(null);
       
@@ -73,6 +74,7 @@ export function WorkspaceView() {
               }, project.plan);
             }
             setIsLoadingProject(false);
+            setHasInitialized(true);
           }
         })
         .catch((error) => {
@@ -85,7 +87,12 @@ export function WorkspaceView() {
           }, 3000);
         });
     }
-  }, [projectId, isAuthenticated, loadProject, loadProjectIntoChat, startGenerationWithPrompt, navigate]);
+  }, [projectId, isAuthenticated, hasInitialized, loadProject, loadProjectIntoChat, startGenerationWithPrompt, navigate]);
+
+  // Reset initialization flag when projectId changes
+  useEffect(() => {
+    setHasInitialized(false);
+  }, [projectId]);
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -115,6 +122,10 @@ export function WorkspaceView() {
 
   const handleSelectProject = (selectedProjectId: string) => {
     if (selectedProjectId !== projectId) {
+      // Clear current state before navigating
+      clearChat();
+      clearProject();
+      setHasInitialized(false);
       navigate(`/project/${selectedProjectId}`);
     }
     setSidebarVisible(false);

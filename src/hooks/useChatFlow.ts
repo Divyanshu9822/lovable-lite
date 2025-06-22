@@ -59,6 +59,7 @@ export function useChatFlow() {
         // Create project and navigate
         const project = await createProject(content);
         navigate(`/project/${project.id}`);
+        return; // Exit here - the generation will be handled by WorkspaceView
       }
       
       // Determine if this is an initial generation or an edit
@@ -222,7 +223,57 @@ export function useChatFlow() {
 
     try {
       await generatePage(prompt);
-      // Completion will be handled by the generation flow
+      
+      // Wait for generation to complete and handle success
+      const handleGenerationComplete = async () => {
+        try {
+          const composedPage = await getComposedPage();
+          
+          // Update project in database
+          if (currentProject) {
+            await updateProject(composedPage, pageState.plan);
+          }
+          
+          // Get list of successfully generated sections
+          const generatedSections = pageState.sections.filter(s => s.isGenerated);
+          const failedSections = pageState.sections.filter(s => !s.isGenerated);
+          
+          // Create success message
+          let successMessage = `✅ Page generated successfully!\n`;
+          successMessage += `Sections created: ${generatedSections.map(s => s.name).join(', ')}.\n`;
+          
+          if (failedSections.length > 0) {
+            successMessage += `\n⚠️ Some sections failed to generate: ${failedSections.map(s => s.name).join(', ')}.\n`;
+            successMessage += `You can try regenerating these sections individually.`;
+          }
+          
+          const assistantMessage: Message = {
+            id: (Date.now() + 1).toString(),
+            type: 'assistant',
+            content: successMessage,
+            timestamp: new Date(),
+            generatedFiles: composedPage,
+            pagePlan: pageState.plan,
+          };
+
+          addMessage(assistantMessage);
+          setLoading(false);
+        } catch (error) {
+          console.error('Error getting composed page:', error);
+          setError('Failed to format page content');
+          setLoading(false);
+        }
+      };
+
+      // Check for completion
+      const checkCompletion = () => {
+        if (!pageState.isPlanning && !pageState.isGenerating) {
+          handleGenerationComplete();
+        } else {
+          setTimeout(checkCompletion, 500);
+        }
+      };
+      checkCompletion();
     } catch (error) {
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -235,7 +286,7 @@ export function useChatFlow() {
       setLoading(false);
       setError(error instanceof Error ? error.message : 'An error occurred');
     }
-  }, [addMessage, setLoading, setError, generatePage]);
+  }, [addMessage, setLoading, setError, generatePage, getComposedPage, updateProject, currentProject, pageState]);
 
   return {
     sendMessage,

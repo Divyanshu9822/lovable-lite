@@ -60,14 +60,14 @@ export const createChatSlice: StateCreator<ChatState> = (set, get) => ({
     // Only show messages if there are actual files (not empty project)
     if (files.html || files.css || files.js) {
       const userMessage: Message = {
-        id: Date.now().toString(),
+        id: `user-${Date.now()}`,
         type: 'user',
         content: prompt,
         timestamp: new Date(),
       };
 
       const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
+        id: `assistant-${Date.now()}`,
         type: 'assistant',
         content: '✅ Project loaded successfully! You can continue editing or make changes to your landing page.',
         timestamp: new Date(),

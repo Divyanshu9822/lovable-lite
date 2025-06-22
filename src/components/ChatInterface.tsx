@@ -6,7 +6,6 @@ import { AuthModal } from './common/AuthModal';
 import { Message, PageState, GeneratedFiles } from '../types';
 import { useState, useEffect } from 'react';
 import { useAppStore } from '../store';
-import biglogo from '../assets/biglogo.png';
 
 interface ChatInterfaceProps {
   messages: Message[];
@@ -35,7 +34,6 @@ export function ChatInterface({
   const hasMessages = messages.length > 0;
   const latestMessage = messages[messages.length - 1];
   const hasGeneratedFiles = latestMessage?.type === 'assistant' && latestMessage.generatedFiles;
-  const hasGeneratedPage = messages.some(m => m.type === 'assistant' && m.generatedFiles);
 
   // Fetch composed page when needed
   useEffect(() => {
@@ -68,40 +66,7 @@ export function ChatInterface({
     }
   }, [isAuthenticated, showAuthModal]);
 
-  if (!hasMessages && !isLoading) {
-    return (
-      <>
-        <div className="flex h-full w-full flex-col items-center justify-start px-4">
-          {/* Logo */}
-          <div className="w-full max-w-md h-52 overflow-hidden">
-            <img
-              src={biglogo}
-              alt="Big Logo"
-              className="w-full h-full object-cover"
-              draggable="false"
-            />
-          </div>
-
-          {/* Chat input box */}
-          <div className="w-full max-w-2xl">
-            <ChatInput 
-              onSendMessage={onSendMessage} 
-              isLoading={isLoading}
-              hasGeneratedPage={hasGeneratedPage}
-              onAuthRequired={handleAuthRequired}
-            />
-          </div>
-        </div>
-
-        <AuthModal 
-          isOpen={showAuthModal} 
-          onClose={() => setShowAuthModal(false)} 
-        />
-      </>
-    );
-  }
-
-  // Workspace view - split layout with chat and editor/preview
+  // Always render workspace view - no landing UI here
   return (
     <>
       <div className="h-full flex">
@@ -133,7 +98,7 @@ export function ChatInterface({
                         <div className="w-2 h-2 bg-onyx-text-secondary rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
                         <div className="w-2 h-2 bg-onyx-text-secondary rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
                         <span className="ml-2 text-onyx-text-secondary text-sm">
-                          {hasGeneratedPage ? 'Processing your changes...' : 'Generating your web application...'}
+                          {hasMessages ? 'Processing your changes...' : 'Generating your web application...'}
                         </span>
                       </div>
                     </div>
@@ -164,7 +129,7 @@ export function ChatInterface({
             <ChatInput 
               onSendMessage={onSendMessage} 
               isLoading={isLoading}
-              hasGeneratedPage={hasGeneratedPage}
+              hasGeneratedPage={hasMessages}
               onAuthRequired={handleAuthRequired}
             />
           </div>
