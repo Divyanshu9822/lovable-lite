@@ -2,10 +2,8 @@ import React from 'react';
 import { MessageBubble } from './MessageBubble';
 import { ChatInput } from './ChatInput';
 import { WorkspaceInterface } from './WorkspaceInterface';
-import { AuthModal } from './common/AuthModal';
 import { Message, PageState, GeneratedFiles } from '../types';
 import { useState, useEffect } from 'react';
-import { useAppStore } from '../store';
 
 interface ChatInterfaceProps {
   messages: Message[];
@@ -15,6 +13,7 @@ interface ChatInterfaceProps {
   onRegenerateSection?: (sectionId: string) => void;
   getComposedPage?: () => Promise<GeneratedFiles>;
   currentLoadingMessageId?: string | null;
+  onAuthRequired?: () => void;
 }
 
 export function ChatInterface({
@@ -24,12 +23,11 @@ export function ChatInterface({
   pageState,
   onRegenerateSection,
   getComposedPage,
-  currentLoadingMessageId
+  currentLoadingMessageId,
+  onAuthRequired
 }: ChatInterfaceProps) {
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const [composedFiles, setComposedFiles] = useState<GeneratedFiles | null>(null);
-  const [showAuthModal, setShowAuthModal] = useState(false);
-  const { isAuthenticated } = useAppStore();
   
   const hasMessages = messages.length > 0;
   const latestMessage = messages[messages.length - 1];
@@ -54,17 +52,6 @@ export function ChatInterface({
   React.useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
-
-  const handleAuthRequired = () => {
-    setShowAuthModal(true);
-  };
-
-  // Close auth modal when user becomes authenticated
-  useEffect(() => {
-    if (isAuthenticated && showAuthModal) {
-      setShowAuthModal(false);
-    }
-  }, [isAuthenticated, showAuthModal]);
 
   // Always render workspace view - no landing UI here
   return (
@@ -126,11 +113,11 @@ export function ChatInterface({
           </div>
           
           <div className="flex-shrink-0 border-t border-onyx-border bg-onyx-bg-primary">
-            <ChatInput 
-              onSendMessage={onSendMessage} 
+            <ChatInput
+              onSendMessage={onSendMessage}
               isLoading={isLoading}
               hasGeneratedPage={hasMessages}
-              onAuthRequired={handleAuthRequired}
+              onAuthRequired={onAuthRequired}
             />
           </div>
         </div>
@@ -156,11 +143,6 @@ export function ChatInterface({
           )}
         </div>
       </div>
-
-      <AuthModal 
-        isOpen={showAuthModal} 
-        onClose={() => setShowAuthModal(false)} 
-      />
     </>
   );
 }

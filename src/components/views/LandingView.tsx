@@ -1,28 +1,21 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../../store';
-import { Header } from '../common/Header';
-import { Sidebar } from '../common/Sidebar';
-import { SidebarTrigger } from '../common/SidebarTrigger';
-import { AuthModal } from '../common/AuthModal';
 import { ChatInput } from '../ChatInput';
 import biglogo from '../../assets/biglogo.png';
 import bg from '../../assets/bg.png';
 
-export function LandingView() {
+interface LandingViewProps {
+  onAuthRequired: () => void;
+}
+
+export function LandingView({ onAuthRequired }: LandingViewProps) {
   const navigate = useNavigate();
-  const sidebarTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   const {
     // Auth
     isAuthenticated,
     loading: authLoading,
-    
-    // UI
-    sidebarVisible,
-    showAuthModal,
-    setSidebarVisible,
-    setShowAuthModal,
     
     // Project
     createProject,
@@ -36,7 +29,7 @@ export function LandingView() {
 
   const handleSendMessage = async (content: string) => {
     if (!isAuthenticated) {
-      setShowAuthModal(true);
+      onAuthRequired();
       return;
     }
 
@@ -53,32 +46,6 @@ export function LandingView() {
       console.error('Failed to create project:', error);
       setIsCreatingProject(false);
     }
-  };
-
-  const handleSelectProject = (projectId: string) => {
-    // Clear current state before navigating
-    clearChat();
-    clearProject();
-    navigate(`/project/${projectId}`);
-    setSidebarVisible(false);
-    if (sidebarTimeoutRef.current) {
-      clearTimeout(sidebarTimeoutRef.current);
-      sidebarTimeoutRef.current = null;
-    }
-  };
-
-  const handleSidebarMouseEnter = () => {
-    if (sidebarTimeoutRef.current) {
-      clearTimeout(sidebarTimeoutRef.current);
-      sidebarTimeoutRef.current = null;
-    }
-  };
-
-  const handleSidebarMouseLeave = () => {
-    sidebarTimeoutRef.current = setTimeout(() => {
-      setSidebarVisible(false);
-      sidebarTimeoutRef.current = null;
-    }, 300);
   };
 
   // Show loading state while checking authentication or creating project
@@ -104,40 +71,6 @@ export function LandingView() {
         backgroundPosition: 'bottom center',
       }}
     >
-      {/* Sidebar Trigger */}
-      <SidebarTrigger 
-        onToggle={setSidebarVisible} 
-        isVisible={sidebarVisible}
-      />
-
-      {/* Sidebar */}
-      <Sidebar
-        isVisible={sidebarVisible}
-        onNewChat={() => {
-          setSidebarVisible(false);
-          if (sidebarTimeoutRef.current) {
-            clearTimeout(sidebarTimeoutRef.current);
-            sidebarTimeoutRef.current = null;
-          }
-        }}
-        onSelectProject={handleSelectProject}
-        onMouseEnter={handleSidebarMouseEnter}
-        onMouseLeave={handleSidebarMouseLeave}
-      />
-
-      {/* Sidebar Overlay */}
-      {sidebarVisible && (
-        <div
-          className="fixed inset-0 bg-black bg-opacity-20 z-40"
-          onClick={() => setSidebarVisible(false)}
-        />
-      )}
-
-      <Header 
-        showAuth={!sidebarVisible}
-        onSignInClick={() => setShowAuthModal(true)}
-      />
-
       <main className="flex-1 min-h-0 overflow-hidden">
         <div className="flex h-full w-full flex-col items-center justify-start px-4">
           {/* Logo */}
@@ -152,20 +85,15 @@ export function LandingView() {
 
           {/* Chat input box */}
           <div className="w-full max-w-2xl">
-            <ChatInput 
-              onSendMessage={handleSendMessage} 
+            <ChatInput
+              onSendMessage={handleSendMessage}
               isLoading={isCreatingProject}
               hasGeneratedPage={false}
-              onAuthRequired={() => setShowAuthModal(true)}
+              onAuthRequired={onAuthRequired}
             />
           </div>
         </div>
       </main>
-
-      <AuthModal 
-        isOpen={showAuthModal} 
-        onClose={() => setShowAuthModal(false)} 
-      />
     </div>
   );
 }

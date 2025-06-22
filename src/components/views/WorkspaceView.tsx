@@ -1,18 +1,18 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../../store';
 import { useChatFlow } from '../../hooks/useChatFlow';
-import { Header } from '../common/Header';
-import { Sidebar } from '../common/Sidebar';
-import { SidebarTrigger } from '../common/SidebarTrigger';
-import { AuthModal } from '../common/AuthModal';
 import { ChatInterface } from '../ChatInterface';
 import bg from '../../assets/bg.png';
 
-export function WorkspaceView() {
+interface WorkspaceViewProps {
+  onAuthRequired: () => void;
+  header?: React.ReactNode;
+}
+
+export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
-  const sidebarTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   const {
     // Auth
@@ -21,18 +21,10 @@ export function WorkspaceView() {
     
     // Project
     loadProject,
-    clearProject,
     
     // Chat
     messages,
     isLoading,
-    clearChat,
-    
-    // UI
-    sidebarVisible,
-    showAuthModal,
-    setSidebarVisible,
-    setShowAuthModal,
   } = useAppStore();
 
   const {
@@ -109,46 +101,6 @@ export function WorkspaceView() {
     }
   };
 
-  const handleNewChat = () => {
-    clearChat();
-    clearProject();
-    navigate('/');
-    setSidebarVisible(false);
-    if (sidebarTimeoutRef.current) {
-      clearTimeout(sidebarTimeoutRef.current);
-      sidebarTimeoutRef.current = null;
-    }
-  };
-
-  const handleSelectProject = (selectedProjectId: string) => {
-    if (selectedProjectId !== projectId) {
-      // Clear current state before navigating
-      clearChat();
-      clearProject();
-      setHasInitialized(false);
-      navigate(`/project/${selectedProjectId}`);
-    }
-    setSidebarVisible(false);
-    if (sidebarTimeoutRef.current) {
-      clearTimeout(sidebarTimeoutRef.current);
-      sidebarTimeoutRef.current = null;
-    }
-  };
-
-  const handleSidebarMouseEnter = () => {
-    if (sidebarTimeoutRef.current) {
-      clearTimeout(sidebarTimeoutRef.current);
-      sidebarTimeoutRef.current = null;
-    }
-  };
-
-  const handleSidebarMouseLeave = () => {
-    sidebarTimeoutRef.current = setTimeout(() => {
-      setSidebarVisible(false);
-      sidebarTimeoutRef.current = null;
-    }, 300);
-  };
-
   // Show loading state while checking authentication or loading project
   if (authLoading || isLoadingProject) {
     return (
@@ -188,37 +140,9 @@ export function WorkspaceView() {
         backgroundPosition: 'bottom center',
       }}
     >
-      {/* Sidebar Trigger */}
-      <SidebarTrigger 
-        onToggle={setSidebarVisible} 
-        isVisible={sidebarVisible}
-      />
-
-      {/* Sidebar */}
-      <Sidebar
-        isVisible={sidebarVisible}
-        onNewChat={handleNewChat}
-        onSelectProject={handleSelectProject}
-        currentProjectId={projectId}
-        onMouseEnter={handleSidebarMouseEnter}
-        onMouseLeave={handleSidebarMouseLeave}
-      />
-
-      {/* Sidebar Overlay */}
-      {sidebarVisible && (
-        <div
-          className="fixed inset-0 bg-black bg-opacity-20 z-40"
-          onClick={() => setSidebarVisible(false)}
-        />
-      )}
-
-      <Header 
-        showAuth={!sidebarVisible}
-        onSignInClick={() => setShowAuthModal(true)}
-        onLogoClick={() => navigate('/')}
-        showBorder={hasMessages}
-      />
-
+      {/* Header as part of the flex layout */}
+      {header}
+      
       <main className="flex-1 min-h-0 overflow-hidden">
         <ChatInterface
           messages={messages}
@@ -228,13 +152,9 @@ export function WorkspaceView() {
           onRegenerateSection={handleRegenerateSection}
           getComposedPage={getComposedPage}
           currentLoadingMessageId={currentLoadingMessageId}
+          onAuthRequired={onAuthRequired}
         />
       </main>
-
-      <AuthModal 
-        isOpen={showAuthModal} 
-        onClose={() => setShowAuthModal(false)} 
-      />
     </div>
   );
 }
