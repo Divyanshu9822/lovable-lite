@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
-import { usePageGeneration } from './usePageGeneration';
 import { Message } from '../types';
 
 export function useChatFlow() {
@@ -23,16 +22,29 @@ export function useChatFlow() {
     
     // UI
     setShowAuthModal,
-  } = useAppStore();
-
-  const {
-    pageState,
+    
+    // Generation
+    plan,
+    sections,
+    isPlanning,
+    isGenerating,
+    isEditing,
+    generationProgress,
     generatePage,
     editSectionByPrompt,
     getComposedPage,
-    hasGeneratedPage,
-    restorePageStateFromFiles
-  } = usePageGeneration();
+    hasGeneratedPage
+  } = useAppStore();
+
+  // Compose pageState for components that still need it
+  const pageState = {
+    plan,
+    sections,
+    isPlanning,
+    isGenerating,
+    isEditing,
+    generationProgress
+  };
 
   const sendMessage = useCallback(async (content: string) => {
     if (!isAuthenticated) {
@@ -70,105 +82,98 @@ export function useChatFlow() {
         await generatePage(content);
         
         // Wait for generation to complete and handle success
-        const handleGenerationComplete = async () => {
-          try {
-            const composedPage = await getComposedPage();
-            
-            // Update project in database
-            if (currentProject) {
-              await updateProject(composedPage, pageState.plan);
-            }
-            
-            // Get list of successfully generated sections
-            const generatedSections = pageState.sections.filter(s => s.isGenerated);
-            const failedSections = pageState.sections.filter(s => !s.isGenerated);
-            
-            // Create success message
-            let successMessage = `✅ Page generated successfully!\n`;
-            successMessage += `Sections created: ${generatedSections.map(s => s.name).join(', ')}.\n`;
-            
-            if (failedSections.length > 0) {
-              successMessage += `\n⚠️ Some sections failed to generate: ${failedSections.map(s => s.name).join(', ')}.\n`;
-              successMessage += `You can try regenerating these sections individually.`;
-            }
-            
-            const assistantMessage: Message = {
-              id: (Date.now() + 1).toString(),
-              type: 'assistant',
-              content: successMessage,
-              timestamp: new Date(),
-              generatedFiles: composedPage,
-              pagePlan: pageState.plan,
+        const waitForCompletion = () => {
+          return new Promise<void>((resolve) => {
+            const checkCompletion = () => {
+              const state = useAppStore.getState();
+              if (!state.isPlanning && !state.isGenerating) {
+                resolve();
+              } else {
+                setTimeout(checkCompletion, 500);
+              }
             };
-
-            addMessage(assistantMessage);
-            setLoading(false);
-          } catch (error) {
-            console.error('Error getting composed page:', error);
-            setError('Failed to format page content');
-            setLoading(false);
-          }
+            checkCompletion();
+          });
         };
 
-        // Check for completion
-        const checkCompletion = () => {
-          if (!pageState.isPlanning && !pageState.isGenerating) {
-            handleGenerationComplete();
-          } else {
-            setTimeout(checkCompletion, 500);
-          }
+        await waitForCompletion();
+        
+        // Handle generation completion
+        const composedPage = await getComposedPage();
+        
+        // Update project in database
+        if (currentProject) {
+          await updateProject(composedPage, pageState.plan);
+        }
+        
+        // Get list of successfully generated sections
+        const generatedSections = sections.filter(s => s.isGenerated);
+        const failedSections = sections.filter(s => !s.isGenerated);
+        
+        // Create success message
+        let successMessage = `✅ Page generated successfully!\n`;
+        successMessage += `Sections created: ${generatedSections.map(s => s.name).join(', ')}.\n`;
+        
+        if (failedSections.length > 0) {
+          successMessage += `\n⚠️ Some sections failed to generate: ${failedSections.map(s => s.name).join(', ')}.\n`;
+          successMessage += `You can try regenerating these sections individually.`;
+        }
+        
+        const assistantMessage: Message = {
+          id: (Date.now() + 1).toString(),
+          type: 'assistant',
+          content: successMessage,
+          timestamp: new Date(),
+          generatedFiles: composedPage,
+          pagePlan: pageState.plan,
         };
-        checkCompletion();
+
+        addMessage(assistantMessage);
+        setLoading(false);
       } else {
         // Edit existing page
-        try {
-          const editResult = await editSectionByPrompt(content);
-          
-          // Wait for edit to complete
-          const handleEditComplete = async () => {
-            try {
-              const composedPage = await getComposedPage();
-              
-              // Update project in database
-              if (currentProject) {
-                await updateProject(composedPage, pageState.plan);
+        const editResult = await editSectionByPrompt(content);
+        
+        // Wait for edit to complete
+        const waitForEditCompletion = () => {
+          return new Promise<void>((resolve) => {
+            const checkEditCompletion = () => {
+              const state = useAppStore.getState();
+              if (!state.isEditing && !state.sections.some(s => s.isGenerating)) {
+                resolve();
+              } else {
+                setTimeout(checkEditCompletion, 500);
               }
-              
-              let editSuccessMessage = `✅ Changes applied successfully!\n`;
-              editSuccessMessage += `Updated the "${editResult.sectionName}" section based on your request: "${editResult.changeDescription}".\n`;
-              editSuccessMessage += `The changes are now visible in the preview.`;
-              
-              const assistantMessage: Message = {
-                id: (Date.now() + 1).toString(),
-                type: 'assistant',
-                content: editSuccessMessage,
-                timestamp: new Date(),
-                generatedFiles: composedPage,
-                editResult: editResult,
-              };
+            };
+            checkEditCompletion();
+          });
+        };
 
-              addMessage(assistantMessage);
-              setLoading(false);
-            } catch (error) {
-              console.error('Error getting composed page after edit:', error);
-              setError('Failed to format page content after edit');
-              setLoading(false);
-            }
-          };
-
-          // Check for edit completion
-          const checkEditCompletion = () => {
-            if (!pageState.isEditing && !pageState.sections.some(s => s.isGenerating)) {
-              handleEditComplete();
-            } else {
-              setTimeout(checkEditCompletion, 500);
-            }
-          };
-          checkEditCompletion();
-        } catch (editError) {
-          console.error('Error in edit flow:', editError);
-          throw editError;
+        await waitForEditCompletion();
+        
+        // Handle edit completion
+        const composedPage = await getComposedPage();
+        
+        // Update project in database
+        if (currentProject) {
+          await updateProject(composedPage, pageState.plan);
         }
+        
+        let editSuccessMessage = `✅ Changes applied successfully!\n`;
+        editSuccessMessage += `Updated the "${editResult.sectionName}" section based on your request: "${editResult.changeDescription}".\n`;
+        editSuccessMessage += `The changes are now visible in the preview.`;
+        
+        const assistantMessage: Message = {
+          id: (Date.now() + 1).toString(),
+          type: 'assistant',
+          content: editSuccessMessage,
+          timestamp: new Date(),
+          generatedFiles: composedPage,
+          editResult: editResult,
+        };
+
+        addMessage(assistantMessage);
+        setLoading(false);
       }
       
     } catch (error) {
@@ -197,18 +202,10 @@ export function useChatFlow() {
     editSectionByPrompt,
     getComposedPage,
     hasGeneratedPage,
-    pageState
+    pageState,
+    sections
   ]);
 
-  const loadProjectIntoChat = useCallback((prompt: string, files: { html: string; css: string; js: string }, pagePlan?: any) => {
-    const { loadProjectIntoChat: loadIntoChat } = useAppStore.getState();
-    
-    // Restore page state so that hasGeneratedPage() returns true
-    restorePageStateFromFiles(files, pagePlan);
-    
-    // Load into chat
-    loadIntoChat(prompt, files, pagePlan);
-  }, [restorePageStateFromFiles]);
 
   const startGenerationWithPrompt = useCallback(async (prompt: string) => {
     const userMessage: Message = {
@@ -224,56 +221,55 @@ export function useChatFlow() {
     try {
       await generatePage(prompt);
       
-      // Wait for generation to complete and handle success
-      const handleGenerationComplete = async () => {
-        try {
-          const composedPage = await getComposedPage();
-          
-          // Update project in database
-          if (currentProject) {
-            await updateProject(composedPage, pageState.plan);
-          }
-          
-          // Get list of successfully generated sections
-          const generatedSections = pageState.sections.filter(s => s.isGenerated);
-          const failedSections = pageState.sections.filter(s => !s.isGenerated);
-          
-          // Create success message
-          let successMessage = `✅ Page generated successfully!\n`;
-          successMessage += `Sections created: ${generatedSections.map(s => s.name).join(', ')}.\n`;
-          
-          if (failedSections.length > 0) {
-            successMessage += `\n⚠️ Some sections failed to generate: ${failedSections.map(s => s.name).join(', ')}.\n`;
-            successMessage += `You can try regenerating these sections individually.`;
-          }
-          
-          const assistantMessage: Message = {
-            id: (Date.now() + 1).toString(),
-            type: 'assistant',
-            content: successMessage,
-            timestamp: new Date(),
-            generatedFiles: composedPage,
-            pagePlan: pageState.plan,
+      // Wait for generation to complete
+      const waitForCompletion = () => {
+        return new Promise<void>((resolve) => {
+          const checkCompletion = () => {
+            const state = useAppStore.getState();
+            if (!state.isPlanning && !state.isGenerating) {
+              resolve();
+            } else {
+              setTimeout(checkCompletion, 500);
+            }
           };
-
-          addMessage(assistantMessage);
-          setLoading(false);
-        } catch (error) {
-          console.error('Error getting composed page:', error);
-          setError('Failed to format page content');
-          setLoading(false);
-        }
+          checkCompletion();
+        });
       };
 
-      // Check for completion
-      const checkCompletion = () => {
-        if (!pageState.isPlanning && !pageState.isGenerating) {
-          handleGenerationComplete();
-        } else {
-          setTimeout(checkCompletion, 500);
-        }
+      await waitForCompletion();
+      
+      // Handle generation completion
+      const composedPage = await getComposedPage();
+      
+      // Update project in database
+      if (currentProject) {
+        await updateProject(composedPage, pageState.plan);
+      }
+      
+      // Get list of successfully generated sections
+      const generatedSections = sections.filter(s => s.isGenerated);
+      const failedSections = sections.filter(s => !s.isGenerated);
+      
+      // Create success message
+      let successMessage = `✅ Page generated successfully!\n`;
+      successMessage += `Sections created: ${generatedSections.map(s => s.name).join(', ')}.\n`;
+      
+      if (failedSections.length > 0) {
+        successMessage += `\n⚠️ Some sections failed to generate: ${failedSections.map(s => s.name).join(', ')}.\n`;
+        successMessage += `You can try regenerating these sections individually.`;
+      }
+      
+      const assistantMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        type: 'assistant',
+        content: successMessage,
+        timestamp: new Date(),
+        generatedFiles: composedPage,
+        pagePlan: pageState.plan,
       };
-      checkCompletion();
+
+      addMessage(assistantMessage);
+      setLoading(false);
     } catch (error) {
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -286,11 +282,10 @@ export function useChatFlow() {
       setLoading(false);
       setError(error instanceof Error ? error.message : 'An error occurred');
     }
-  }, [addMessage, setLoading, setError, generatePage, getComposedPage, updateProject, currentProject, pageState]);
+  }, [addMessage, setLoading, setError, generatePage, getComposedPage, updateProject, currentProject, pageState, sections]);
 
   return {
     sendMessage,
-    loadProjectIntoChat,
     startGenerationWithPrompt,
     pageState,
     currentLoadingMessageId,

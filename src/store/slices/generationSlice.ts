@@ -1,26 +1,55 @@
-import { useState, useCallback } from 'react';
-import { PageState, PagePlan, Section, SectionPlan, SectionType } from '../types';
-import { generatePagePlan, generateSection } from '../services/pageGenService';
-import { composePage } from '../services/pageComposer';
-import { identifyEditTargets, executeEditPlan } from '../services/pageEditService';
+import { StateCreator } from 'zustand';
+import { PagePlan, Section, SectionPlan } from '../../types';
+import { generatePagePlan, generateSection } from '../../services/pageGenService';
+import { composePage } from '../../services/pageComposer';
+import { identifyEditTargets, executeEditPlan } from '../../services/pageEditService';
 
-// Configuration for parallel section generation
+export interface GenerationState {
+  // Page state
+  plan?: PagePlan;
+  sections: Section[];
+  
+  // Status flags
+  isPlanning: boolean;
+  isGenerating: boolean;
+  isEditing: boolean;
+  
+  // Progress tracking
+  generationProgress: {
+    current: number;
+    total: number;
+    currentSection?: string;
+  };
+  
+  // Actions
+  generatePage: (prompt: string) => Promise<void>;
+  regenerateSection: (sectionId: string, originalPrompt: string) => Promise<void>;
+  editSectionByPrompt: (userPrompt: string) => Promise<{ sectionId: string; sectionName: string; changeDescription: string }>;
+  updateSection: (sectionId: string, updates: Partial<Section>) => void;
+  getComposedPage: () => Promise<{ html: string; css: string; js: string }>;
+  hasGeneratedPage: () => boolean;
+  restorePageStateFromFiles: (files: { html: string; css: string; js: string }, pagePlan?: PagePlan) => void;
+  resetGenerationState: () => void;
+  
+  // Internal helper (not exposed publicly)
+  generateSectionsInParallel: (sectionPlans: SectionPlan[], plan: PagePlan, originalPrompt: string) => Promise<{ results: { [key: string]: { html: string; css: string; js: string } }; errors: { [key: string]: Error } }>;
+}
+
 const MAX_PARALLEL_CALLS = 4;
 
-export function usePageGeneration() {
-  const [pageState, setPageState] = useState<PageState>({
-    sections: [],
-    isPlanning: false,
-    isGenerating: false,
-    isEditing: false,
-    generationProgress: {
-      current: 0,
-      total: 0
-    }
-  });
+export const createGenerationSlice: StateCreator<GenerationState> = (set, get) => ({
+  // Initial state
+  sections: [],
+  isPlanning: false,
+  isGenerating: false,
+  isEditing: false,
+  generationProgress: {
+    current: 0,
+    total: 0
+  },
 
   // Helper function to process sections in parallel with concurrency limit
-  const generateSectionsInParallel = async (
+  generateSectionsInParallel: async (
     sectionPlans: SectionPlan[],
     plan: PagePlan,
     originalPrompt: string
@@ -34,15 +63,14 @@ export function usePageGeneration() {
       const batchPromises = batch.map(async (sectionPlan) => {
         try {
           // Mark section as generating
-          setPageState(prev => ({
-            ...prev,
-            sections: prev.sections.map(section => 
+          set(state => ({
+            sections: state.sections.map(section => 
               section.id === sectionPlan.id 
                 ? { ...section, isGenerating: true }
                 : section
             ),
             generationProgress: {
-              ...prev.generationProgress,
+              ...state.generationProgress,
               currentSection: sectionPlan.name
             }
           }));
@@ -53,9 +81,8 @@ export function usePageGeneration() {
           completedCount++;
           
           // Update section with generated code
-          setPageState(prev => ({
-            ...prev,
-            sections: prev.sections.map(section => 
+          set(state => ({
+            sections: state.sections.map(section => 
               section.id === sectionPlan.id 
                 ? { 
                     ...section, 
@@ -80,9 +107,8 @@ export function usePageGeneration() {
           completedCount++;
           
           // Mark section as failed but continue with others
-          setPageState(prev => ({
-            ...prev,
-            sections: prev.sections.map(section => 
+          set(state => ({
+            sections: state.sections.map(section => 
               section.id === sectionPlan.id 
                 ? { 
                     ...section, 
@@ -111,17 +137,16 @@ export function usePageGeneration() {
     }
 
     return { results, errors };
-  };
+  },
 
-  const generatePage = useCallback(async (prompt: string) => {
+  generatePage: async (prompt: string) => {
     try {
       // Step 1: Generate plan
-      setPageState(prev => ({
-        ...prev,
+      set({
         isPlanning: true,
         sections: [],
         generationProgress: { current: 0, total: 0 }
-      }));
+      });
 
       const plan = await generatePagePlan(prompt);
       
@@ -137,8 +162,7 @@ export function usePageGeneration() {
         isGenerating: false
       }));
 
-      setPageState(prev => ({
-        ...prev,
+      set({
         plan,
         sections: initialSections,
         isPlanning: false,
@@ -147,35 +171,33 @@ export function usePageGeneration() {
           current: 0,
           total: plan.sections.length
         }
-      }));
+      });
 
       // Step 3: Generate all sections in parallel with concurrency control
-      await generateSectionsInParallel(plan.sections, plan, prompt);
+      await get().generateSectionsInParallel(plan.sections, plan, prompt);
 
       // Step 4: Complete generation
-      setPageState(prev => ({
-        ...prev,
+      set({
         isGenerating: false,
         generationProgress: {
           current: plan.sections.length,
           total: plan.sections.length
         }
-      }));
+      });
 
     } catch (error) {
       console.error('Error in page generation:', error);
-      setPageState(prev => ({
-        ...prev,
+      set({
         isPlanning: false,
         isGenerating: false,
         generationProgress: { current: 0, total: 0 }
-      }));
+      });
       throw error;
     }
-  }, []);
+  },
 
-  const regenerateSection = useCallback(async (sectionId: string, originalPrompt: string) => {
-    const { plan } = pageState;
+  regenerateSection: async (sectionId: string, originalPrompt: string) => {
+    const { plan } = get();
     if (!plan) return;
 
     const sectionPlan = plan.sections.find(s => s.id === sectionId);
@@ -183,9 +205,8 @@ export function usePageGeneration() {
 
     try {
       // Mark section as generating
-      setPageState(prev => ({
-        ...prev,
-        sections: prev.sections.map(section => 
+      set(state => ({
+        sections: state.sections.map(section => 
           section.id === sectionId 
             ? { ...section, isGenerating: true }
             : section
@@ -195,9 +216,8 @@ export function usePageGeneration() {
       const sectionCode = await generateSection(sectionPlan, plan, originalPrompt);
       
       // Update section with new code
-      setPageState(prev => ({
-        ...prev,
-        sections: prev.sections.map(section => 
+      set(state => ({
+        sections: state.sections.map(section => 
           section.id === sectionId 
             ? { 
                 ...section, 
@@ -212,9 +232,8 @@ export function usePageGeneration() {
       }));
     } catch (error) {
       console.error(`Error regenerating section:`, error);
-      setPageState(prev => ({
-        ...prev,
-        sections: prev.sections.map(section => 
+      set(state => ({
+        sections: state.sections.map(section => 
           section.id === sectionId 
             ? { ...section, isGenerating: false }
             : section
@@ -222,24 +241,23 @@ export function usePageGeneration() {
       }));
       throw error;
     }
-  }, [pageState]);
+  },
 
-  const editSectionByPrompt = useCallback(async (userPrompt: string) => {
-    const { plan, sections } = pageState;
+  editSectionByPrompt: async (userPrompt: string) => {
+    const { plan, sections } = get();
     if (!plan || sections.length === 0) {
       throw new Error('No page generated yet. Please generate a page first.');
     }
 
     try {
-      setPageState(prev => ({
-        ...prev,
+      set({
         isEditing: true,
         generationProgress: {
           current: 0,
           total: 0,
           currentSection: 'Planning edits...'
         }
-      }));
+      });
 
       // Step 1: Plan which sections to edit
       const editPlan = await identifyEditTargets(userPrompt, plan);
@@ -248,18 +266,14 @@ export function usePageGeneration() {
         throw new Error('Could not identify any sections to edit. Please be more specific.');
       }
 
-      // Step 2: Mark sections that are part of the edit plan with a special flag
-      // and reset their status
-      setPageState(prev => ({
-        ...prev,
-        sections: prev.sections.map(section => {
+      // Step 2: Mark sections that are part of the edit plan
+      set(state => ({
+        sections: state.sections.map(section => {
           const isInEditPlan = editPlan.sections.some(es => es.sectionId === section.id);
           return {
             ...section,
             isInEditPlan: isInEditPlan,
-            // If in edit plan, reset generation status to prepare for editing
             isGenerating: false,
-            // Keep isGenerated as is for sections not in the edit plan
             isGenerated: isInEditPlan ? false : section.isGenerated
           };
         }),
@@ -272,15 +286,13 @@ export function usePageGeneration() {
 
       // Step 3: Create a progress update function
       const updateProgress = (sectionId: string, status: 'editing' | 'updated' | 'failed') => {
-        setPageState(prev => {
-          // Count how many sections are already updated or failed
-          const completedCount = prev.sections.filter(s =>
+        set(state => {
+          const completedCount = state.sections.filter(s =>
             s.isInEditPlan && (s.isGenerated || status === 'updated' && s.id === sectionId)
           ).length;
           
           return {
-            ...prev,
-            sections: prev.sections.map(section =>
+            sections: state.sections.map(section =>
               section.id === sectionId
                 ? {
                     ...section,
@@ -293,7 +305,7 @@ export function usePageGeneration() {
               current: completedCount,
               total: editPlan.sections.length,
               currentSection: status === 'editing' ?
-                prev.sections.find(s => s.id === sectionId)?.name || 'Editing...' :
+                state.sections.find(s => s.id === sectionId)?.name || 'Editing...' :
                 undefined
             }
           };
@@ -304,9 +316,8 @@ export function usePageGeneration() {
       const editResults = await executeEditPlan(userPrompt, plan, sections, updateProgress);
       
       // Step 5: Update all sections with edited code
-      setPageState(prev => ({
-        ...prev,
-        sections: prev.sections.map(section => {
+      set(state => ({
+        sections: state.sections.map(section => {
           const editedSection = editResults.get(section.id);
           if (editedSection) {
             return {
@@ -318,7 +329,6 @@ export function usePageGeneration() {
               isGenerated: true
             };
           }
-          // Reset the isInEditPlan flag for all sections
           return {
             ...section,
             isInEditPlan: false
@@ -333,17 +343,16 @@ export function usePageGeneration() {
 
       // Return information about the edited sections
       return {
-        sectionId: editPlan.sections[0].sectionId, // For backward compatibility
+        sectionId: editPlan.sections[0].sectionId,
         sectionName: sections.find(s => s.id === editPlan.sections[0].sectionId)?.name || '',
         changeDescription: editPlan.summary
       };
 
     } catch (error) {
       console.error('Error editing sections:', error);
-      setPageState(prev => ({
-        ...prev,
+      set(state => ({
         isEditing: false,
-        sections: prev.sections.map(section =>
+        sections: state.sections.map(section =>
           ({ ...section, isGenerating: false })
         ),
         generationProgress: {
@@ -353,41 +362,40 @@ export function usePageGeneration() {
       }));
       throw error;
     }
-  }, [pageState]);
+  },
 
-  const updateSection = useCallback((sectionId: string, updates: Partial<Section>) => {
-    setPageState(prev => ({
-      ...prev,
-      sections: prev.sections.map(section => 
+  updateSection: (sectionId: string, updates: Partial<Section>) => {
+    set(state => ({
+      sections: state.sections.map(section => 
         section.id === sectionId 
           ? { ...section, ...updates }
           : section
       )
     }));
-  }, []);
+  },
 
-  const getComposedPage = useCallback(async () => {
-    return await composePage(pageState.sections, pageState.plan);
-  }, [pageState.sections, pageState.plan]);
+  getComposedPage: async () => {
+    const { sections, plan } = get();
+    return await composePage(sections, plan);
+  },
 
-  const hasGeneratedPage = useCallback(() => {
-    return pageState.sections.length > 0 && pageState.sections.some(s => s.isGenerated);
-  }, [pageState.sections]);
+  hasGeneratedPage: () => {
+    const { sections } = get();
+    return sections.length > 0 && sections.some(s => s.isGenerated);
+  },
 
-  const restorePageStateFromFiles = useCallback((files: { html: string; css: string; js: string }, pagePlan?: PagePlan) => {
+  restorePageStateFromFiles: (files: { html: string; css: string; js: string }, pagePlan?: PagePlan) => {
     console.log('Restoring page state from files:', { hasFiles: !!(files.html || files.css || files.js), pagePlan: !!pagePlan });
     
     if (files.html || files.css || files.js) {
       let restoredSections: Section[] = [];
       
       if (pagePlan && pagePlan.sections) {
-        // If we have a plan, create sections based on the plan structure
-        // This is essential for the edit system to work properly
         restoredSections = pagePlan.sections.map(sectionPlan => ({
           id: sectionPlan.id,
           type: sectionPlan.type,
           name: sectionPlan.name,
-          html: '', // We don't have individual section HTML, but that's ok for edit detection
+          html: '',
           css: '',
           js: '',
           isGenerated: true,
@@ -396,10 +404,9 @@ export function usePageGeneration() {
         
         console.log('Page state restored with plan-based sections:', restoredSections.length);
       } else {
-        // Fallback: create a single mock section if no plan is available
         restoredSections = [{
           id: 'restored-section',
-          type: 'hero' as SectionType,
+          type: 'hero',
           name: 'Restored Content',
           html: files.html || '',
           css: files.css || '',
@@ -411,8 +418,7 @@ export function usePageGeneration() {
         console.log('Page state restored with fallback mock section');
       }
       
-      setPageState(prev => ({
-        ...prev,
+      set({
         sections: restoredSections,
         plan: pagePlan,
         isPlanning: false,
@@ -422,18 +428,21 @@ export function usePageGeneration() {
           current: restoredSections.length,
           total: restoredSections.length
         }
-      }));
+      });
     }
-  }, []);
+  },
 
-  return {
-    pageState,
-    generatePage,
-    regenerateSection,
-    editSectionByPrompt,
-    updateSection,
-    getComposedPage,
-    hasGeneratedPage,
-    restorePageStateFromFiles
-  };
-}
+  resetGenerationState: () => {
+    set({
+      plan: undefined,
+      sections: [],
+      isPlanning: false,
+      isGenerating: false,
+      isEditing: false,
+      generationProgress: {
+        current: 0,
+        total: 0
+      }
+    });
+  }
+});

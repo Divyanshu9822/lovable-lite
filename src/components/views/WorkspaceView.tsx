@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../../store';
 import { useChatFlow } from '../../hooks/useChatFlow';
@@ -22,22 +22,35 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
     isAuthenticated,
     loading: authLoading,
     
-    // Project
-    loadProject,
-    
     // Chat
     messages,
     isLoading,
+    currentLoadingMessageId,
+    
+    // Generation
+    plan,
+    sections,
+    isPlanning,
+    isGenerating,
+    isEditing,
+    generationProgress,
+    getComposedPage
   } = useAppStore();
 
   const {
     sendMessage,
-    loadProjectIntoChat,
-    startGenerationWithPrompt,
-    pageState,
-    currentLoadingMessageId,
-    getComposedPage
+    startGenerationWithPrompt
   } = useChatFlow();
+
+  // Compose pageState for components that still need it
+  const pageState = useMemo(() => ({
+    plan,
+    sections,
+    isPlanning,
+    isGenerating,
+    isEditing,
+    generationProgress
+  }), [plan, sections, isPlanning, isGenerating, isEditing, generationProgress]);
 
   const [isLoadingProject, setIsLoadingProject] = useState(false);
   const [projectLoadError, setProjectLoadError] = useState<string | null>(null);
@@ -55,6 +68,8 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
       setIsLoadingProject(true);
       setProjectLoadError(null);
       
+      const { loadProject, restorePageStateFromFiles, loadProjectIntoChat } = useAppStore.getState();
+      
       loadProject(projectId)
         .then((project) => {
           if (project) {
@@ -65,7 +80,13 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
               // For new projects, start generation immediately
               startGenerationWithPrompt(project.prompt);
             } else {
-              // For existing projects, load the project into chat interface
+              // For existing projects, restore page state and load into chat
+              restorePageStateFromFiles({
+                html: project.html,
+                css: project.css,
+                js: project.js
+              }, project.plan);
+              
               loadProjectIntoChat(project.prompt, {
                 html: project.html,
                 css: project.css,
@@ -86,7 +107,7 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
           }, 3000);
         });
     }
-  }, [projectId, isAuthenticated, hasInitialized, loadProject, loadProjectIntoChat, startGenerationWithPrompt, navigate]);
+  }, [projectId, isAuthenticated, hasInitialized, navigate]);
 
   // Reset initialization flag when projectId changes
   useEffect(() => {
