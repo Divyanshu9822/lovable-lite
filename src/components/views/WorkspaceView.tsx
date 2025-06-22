@@ -1,8 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../../store';
 import { useChatFlow } from '../../hooks/useChatFlow';
-import { ChatInterface } from '../ChatInterface';
+import { MessageBubble } from '../MessageBubble';
+import { ChatInput } from '../ChatInput';
+import { WorkspaceInterface } from '../WorkspaceInterface';
+import { GeneratedFiles } from '../../types';
 import bg from '../../assets/bg.png';
 
 interface WorkspaceViewProps {
@@ -39,8 +42,12 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
   const [isLoadingProject, setIsLoadingProject] = useState(false);
   const [projectLoadError, setProjectLoadError] = useState<string | null>(null);
   const [hasInitialized, setHasInitialized] = useState(false);
+  const [composedFiles, setComposedFiles] = useState<GeneratedFiles | null>(null);
   
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   const hasMessages = messages.length > 0;
+  const latestMessage = messages[messages.length - 1];
+  const hasGeneratedFiles = latestMessage?.type === 'assistant' && latestMessage.generatedFiles;
 
   // Load project when projectId changes
   useEffect(() => {
@@ -85,6 +92,27 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
   useEffect(() => {
     setHasInitialized(false);
   }, [projectId]);
+
+  // Fetch composed page when needed
+  useEffect(() => {
+    if (hasGeneratedFiles && getComposedPage) {
+      const fetchComposedPage = async () => {
+        try {
+          const files = await getComposedPage();
+          setComposedFiles(files);
+        } catch (error) {
+          console.error('Error fetching composed page:', error);
+        }
+      };
+      
+      fetchComposedPage();
+    }
+  }, [hasGeneratedFiles, getComposedPage]);
+
+  // Auto-scroll to bottom when messages change
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -144,16 +172,93 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
       {header}
       
       <main className="flex-1 min-h-0 overflow-hidden">
-        <ChatInterface
-          messages={messages}
-          isLoading={isLoading}
-          onSendMessage={sendMessage}
-          pageState={pageState}
-          onRegenerateSection={handleRegenerateSection}
-          getComposedPage={getComposedPage}
-          currentLoadingMessageId={currentLoadingMessageId}
-          onAuthRequired={onAuthRequired}
-        />
+        <div className="h-full flex">
+          {/* Left Panel - Chat History */}
+          <div className="w-2/5 bg-onyx-surface border-r border-onyx-border flex flex-col">
+            <div className="flex-1 overflow-y-auto">
+              <div className="p-6 space-y-6 bg-onyx-bg-primary">
+                {messages.map((message, index) => {
+                  // For edit flows, show pageState on the last assistant message if we're loading
+                  const shouldShowPageState = message.id === currentLoadingMessageId ||
+                    (isLoading && message.type === 'assistant' && index === messages.length - 1);
+                  
+                  return (
+                    <MessageBubble
+                      key={message.id}
+                      message={message}
+                      pageState={shouldShowPageState ? pageState : undefined}
+                      onRegenerateSection={handleRegenerateSection}
+                    />
+                  );
+                })}
+                {/* Show loading indicator only if we don't have a specific message to update */}
+                {(isLoading && !currentLoadingMessageId) && (
+                  <div className="flex justify-start">
+                    <div className="flex items-start gap-3 max-w-full w-full">
+                      <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-onyx-text-secondary rounded-full animate-bounce"></div>
+                          <div className="w-2 h-2 bg-onyx-text-secondary rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                          <div className="w-2 h-2 bg-onyx-text-secondary rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                          <span className="ml-2 text-onyx-text-secondary text-sm">
+                            {hasMessages ? 'Processing your changes...' : 'Generating your web application...'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {/* Show current loading message if we have a specific message ID */}
+                {currentLoadingMessageId && !messages.some(m => m.id === currentLoadingMessageId) && (
+                  <div className="flex justify-start">
+                    <div className="flex items-start gap-3 max-w-full w-full">
+                      <MessageBubble
+                        message={{
+                          id: currentLoadingMessageId,
+                          type: 'assistant',
+                          content: '',
+                          timestamp: new Date()
+                        }}
+                        pageState={pageState}
+                      />
+                    </div>
+                  </div>
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+            </div>
+            
+            <div className="flex-shrink-0 border-t border-onyx-border bg-onyx-bg-primary">
+              <ChatInput
+                onSendMessage={sendMessage}
+                isLoading={isLoading}
+                hasGeneratedPage={hasMessages}
+                onAuthRequired={onAuthRequired}
+              />
+            </div>
+          </div>
+
+          {/* Right Panel - Workspace */}
+          <div className="flex-1 bg-onyx-bg-secondary flex flex-col">
+            {hasGeneratedFiles && composedFiles ? (
+              <WorkspaceInterface
+                generatedFiles={composedFiles}
+                pageState={pageState}
+                onRegenerateSection={handleRegenerateSection}
+              />
+            ) : (
+              <div className="h-full flex items-center justify-center">
+                <div className="text-center text-onyx-text-secondary">
+                  <div className="w-16 h-16 bg-onyx-bg-primary rounded-xl mx-auto mb-4 flex items-center justify-center border border-onyx-border">
+                    <span className="text-2xl">⚡</span>
+                  </div>
+                  <p className="text-lg font-medium mb-2 text-onyx-text-primary">Ready to generate</p>
+                  <p className="text-sm">Your code and preview will appear here</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       </main>
     </div>
   );
