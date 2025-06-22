@@ -1,5 +1,5 @@
 import React from 'react';
-import { User, Bot, Copy, FileText, Palette, Code, RefreshCw, Edit3 } from 'lucide-react';
+import { User, Bot } from 'lucide-react';
 import { Message, PageState } from '../types';
 import { GenerationProgress } from './GenerationProgress';
 
@@ -9,14 +9,7 @@ interface MessageBubbleProps {
   onRegenerateSection?: (sectionId: string) => void;
 }
 
-export function MessageBubble({ message, pageState, onRegenerateSection }: MessageBubbleProps) {
-  const [copied, setCopied] = React.useState<string | null>(null);
-
-  const handleCopyFile = async (fileName: string, content: string) => {
-    await navigator.clipboard.writeText(content);
-    setCopied(fileName);
-    setTimeout(() => setCopied(null), 2000);
-  };
+export function MessageBubble({ message, pageState }: MessageBubbleProps) {
 
   if (message.type === 'user') {
     return (
@@ -57,22 +50,8 @@ export function MessageBubble({ message, pageState, onRegenerateSection }: Messa
                   </span>
                 </div>
                 
-                {/* Edit Result Summary */}
-                {/* {message.editResult && (
-                  <div className="bg-onyx-bg-primary border border-onyx-border rounded-lg p-3 mb-3">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Edit3 className="w-4 h-4 text-onyx-accent" />
-                      <h4 className="text-sm font-medium text-onyx-text-primary">Edit Applied</h4>
-                    </div>
-                    <div className="text-xs text-onyx-text-secondary">
-                      <p><strong>Section:</strong> {message.editResult.sectionName}</p>
-                      <p><strong>Change:</strong> {message.editResult.changeDescription}</p>
-                    </div>
-                  </div>
-                )} */}
-                
-                {/* Page Plan Summary - Only show for initial generation */}
-                {message.pagePlan && !message.editResult && (
+                {/* Page Plan Summary - Show for both initial generation and when pagePlan exists */}
+                {message.pagePlan && (
                   <div className="bg-onyx-bg-primary border border-onyx-border rounded-lg p-3 mb-3">
                     <h4 className="text-sm font-medium text-onyx-text-primary mb-2">Page Structure</h4>
                     <div className="grid grid-cols-2 gap-2">
@@ -82,15 +61,6 @@ export function MessageBubble({ message, pageState, onRegenerateSection }: Messa
                             {index + 1}
                           </span>
                           <span className="text-onyx-text-secondary">{section.name}</span>
-                          {/* {onRegenerateSection && (
-                            <button
-                              onClick={() => onRegenerateSection(section.id)}
-                              className="ml-auto p-1 hover:bg-onyx-bg-secondary rounded text-onyx-text-disabled hover:text-onyx-text-secondary"
-                              title="Regenerate section"
-                            >
-                              <RefreshCw className="w-3 h-3" />
-                            </button>
-                          )} */}
                         </div>
                       ))}
                     </div>
@@ -99,43 +69,12 @@ export function MessageBubble({ message, pageState, onRegenerateSection }: Messa
 
                 <div className="mt-3 p-3 bg-onyx-accent/10 border border-onyx-accent/30 rounded-lg">
                   <p className="text-xs text-onyx-text-primary">
-                    {message.editResult 
+                    {message.editResult
                       ? '✨ Your changes have been applied! You can continue making edits by describing what you\'d like to change.'
                       : '🎉 Your landing page is ready! Each section was generated individually for maximum customization. Switch to the preview or code view to see and edit your files.'
                     }
                   </p>
                 </div>
-
-                {/* File Preview Cards - Compact */}
-                {/* <div className="space-y-2">
-                  {[
-                    { name: 'index.html', content: message.generatedFiles.html, icon: FileText, color: 'text-onyx-warning' },
-                    { name: 'style.css', content: message.generatedFiles.css, icon: Palette, color: 'text-onyx-link' },
-                    { name: 'script.js', content: message.generatedFiles.js, icon: Code, color: 'text-onyx-secondary' }
-                  ].map(file => (
-                    <div key={file.name} className="bg-onyx-bg-primary border border-onyx-border rounded-lg overflow-hidden">
-                      <div className="flex items-center justify-between px-3 py-2 bg-onyx-bg-secondary border-b border-onyx-border">
-                        <div className="flex items-center gap-2">
-                          <file.icon className={`w-3.5 h-3.5 ${file.color}`} />
-                          <span className="text-xs font-medium text-onyx-text-primary">{file.name}</span>
-                        </div>
-                        <button
-                          onClick={() => handleCopyFile(file.name, file.content)}
-                          className="flex items-center gap-1 px-2 py-1 text-xs bg-onyx-surface border border-onyx-border rounded hover:bg-onyx-bg-secondary transition-colors text-onyx-text-secondary"
-                        >
-                          <Copy className="w-3 h-3" />
-                          {copied === file.name ? 'Copied!' : 'Copy'}
-                        </button>
-                      </div>
-                      <div className="p-3">
-                        <pre className="text-xs text-onyx-text-secondary overflow-x-auto whitespace-pre-wrap max-h-20 leading-relaxed">
-                          {file.content.substring(0, 200)}
-                          {file.content.length > 200 && '...'}
-                        </pre>
-                      </div>
-                    </div>
-                  ))}
-                </div> */}
               </div>
             </div>
           ) : (

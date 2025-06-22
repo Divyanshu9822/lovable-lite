@@ -131,14 +131,17 @@ export function useChatFlow() {
         // Handle generation completion
         const composedPage = await getComposedPage();
         
+        // Get the current state after generation completion
+        const finalState = useAppStore.getState();
+        
         // Update project in database with both files and plan
         if (currentProject) {
-          await updateProject(composedPage, plan);
+          await updateProject(composedPage, finalState.plan);
         }
         
         // Get list of successfully generated sections
-        const generatedSections = sections.filter(s => s.isGenerated);
-        const failedSections = sections.filter(s => !s.isGenerated);
+        const generatedSections = finalState.sections.filter(s => s.isGenerated);
+        const failedSections = finalState.sections.filter(s => !s.isGenerated);
         
         // Create success message
         let successMessage = `✅ Page generated successfully!\n`;
@@ -155,7 +158,7 @@ export function useChatFlow() {
           content: successMessage,
           timestamp: new Date(),
           generatedFiles: composedPage,
-          pagePlan: pageState.plan,
+          pagePlan: finalState.plan, // Use the current plan from final state
         };
 
         addMessage(assistantMessage);
@@ -303,14 +306,17 @@ export function useChatFlow() {
       // Handle generation completion
       const composedPage = await getComposedPage();
       
+      // Get the current state after generation completion
+      const finalState = useAppStore.getState();
+      
       // Update project in database with both files and plan
       if (currentProject) {
-        await updateProject(composedPage, plan);
+        await updateProject(composedPage, finalState.plan);
       }
       
       // Get list of successfully generated sections
-      const generatedSections = sections.filter(s => s.isGenerated);
-      const failedSections = sections.filter(s => !s.isGenerated);
+      const generatedSections = finalState.sections.filter(s => s.isGenerated);
+      const failedSections = finalState.sections.filter(s => !s.isGenerated);
       
       // Create success message
       let successMessage = `✅ Page generated successfully!\n`;
@@ -327,7 +333,7 @@ export function useChatFlow() {
         content: successMessage,
         timestamp: new Date(),
         generatedFiles: composedPage,
-        pagePlan: pageState.plan,
+        pagePlan: finalState.plan, // Use the current plan from final state
       };
 
       addMessage(assistantMessage);
