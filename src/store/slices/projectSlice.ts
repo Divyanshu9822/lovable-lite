@@ -9,7 +9,7 @@ export interface ProjectState {
   error: string | null;
   
   // Actions
-  createProject: (prompt: string, files?: GeneratedFiles) => Promise<Project>;
+  createProject: (prompt: string, files?: GeneratedFiles, plan?: PagePlan) => Promise<Project>;
   loadProject: (projectId: string) => Promise<Project>;
   updateProject: (files: GeneratedFiles, plan?: PagePlan) => Promise<Project>;
   loadUserProjects: () => Promise<void>;
@@ -24,11 +24,11 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
   isLoading: false,
   error: null,
 
-  createProject: async (prompt: string, files?: GeneratedFiles) => {
+  createProject: async (prompt: string, files?: GeneratedFiles, plan?: PagePlan) => {
     set({ isLoading: true, error: null });
     
     try {
-      const project = await ProjectService.createProject(prompt, files);
+      const project = await ProjectService.createProject(prompt, files, plan);
       set({ currentProject: project, isLoading: false });
       return project;
     } catch (err) {

@@ -28,6 +28,9 @@ function AppContent() {
     
     // Chat
     clearChat,
+    
+    // Generation
+    resetGenerationState,
   } = useAppStore();
 
   const isWorkspaceView = location.pathname.startsWith('/project/');
@@ -36,6 +39,7 @@ function AppContent() {
   const handleNewChat = () => {
     clearChat();
     clearProject();
+    resetGenerationState();
     navigate('/');
     setSidebarVisible(false);
     if (sidebarTimeoutRef.current) {
@@ -49,6 +53,7 @@ function AppContent() {
       // Clear current state before navigating
       clearChat();
       clearProject();
+      resetGenerationState();
       navigate(`/project/${projectId}`);
     }
     setSidebarVisible(false);

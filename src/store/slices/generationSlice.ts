@@ -150,7 +150,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
 
       const plan = await generatePagePlan(prompt);
       
-      // Step 2: Initialize sections
+      // Step 2: Initialize sections and save plan immediately
       const initialSections: Section[] = plan.sections.map(sectionPlan => ({
         id: sectionPlan.id,
         type: sectionPlan.type,
@@ -172,6 +172,10 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
           total: plan.sections.length
         }
       });
+
+      // Step 2.5: Save plan to database immediately after planning
+      // This ensures the plan is persisted even if generation fails or is interrupted
+      // We'll handle this in the useChatFlow hook instead to avoid circular dependencies
 
       // Step 3: Generate all sections in parallel with concurrency control
       await get().generateSectionsInParallel(plan.sections, plan, prompt);
@@ -376,7 +380,30 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
 
   getComposedPage: async () => {
     const { sections, plan } = get();
-    return await composePage(sections, plan);
+    
+    // Check if we have a restored project with actual files stored
+    const restoredFilesSection = sections.find(s => s.id === 'restored-files');
+    if (restoredFilesSection) {
+      return {
+        html: restoredFilesSection.html,
+        css: restoredFilesSection.css || '',
+        js: restoredFilesSection.js || ''
+      };
+    }
+    
+    // Check if we have a restored project with a single fallback section containing actual files
+    if (sections.length === 1 && sections[0].id === 'restored-section') {
+      const restoredSection = sections[0];
+      return {
+        html: restoredSection.html,
+        css: restoredSection.css || '',
+        js: restoredSection.js || ''
+      };
+    }
+    
+    // Filter out the restored-files section for composition
+    const sectionsForComposition = sections.filter(s => s.id !== 'restored-files');
+    return await composePage(sectionsForComposition, plan);
   },
 
   hasGeneratedPage: () => {
@@ -385,25 +412,48 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
   },
 
   restorePageStateFromFiles: (files: { html: string; css: string; js: string }, pagePlan?: PagePlan) => {
+    const currentState = get();
+    
+    // Prevent unnecessary restoration if we already have the same plan
+    if (currentState.plan?.id === pagePlan?.id && currentState.sections.length > 0) {
+      console.log('Skipping restoration - same plan already loaded');
+      return;
+    }
+    
     console.log('Restoring page state from files:', { hasFiles: !!(files.html || files.css || files.js), pagePlan: !!pagePlan });
     
     if (files.html || files.css || files.js) {
       let restoredSections: Section[] = [];
       
-      if (pagePlan && pagePlan.sections) {
+      if (pagePlan && pagePlan.sections && pagePlan.sections.length > 0) {
+        // When we have a plan, create sections based on the plan structure
+        // But also store the actual files in a special way for getComposedPage to use
         restoredSections = pagePlan.sections.map(sectionPlan => ({
           id: sectionPlan.id,
           type: sectionPlan.type,
           name: sectionPlan.name,
-          html: '',
-          css: '',
-          js: '',
+          html: `<!-- ${sectionPlan.name} section content -->`,
+          css: `/* ${sectionPlan.name} styles */`,
+          js: `// ${sectionPlan.name} functionality`,
           isGenerated: true,
           isGenerating: false
         }));
         
-        console.log('Page state restored with plan-based sections:', restoredSections.length);
+        // Add a special section to store the actual composed files
+        restoredSections.push({
+          id: 'restored-files',
+          type: 'hero',
+          name: 'Restored Files',
+          html: files.html || '',
+          css: files.css || '',
+          js: files.js || '',
+          isGenerated: true,
+          isGenerating: false
+        });
+        
+        console.log('Page state restored with plan-based sections:', restoredSections.length - 1);
       } else {
+        // Fallback: create a single section representing the entire page
         restoredSections = [{
           id: 'restored-section',
           type: 'hero',
@@ -427,6 +477,19 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         generationProgress: {
           current: restoredSections.length,
           total: restoredSections.length
+        }
+      });
+    } else {
+      // If no files, reset to empty state
+      set({
+        sections: [],
+        plan: pagePlan,
+        isPlanning: false,
+        isGenerating: false,
+        isEditing: false,
+        generationProgress: {
+          current: 0,
+          total: 0
         }
       });
     }

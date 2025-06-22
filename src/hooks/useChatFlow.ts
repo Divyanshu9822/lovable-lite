@@ -81,6 +81,36 @@ export function useChatFlow() {
         // Initial page generation
         await generatePage(content);
         
+        // Save plan immediately after planning phase completes
+        const waitForPlanningCompletion = () => {
+          return new Promise<void>((resolve) => {
+            const checkPlanningCompletion = () => {
+              const state = useAppStore.getState();
+              if (!state.isPlanning && state.plan) {
+                // Plan is ready, save it immediately
+                if (currentProject && state.plan) {
+                  updateProject({ html: '', css: '', js: '' }, state.plan)
+                    .then(() => {
+                      console.log('Plan saved to database after planning phase');
+                      resolve();
+                    })
+                    .catch((error) => {
+                      console.warn('Failed to save plan after planning:', error);
+                      resolve(); // Continue even if plan save fails
+                    });
+                } else {
+                  resolve();
+                }
+              } else {
+                setTimeout(checkPlanningCompletion, 100);
+              }
+            };
+            checkPlanningCompletion();
+          });
+        };
+
+        await waitForPlanningCompletion();
+        
         // Wait for generation to complete and handle success
         const waitForCompletion = () => {
           return new Promise<void>((resolve) => {
@@ -101,9 +131,9 @@ export function useChatFlow() {
         // Handle generation completion
         const composedPage = await getComposedPage();
         
-        // Update project in database
+        // Update project in database with both files and plan
         if (currentProject) {
-          await updateProject(composedPage, pageState.plan);
+          await updateProject(composedPage, plan);
         }
         
         // Get list of successfully generated sections
@@ -151,12 +181,14 @@ export function useChatFlow() {
 
         await waitForEditCompletion();
         
-        // Handle edit completion
+        // Handle edit completion - get fresh state after edit
+        const finalState = useAppStore.getState();
         const composedPage = await getComposedPage();
         
-        // Update project in database
+        // Update project in database with both files and plan
         if (currentProject) {
-          await updateProject(composedPage, pageState.plan);
+          await updateProject(composedPage, finalState.plan);
+          console.log('Project updated in database after edit completion');
         }
         
         let editSuccessMessage = `✅ Changes applied successfully!\n`;
@@ -221,6 +253,36 @@ export function useChatFlow() {
     try {
       await generatePage(prompt);
       
+      // Save plan immediately after planning phase completes
+      const waitForPlanningCompletion = () => {
+        return new Promise<void>((resolve) => {
+          const checkPlanningCompletion = () => {
+            const state = useAppStore.getState();
+            if (!state.isPlanning && state.plan) {
+              // Plan is ready, save it immediately
+              if (currentProject && state.plan) {
+                updateProject({ html: '', css: '', js: '' }, state.plan)
+                  .then(() => {
+                    console.log('Plan saved to database after planning phase');
+                    resolve();
+                  })
+                  .catch((error) => {
+                    console.warn('Failed to save plan after planning:', error);
+                    resolve(); // Continue even if plan save fails
+                  });
+              } else {
+                resolve();
+              }
+            } else {
+              setTimeout(checkPlanningCompletion, 100);
+            }
+          };
+          checkPlanningCompletion();
+        });
+      };
+
+      await waitForPlanningCompletion();
+      
       // Wait for generation to complete
       const waitForCompletion = () => {
         return new Promise<void>((resolve) => {
@@ -241,9 +303,9 @@ export function useChatFlow() {
       // Handle generation completion
       const composedPage = await getComposedPage();
       
-      // Update project in database
+      // Update project in database with both files and plan
       if (currentProject) {
-        await updateProject(composedPage, pageState.plan);
+        await updateProject(composedPage, plan);
       }
       
       // Get list of successfully generated sections

@@ -58,17 +58,29 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
   const [composedFiles, setComposedFiles] = useState<GeneratedFiles | null>(null);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const loadingProjectRef = useRef<string | null>(null);
   const hasMessages = messages.length > 0;
   const latestMessage = messages[messages.length - 1];
   const hasGeneratedFiles = latestMessage?.type === 'assistant' && latestMessage.generatedFiles;
 
   // Load project when projectId changes
   useEffect(() => {
-    if (projectId && isAuthenticated && !hasInitialized) {
+    if (projectId && isAuthenticated && !hasInitialized && loadingProjectRef.current !== projectId) {
+      loadingProjectRef.current = projectId;
       setIsLoadingProject(true);
       setProjectLoadError(null);
       
-      const { loadProject, restorePageStateFromFiles, loadProjectIntoChat } = useAppStore.getState();
+      const {
+        loadProject,
+        restorePageStateFromFiles,
+        loadProjectIntoChat,
+        resetGenerationState,
+        clearChat
+      } = useAppStore.getState();
+      
+      // Clear all previous state before loading new project
+      resetGenerationState();
+      clearChat();
       
       loadProject(projectId)
         .then((project) => {
@@ -101,22 +113,25 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
           console.error('Failed to load project:', error);
           setProjectLoadError('Project not found or failed to load');
           setIsLoadingProject(false);
+          loadingProjectRef.current = null;
           // Redirect to home if project not found
           setTimeout(() => {
             navigate('/');
           }, 3000);
         });
     }
-  }, [projectId, isAuthenticated, hasInitialized, navigate]);
+  }, [projectId, isAuthenticated, hasInitialized, navigate, startGenerationWithPrompt]);
 
   // Reset initialization flag when projectId changes
   useEffect(() => {
     setHasInitialized(false);
+    setComposedFiles(null);
+    loadingProjectRef.current = null;
   }, [projectId]);
 
-  // Fetch composed page when needed
+  // Fetch composed page when needed or when sections are available
   useEffect(() => {
-    if (hasGeneratedFiles && getComposedPage) {
+    if ((hasGeneratedFiles || (sections.length > 0 && sections.some(s => s.isGenerated))) && getComposedPage) {
       const fetchComposedPage = async () => {
         try {
           const files = await getComposedPage();
@@ -128,7 +143,7 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
       
       fetchComposedPage();
     }
-  }, [hasGeneratedFiles, getComposedPage]);
+  }, [hasGeneratedFiles, sections, getComposedPage]);
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
@@ -261,7 +276,7 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
 
           {/* Right Panel - Workspace */}
           <div className="flex-1 bg-onyx-bg-secondary flex flex-col">
-            {hasGeneratedFiles && composedFiles ? (
+            {(hasGeneratedFiles && composedFiles) || (composedFiles && sections.length > 0) ? (
               <CodePreviewPanel
                 generatedFiles={composedFiles}
                 pageState={pageState}
