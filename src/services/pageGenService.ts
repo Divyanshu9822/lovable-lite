@@ -1,10 +1,67 @@
-import { SectionPlan, PagePlan } from '../types';
+import { PagePlan, SectionPlan, SectionType } from '../types';
 import { createModel } from '../api/llm/geminiClient';
 import { runWithRetries } from '../utils/retryWithLimit';
+import { PLANNING_PROMPT, getPlanningPrompt } from '../prompts/planPagePrompt';
 import { SECTION_GENERATION_PROMPT, getSectionGenerationPrompt } from '../prompts/generateSectionPrompt';
 
 /**
- * Generates a section with retry logic
+ * Analyzes user requirements and generates a structured page plan with sections
+ */
+export async function generatePagePlan(prompt: string): Promise<PagePlan> {
+  return runWithRetries(
+    async () => {
+      const model = createModel(PLANNING_PROMPT);
+      
+      const chat = model.startChat({
+        history: [],
+      });
+
+      const result = await chat.sendMessage(getPlanningPrompt(prompt));
+      const response = await result.response;
+      const responseText = response.text();
+      
+      const parsedResponse = JSON.parse(responseText);
+
+      if (!parsedResponse.title || !parsedResponse.sections || !Array.isArray(parsedResponse.sections)) {
+        throw new Error('Invalid planning response format');
+      }
+
+      // Add IDs and order to sections
+      const sectionsWithIds: SectionPlan[] = parsedResponse.sections.map((section: {
+        type: string;
+        name: string;
+        description: string;
+        requirements?: string[];
+      }, index: number) => ({
+        id: `section-${Date.now()}-${index}`,
+        type: section.type as SectionType,
+        name: section.name,
+        description: section.description,
+        order: index,
+        requirements: section.requirements || []
+      }));
+
+      return {
+        id: `plan-${Date.now()}`,
+        title: parsedResponse.title,
+        description: parsedResponse.description,
+        sections: sectionsWithIds
+      };
+    },
+    {
+      onRetry: (error, attempt, maxAttempts) => {
+        console.warn(`Error generating page plan (attempt ${attempt}/${maxAttempts}):`, error);
+      },
+      errorFilter: (error) => {
+        // Don't retry API key errors
+        return !error.message.includes('API key');
+      }
+    }
+  );
+}
+
+/**
+ * Generates HTML, CSS, and JS code for a specific section based on its plan
  */
 export async function generateSection(
   sectionPlan: SectionPlan,

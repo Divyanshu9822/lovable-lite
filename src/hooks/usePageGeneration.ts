@@ -1,9 +1,8 @@
 import { useState, useCallback } from 'react';
 import { PageState, PagePlan, Section, SectionPlan, SectionType } from '../types';
-import { generatePagePlan } from '../services/planningApi';
-import { generateSection } from '../services/sectionApi';
+import { generatePagePlan, generateSection } from '../services/pageGenService';
 import { composePage } from '../services/pageComposer';
-import { planEdits, editSections } from '../services/editApi';
+import { identifyEditTargets, executeEditPlan } from '../services/pageEditService';
 
 // Configuration for parallel section generation
 const MAX_PARALLEL_CALLS = 4;
@@ -243,7 +242,7 @@ export function usePageGeneration() {
       }));
 
       // Step 1: Plan which sections to edit
-      const editPlan = await planEdits(userPrompt, plan);
+      const editPlan = await identifyEditTargets(userPrompt, plan);
       
       if (editPlan.sections.length === 0) {
         throw new Error('Could not identify any sections to edit. Please be more specific.');
@@ -302,7 +301,7 @@ export function usePageGeneration() {
       };
 
       // Step 4: Edit all sections in parallel
-      const editResults = await editSections(userPrompt, plan, sections, updateProgress);
+      const editResults = await executeEditPlan(userPrompt, plan, sections, updateProgress);
       
       // Step 5: Update all sections with edited code
       setPageState(prev => ({

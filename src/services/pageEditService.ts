@@ -10,9 +10,9 @@ import {
 } from '../prompts/editSectionPrompt';
 
 /**
- * Identifies all sections that need to be edited based on the user's request
+ * Analyzes user edit request and identifies which sections need to be modified
  */
-export async function planEdits(
+export async function identifyEditTargets(
   userPrompt: string,
   pagePlan: PagePlan
 ): Promise<{
@@ -54,9 +54,9 @@ export async function planEdits(
 }
 
 /**
- * Edits a single section with retry logic
+ * Regenerates a single section based on user edit requirements
  */
-export async function editSingleSection(
+export async function regenerateSection(
   userPrompt: string,
   section: Section,
   pagePlan: PagePlan
@@ -112,9 +112,9 @@ export async function editSingleSection(
 }
 
 /**
- * Edits multiple sections in parallel based on the edit plan
+ * Orchestrates editing of multiple sections in parallel batches
  */
-export async function editSections(
+export async function executeEditPlan(
   userPrompt: string,
   pagePlan: PagePlan,
   sections: Section[],
@@ -124,7 +124,7 @@ export async function editSections(
   const results = new Map<string, { html: string; css: string; js: string }>();
   
   // Get the edit plan
-  const editPlan = await planEdits(userPrompt, pagePlan);
+  const editPlan = await identifyEditTargets(userPrompt, pagePlan);
   
   // Filter sections to edit based on the plan
   const sectionsToEdit = editPlan.sections.map(planSection => {
@@ -148,7 +148,7 @@ export async function editSections(
       // Process this batch in parallel
       const batchPromises = batch.map(async (section) => {
         try {
-          const result = await editSingleSection(userPrompt, section, pagePlan);
+          const result = await regenerateSection(userPrompt, section, pagePlan);
           results.set(section.id, result);
           updateProgress(section.id, 'updated');
           return { sectionId: section.id, success: true };
@@ -168,22 +168,4 @@ export async function editSections(
   await processSectionsInBatches(sectionsToEdit);
   
   return results;
-}
-
-// Keep the original functions for backward compatibility
-export async function identifyTargetSection(
-  userPrompt: string,
-  pagePlan: PagePlan
-): Promise<{ sectionId: string; confidence: number; reasoning: string }> {
-  const editPlan = await planEdits(userPrompt, pagePlan);
-  // Return the first section from the plan for backward compatibility
-  return editPlan.sections[0];
-}
-
-export async function editSection(
-  userPrompt: string,
-  section: Section,
-  pagePlan: PagePlan
-): Promise<{ html: string; css: string; js: string }> {
-  return editSingleSection(userPrompt, section, pagePlan);
 }
