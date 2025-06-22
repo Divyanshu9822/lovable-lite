@@ -14,6 +14,9 @@ function AppContent() {
   const sidebarTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   const {
+    // Auth
+    isAuthenticated,
+    
     // UI
     sidebarVisible,
     showAuthModal,
@@ -75,24 +78,28 @@ function AppContent() {
 
   return (
     <>
-      {/* Sidebar Trigger */}
-      <SidebarTrigger
-        onToggle={setSidebarVisible}
-        isVisible={sidebarVisible}
-      />
+      {/* Sidebar Trigger - Only show when authenticated */}
+      {isAuthenticated && (
+        <SidebarTrigger
+          onToggle={setSidebarVisible}
+          isVisible={sidebarVisible}
+        />
+      )}
 
-      {/* Sidebar */}
-      <Sidebar
-        isVisible={sidebarVisible}
-        onNewChat={handleNewChat}
-        onSelectProject={handleSelectProject}
-        currentProjectId={currentProjectId}
-        onMouseEnter={handleSidebarMouseEnter}
-        onMouseLeave={handleSidebarMouseLeave}
-      />
+      {/* Sidebar - Only show when authenticated */}
+      {isAuthenticated && (
+        <Sidebar
+          isVisible={sidebarVisible}
+          onNewChat={handleNewChat}
+          onSelectProject={handleSelectProject}
+          currentProjectId={currentProjectId}
+          onMouseEnter={handleSidebarMouseEnter}
+          onMouseLeave={handleSidebarMouseLeave}
+        />
+      )}
 
-      {/* Sidebar Overlay */}
-      {sidebarVisible && (
+      {/* Sidebar Overlay - Only show when authenticated and sidebar is visible */}
+      {isAuthenticated && sidebarVisible && (
         <div
           className="fixed inset-0 bg-black bg-opacity-20 z-40"
           onClick={() => setSidebarVisible(false)}
@@ -106,7 +113,7 @@ function AppContent() {
             {/* Header - positioned absolutely for landing view */}
             <div className="absolute top-0 left-0 right-0 z-30">
               <Header
-                showAuth={!sidebarVisible}
+                showAuth={!isAuthenticated || !sidebarVisible}
                 onSignInClick={() => setShowAuthModal(true)}
                 showBorder={false}
               />
@@ -119,7 +126,7 @@ function AppContent() {
             onAuthRequired={handleAuthRequired}
             header={
               <Header
-                showAuth={!sidebarVisible}
+                showAuth={!isAuthenticated || !sidebarVisible}
                 onSignInClick={() => setShowAuthModal(true)}
                 onLogoClick={() => navigate('/')}
                 showBorder={true}
