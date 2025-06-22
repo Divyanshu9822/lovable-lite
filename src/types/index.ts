@@ -93,6 +93,10 @@ export interface EditResult {
   sectionId: string;
   sectionName: string;
   changeDescription: string;
+  updatedSections?: Array<{
+    id: string;
+    name: string;
+  }>;
 }
 
 export interface EditRequest {

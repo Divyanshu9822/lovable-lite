@@ -194,6 +194,14 @@ export function useChatFlow() {
           console.log('Project updated in database after edit completion');
         }
         
+        // Get the sections that were updated (those that were in the edit plan)
+        const updatedSections = finalState.sections
+          .filter(section => section.isInEditPlan)
+          .map(section => ({
+            id: section.id,
+            name: section.name
+          }));
+        
         let editSuccessMessage = `✅ Changes applied successfully!\n`;
         editSuccessMessage += `Updated the "${editResult.sectionName}" section based on your request: "${editResult.changeDescription}".\n`;
         editSuccessMessage += `The changes are now visible in the preview.`;
@@ -204,7 +212,10 @@ export function useChatFlow() {
           content: editSuccessMessage,
           timestamp: new Date(),
           generatedFiles: composedPage,
-          editResult: editResult,
+          editResult: {
+            ...editResult,
+            updatedSections: updatedSections
+          },
         };
 
         addMessage(assistantMessage);

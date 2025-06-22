@@ -50,12 +50,29 @@ export function MessageBubble({ message, pageState }: MessageBubbleProps) {
                   </span>
                 </div>
                 
-                {/* Page Plan Summary - Show for both initial generation and when pagePlan exists */}
-                {message.pagePlan && (
+                {/* Page Plan Summary - Show for initial generation */}
+                {message.pagePlan && !message.editResult && (
                   <div className="bg-onyx-bg-primary border border-onyx-border rounded-lg p-3 mb-3">
                     <h4 className="text-sm font-medium text-onyx-text-primary mb-2">Page Structure</h4>
                     <div className="grid grid-cols-2 gap-2">
                       {message.pagePlan.sections.map((section, index) => (
+                        <div key={section.id} className="flex items-center gap-2 text-xs">
+                          <span className="w-4 h-4 bg-onyx-accent/20 rounded text-onyx-accent text-center leading-4 font-medium">
+                            {index + 1}
+                          </span>
+                          <span className="text-onyx-text-secondary">{section.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Edit Result Summary - Show updated sections */}
+                {message.editResult && message.editResult.updatedSections && (
+                  <div className="bg-onyx-bg-primary border border-onyx-border rounded-lg p-3 mb-3">
+                    <h4 className="text-sm font-medium text-onyx-text-primary mb-2">Updated Sections</h4>
+                    <div className="grid grid-cols-2 gap-2">
+                      {message.editResult.updatedSections.map((section: { id: string; name: string }, index: number) => (
                         <div key={section.id} className="flex items-center gap-2 text-xs">
                           <span className="w-4 h-4 bg-onyx-accent/20 rounded text-onyx-accent text-center leading-4 font-medium">
                             {index + 1}
