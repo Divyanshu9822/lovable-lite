@@ -3,11 +3,11 @@ import { formatCode } from './formatterService';
 import { createModel } from '../api/llm/geminiClient';
 import { runWithRetries, MAX_PARALLEL_EDIT_REQUESTS } from '../utils/retryWithLimit';
 import {
-  EDIT_PLANNING_PROMPT,
-  SECTION_EDIT_PROMPT,
+  EDIT_PLANNING_SYSTEM_PROMPT,
+  SECTION_EDIT_SYSTEM_PROMPT,
   getEditPlanningPrompt,
   getEditSectionPrompt
-} from '../prompts/editSectionPrompt';
+} from '../prompts/pageEditPrompts';
 import { wrapSectionCode } from '../utils/sectionPlaceholders';
 
 /**
@@ -22,7 +22,7 @@ export async function identifyEditTargets(
 }> {
   return runWithRetries(
     async () => {
-      const model = createModel(EDIT_PLANNING_PROMPT);
+      const model = createModel(EDIT_PLANNING_SYSTEM_PROMPT);
       
       const contextPrompt = getEditPlanningPrompt(userPrompt, pagePlan);
 
@@ -64,7 +64,7 @@ export async function regenerateSection(
 ): Promise<{ html: string; css: string; js: string }> {
   return runWithRetries(
     async () => {
-      const model = createModel(SECTION_EDIT_PROMPT);
+      const model = createModel(SECTION_EDIT_SYSTEM_PROMPT);
       
       const contextPrompt = getEditSectionPrompt(userPrompt, section, pagePlan);
 

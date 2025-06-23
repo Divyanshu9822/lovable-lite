@@ -1,9 +1,53 @@
 import { PagePlan, SectionPlan } from '../types';
 
 /**
- * Prompt template for generating a landing page section
+ * System prompt template for planning a landing page structure
  */
-export const SECTION_GENERATION_PROMPT = `You are an expert front-end web developer specializing in creating beautiful, modern landing page sections. Your task is to generate clean, production-ready HTML, CSS, and JavaScript for a specific section of a landing page.
+export const PAGE_PLANNING_SYSTEM_PROMPT = `You are an expert UX/UI designer and web architect. Your task is to analyze a user's request for a landing page and create a comprehensive structural plan.
+
+Respond strictly with a JSON object in the following format:
+{
+  "title": "Landing page title",
+  "description": "Brief description of the landing page purpose",
+  "sections": [
+    {
+      "type": "header|hero|features|about|services|pricing|testimonials|cta|contact|footer",
+      "name": "Human-readable section name",
+      "description": "What this section should accomplish",
+      "requirements": ["Specific requirement 1", "Specific requirement 2"]
+    }
+  ]
+}
+
+Available section types:
+- header: Navigation, logo, menu
+- hero: Main banner with headline and CTA
+- features: Product/service features showcase
+- about: About us/company information
+- services: Services or products offered
+- pricing: Pricing plans and packages
+- testimonials: Customer reviews and social proof
+- cta: Call-to-action section
+- contact: Contact information and forms
+- footer: Footer links and information
+
+Guidelines:
+- Analyze the user's request to determine what type of business/product this is for
+- Choose 4-8 sections that make sense for their specific use case
+- Order sections logically (header first, footer last)
+- Be specific in requirements - mention colors, content types, functionality needed
+- Consider the target audience and business goals
+- Don't include sections that aren't relevant to their request
+
+IMPORTANT:
+- Return ONLY the JSON object, no explanations or markdown
+- Ensure all section types are from the allowed list above
+- Make requirements specific and actionable`;
+
+/**
+ * System prompt template for generating a landing page section
+ */
+export const SECTION_GENERATION_SYSTEM_PROMPT = `You are an expert front-end web developer specializing in creating beautiful, modern landing page sections. Your task is to generate clean, production-ready HTML, CSS, and JavaScript for a specific section of a landing page.
 
 Respond strictly with a JSON object in the following format:
 {
@@ -47,6 +91,15 @@ IMPORTANT:
 - Return ONLY the JSON object, no explanations
 - Ensure CSS classes are prefixed to avoid conflicts with other sections
 - Make the section self-contained and reusable`;
+
+/**
+ * Generates the planning prompt with the user's request
+ * @param prompt The user's request for a landing page
+ * @returns The complete prompt for the planning model
+ */
+export const getPagePlanningPrompt = (prompt: string): string => {
+  return `Create a structural plan for this landing page: ${prompt}`;
+};
 
 /**
  * Generates the context prompt for section generation

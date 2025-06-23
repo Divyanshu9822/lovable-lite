@@ -1,9 +1,9 @@
 import { PagePlan, Section } from '../types';
 
 /**
- * Prompt template for planning section edits
+ * System prompt template for planning section edits
  */
-export const EDIT_PLANNING_PROMPT = `You are an expert at analyzing user requests for landing page edits. Your task is to identify which sections of a landing page the user wants to modify.
+export const EDIT_PLANNING_SYSTEM_PROMPT = `You are an expert at analyzing user requests for landing page edits. Your task is to identify which sections of a landing page the user wants to modify.
 
 Respond strictly with a JSON object in the following format:
 {
@@ -33,9 +33,9 @@ IMPORTANT:
 - If multiple sections need to be edited, include all of them in the response`;
 
 /**
- * Prompt template for editing a section
+ * System prompt template for editing a section
  */
-export const SECTION_EDIT_PROMPT = `You are an expert front-end developer specializing in editing landing page sections. Your task is to modify an existing section based on user requirements while maintaining the overall design and functionality.
+export const SECTION_EDIT_SYSTEM_PROMPT = `You are an expert front-end developer specializing in editing landing page sections. Your task is to modify an existing section based on user requirements while maintaining the overall design and functionality.
 
 Respond strictly with a JSON object in the following format:
 {
