@@ -3,8 +3,7 @@ import { FileEditor } from './FileEditor';
 import { LivePreview } from './LivePreview';
 import { useEditor } from '../hooks/useEditor';
 import { GeneratedFiles } from '../types';
-import { Eye, Code, Download, ExternalLink, Globe, Loader2, CheckCircle, AlertCircle, Copy, Maximize2, PanelLeftClose, PanelLeft } from 'lucide-react';
-import { deployToNetlify, DeployResult } from '../services/netlifyApi';
+import { Eye, Code, Download, ExternalLink, Globe, Loader2, Maximize2, PanelLeftClose, PanelLeft } from 'lucide-react';
 import { buildZip } from '../utils/buildZip';
 import { prepareFilesForExport, prepareFilesForPreview } from '../utils/previewUtils';
 
@@ -12,6 +11,8 @@ interface CodePreviewPanelProps {
   generatedFiles?: GeneratedFiles;
   isCodeEditorCollapsed?: boolean;
   onToggleCodeEditor?: () => void;
+  onDeploy?: () => void;
+  isDeploying?: boolean;
 }
 
 type ViewMode = 'preview' | 'code';
@@ -19,13 +20,12 @@ type ViewMode = 'preview' | 'code';
 export function CodePreviewPanel({
   generatedFiles,
   isCodeEditorCollapsed = false,
-  onToggleCodeEditor
+  onToggleCodeEditor,
+  onDeploy,
+  isDeploying = false
 }: CodePreviewPanelProps) {
   const { files, activeFile, updateFileContent, setActiveFile, loadGeneratedFiles } = useEditor();
   const [viewMode, setViewMode] = useState<ViewMode>('preview');
-  const [isDeploying, setIsDeploying] = useState(false);
-  const [deployResult, setDeployResult] = useState<DeployResult | null>(null);
-  const [showDeployResult, setShowDeployResult] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
@@ -118,33 +118,12 @@ export function CodePreviewPanel({
     }
   };
 
-  const handleDeployToNetlify = async () => {
-    setIsDeploying(true);
-    setDeployResult(null);
-    setShowDeployResult(false);
-
-    try {
-      const result = await deployToNetlify(files);
-      setDeployResult(result);
-      setShowDeployResult(true);
-    } catch (error) {
-      setDeployResult({
-        success: false,
-        error: error instanceof Error ? error.message : 'An unexpected error occurred'
-      });
-      setShowDeployResult(true);
-    } finally {
-      setIsDeploying(false);
+  const handleDeployToNetlify = () => {
+    if (onDeploy) {
+      onDeploy();
     }
   };
 
-  const copyToClipboard = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch (error) {
-      console.error('Failed to copy to clipboard:', error);
-    }
-  };
 
   return (
     <div className={`h-full flex flex-col ${isFullscreen ? 'fixed inset-0 z-50 bg-onyx-bg-primary' : ''}`}>
@@ -238,96 +217,6 @@ export function CodePreviewPanel({
         </div>
       </div>
 
-
-      {/* Deploy Result Modal */}
-      {showDeployResult && deployResult && (
-        <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-onyx-surface rounded-xl p-6 max-w-md w-full mx-4 shadow-2xl border border-onyx-border">
-            <div className="flex items-center gap-3 mb-4">
-              {deployResult.success ? (
-                <CheckCircle className="w-6 h-6 text-onyx-accent" />
-              ) : (
-                <AlertCircle className="w-6 h-6 text-onyx-warning" />
-              )}
-              <h3 className="text-lg font-semibold text-onyx-text-primary">
-                {deployResult.success ? 'Deployment Successful!' : 'Deployment Failed'}
-              </h3>
-            </div>
-            
-            {deployResult.success ? (
-              <div className="space-y-4">
-                <p className="text-onyx-text-secondary">
-                  Your site has been successfully deployed to Netlify!
-                </p>
-                
-                {deployResult.deployUrl && (
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-onyx-text-primary">Live URL:</label>
-                    <div className="flex items-center gap-2 p-3 bg-onyx-bg-primary rounded-lg border border-onyx-border">
-                      <a
-                        href={deployResult.deployUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-onyx-link hover:text-onyx-highlight text-sm flex-1 truncate"
-                      >
-                        {deployResult.deployUrl}
-                      </a>
-                      <button
-                        onClick={() => copyToClipboard(deployResult.deployUrl!)}
-                        className="p-1 hover:bg-onyx-bg-secondary rounded text-onyx-text-secondary"
-                        title="Copy URL"
-                      >
-                        <Copy className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <p className="text-onyx-warning text-sm">
-                  {deployResult.error}
-                </p>
-                {deployResult.error?.includes('token') && (
-                  <div className="p-3 bg-onyx-accent/10 border border-onyx-accent/30 rounded-lg">
-                    <p className="text-sm text-onyx-text-primary">
-                      💡 <strong>Need a Netlify token?</strong> Get one from{' '}
-                      <a
-                        href="https://app.netlify.com/user/applications#personal-access-tokens"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-onyx-link hover:text-onyx-highlight underline"
-                      >
-                        your Netlify account
-                      </a>{' '}
-                      and add it to your .env file.
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-            
-            <div className="flex justify-end gap-3 mt-6">
-              <button
-                onClick={() => setShowDeployResult(false)}
-                className="px-4 py-2 text-onyx-text-secondary hover:text-onyx-text-primary transition-colors"
-              >
-                Close
-              </button>
-              {deployResult.success && deployResult.deployUrl && (
-                <a
-                  href={deployResult.deployUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-2 bg-onyx-primary text-white rounded-lg hover:bg-onyx-primary-hover transition-colors"
-                >
-                  Visit Site
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Content Area - Full height utilization */}
       <div className="flex-1 min-h-0 overflow-hidden">
