@@ -52,6 +52,27 @@ export function useChatFlow() {
       return;
     }
 
+    // Only handle project creation/routing if we're on the home page
+    const isOnHomePage = window.location.pathname === '/';
+    if (isOnHomePage) {
+      // For new projects from home page, don't add message here
+      // The message will be added in startGenerationWithPrompt
+      setLoading(true, 'loading-' + Date.now().toString());
+      setError(null);
+
+      try {
+        // Create project and navigate
+        const project = await createProject(content);
+        navigate(`/project/${project.id}`);
+        return; // Exit here - the generation will be handled by WorkspaceView
+      } catch (error) {
+        setLoading(false);
+        setError(error instanceof Error ? error.message : 'An error occurred');
+        throw error;
+      }
+    }
+
+    // For existing projects, add user message and process normally
     const userMessage: Message = {
       id: Date.now().toString(),
       type: 'user',
@@ -59,21 +80,11 @@ export function useChatFlow() {
       timestamp: new Date(),
     };
 
-    // Add user message to chat
     addMessage(userMessage);
     setLoading(true, 'loading-' + Date.now().toString());
     setError(null);
 
     try {
-      // Only handle project creation/routing if we're on the home page
-      const isOnHomePage = window.location.pathname === '/';
-      if (isOnHomePage) {
-        // Create project and navigate
-        const project = await createProject(content);
-        navigate(`/project/${project.id}`);
-        return; // Exit here - the generation will be handled by WorkspaceView
-      }
-      
       // Determine if this is an initial generation or an edit
       const isInitialGeneration = !hasGeneratedPage();
       
@@ -254,6 +265,7 @@ export function useChatFlow() {
 
 
   const startGenerationWithPrompt = useCallback(async (prompt: string) => {
+    // Add the user message only once here for new projects
     const userMessage: Message = {
       id: Date.now().toString(),
       type: 'user',
