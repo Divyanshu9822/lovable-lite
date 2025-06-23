@@ -265,6 +265,13 @@ export function useChatFlow() {
 
 
   const startGenerationWithPrompt = useCallback(async (prompt: string) => {
+    // Prevent duplicate calls by checking if we're already loading
+    const currentState = useAppStore.getState();
+    if (currentState.isLoading || currentState.isPlanning || currentState.isGenerating) {
+      console.log('Generation already in progress, skipping duplicate call');
+      return;
+    }
+
     // Add the user message only once here for new projects
     const userMessage: Message = {
       id: Date.now().toString(),

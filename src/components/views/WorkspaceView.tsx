@@ -63,16 +63,18 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
   const [deployResult, setDeployResult] = useState<DeployResult | null>(null);
   const [showDeployResult, setShowDeployResult] = useState(false);
 
-
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const loadingProjectRef = useRef<string | null>(null);
+  const initializationRef = useRef<boolean>(false); // Track if initialization has started
   const hasMessages = messages.length > 0;
   const latestMessage = messages[messages.length - 1];
   const hasGeneratedFiles = latestMessage?.type === 'assistant' && latestMessage.generatedFiles;
 
   // Load project when projectId changes
   useEffect(() => {
-    if (projectId && isAuthenticated && !hasInitialized && loadingProjectRef.current !== projectId) {
+    if (projectId && isAuthenticated && !hasInitialized && loadingProjectRef.current !== projectId && !initializationRef.current) {
+      // Mark initialization as started to prevent duplicate calls
+      initializationRef.current = true;
       loadingProjectRef.current = projectId;
       setIsLoadingProject(true);
       setProjectLoadError(null);
@@ -121,6 +123,7 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
           setProjectLoadError('Project not found or failed to load');
           setIsLoadingProject(false);
           loadingProjectRef.current = null;
+          initializationRef.current = false;
           // Redirect to home if project not found
           setTimeout(() => {
             navigate('/');
@@ -134,6 +137,7 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
     setHasInitialized(false);
     setComposedFiles(null);
     loadingProjectRef.current = null;
+    initializationRef.current = false; // Reset initialization flag
   }, [projectId]);
 
   // Fetch composed page when needed or when sections are available
