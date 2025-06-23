@@ -4,9 +4,10 @@ import { prepareFilesForPreview } from '../utils/previewUtils';
 
 interface LivePreviewProps {
   files: EditorFile[];
+  isFullscreen?: boolean;
 }
 
-export function LivePreview({ files }: LivePreviewProps) {
+export function LivePreview({ files, isFullscreen = false }: LivePreviewProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
@@ -69,16 +70,12 @@ export function LivePreview({ files }: LivePreviewProps) {
   }, [files]);
 
   return (
-    <div className="h-full bg-onyx-surface rounded-xl border border-onyx-border overflow-hidden shadow-sm">
-      <div className="flex items-center gap-2 px-4 py-3 bg-white border-b border-onyx-border">
-        <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-        <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-        <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-        <span className="ml-2 text-sm text-onyx-text-primary font-medium">Live Preview</span>
-      </div>
+    <div className={`h-full bg-onyx-surface overflow-hidden`}>
       <iframe
         ref={iframeRef}
-        className="w-full h-full border-0"
+        className={`w-full border-0 ${
+          isFullscreen ? 'h-full' : 'h-[calc(100%-2.5rem)]'
+        }`}
         title="Live Preview"
         sandbox="allow-scripts allow-same-origin"
       />

@@ -56,6 +56,7 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
   const [projectLoadError, setProjectLoadError] = useState<string | null>(null);
   const [hasInitialized, setHasInitialized] = useState(false);
   const [composedFiles, setComposedFiles] = useState<GeneratedFiles | null>(null);
+  const [isCodeEditorCollapsed, setIsCodeEditorCollapsed] = useState(false);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const loadingProjectRef = useRef<string | null>(null);
@@ -165,6 +166,10 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
     }
   };
 
+  const handleToggleCodeEditor = () => {
+    setIsCodeEditorCollapsed(!isCodeEditorCollapsed);
+  };
+
   // Show loading state while checking authentication or loading project
   if (authLoading || isLoadingProject) {
     return (
@@ -210,7 +215,7 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
       <main className="flex-1 min-h-0 overflow-hidden">
         <div className="h-full flex">
           {/* Left Panel - Chat History */}
-          <div className="w-2/5 bg-onyx-surface border-r border-onyx-border flex flex-col">
+          <div className={`${isCodeEditorCollapsed ? 'w-0 overflow-hidden' : 'w-2/5'} bg-onyx-surface border-r border-onyx-border flex flex-col transition-all duration-300`}>
             <div className="flex-1 overflow-y-auto">
               <div className="p-6 space-y-6 bg-onyx-bg-primary">
                 {messages.map((message, index) => {
@@ -279,8 +284,8 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
             {(hasGeneratedFiles && composedFiles) || (composedFiles && sections.length > 0) ? (
               <CodePreviewPanel
                 generatedFiles={composedFiles}
-                pageState={pageState}
-                onRegenerateSection={handleRegenerateSection}
+                isCodeEditorCollapsed={isCodeEditorCollapsed}
+                onToggleCodeEditor={handleToggleCodeEditor}
               />
             ) : (
               <div className="h-full flex items-center justify-center">

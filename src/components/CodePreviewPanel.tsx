@@ -2,26 +2,32 @@ import React, { useState, useEffect } from 'react';
 import { FileEditor } from './FileEditor';
 import { LivePreview } from './LivePreview';
 import { useEditor } from '../hooks/useEditor';
-import { GeneratedFiles, PageState } from '../types';
-import { Eye, Code, Download, ExternalLink, Globe, Loader2, CheckCircle, AlertCircle, Copy } from 'lucide-react';
+import { GeneratedFiles } from '../types';
+import { Eye, Code, Download, ExternalLink, Globe, Loader2, CheckCircle, AlertCircle, Copy, Maximize2, PanelLeftClose, PanelLeft, MoreHorizontal } from 'lucide-react';
 import { deployToNetlify, DeployResult } from '../services/netlifyApi';
 import { buildZip } from '../utils/buildZip';
 import { prepareFilesForExport, prepareFilesForPreview } from '../utils/previewUtils';
 
 interface CodePreviewPanelProps {
   generatedFiles?: GeneratedFiles;
-  pageState?: PageState;
-  onRegenerateSection?: (sectionId: string) => void;
+  isCodeEditorCollapsed?: boolean;
+  onToggleCodeEditor?: () => void;
 }
 
 type ViewMode = 'preview' | 'code';
 
-export function CodePreviewPanel({ generatedFiles, pageState, onRegenerateSection }: CodePreviewPanelProps) {
+export function CodePreviewPanel({
+  generatedFiles,
+  isCodeEditorCollapsed = false,
+  onToggleCodeEditor
+}: CodePreviewPanelProps) {
   const { files, activeFile, updateFileContent, setActiveFile, loadGeneratedFiles } = useEditor();
   const [viewMode, setViewMode] = useState<ViewMode>('preview');
   const [isDeploying, setIsDeploying] = useState(false);
   const [deployResult, setDeployResult] = useState<DeployResult | null>(null);
   const [showDeployResult, setShowDeployResult] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showActionsMenu, setShowActionsMenu] = useState(false);
 
   useEffect(() => {
     if (generatedFiles) {
@@ -142,72 +148,123 @@ export function CodePreviewPanel({ generatedFiles, pageState, onRegenerateSectio
   };
 
   return (
-    <div className="h-full flex flex-col">
-      {/* Toolbar - Fixed at top */}
-      <div className="bg-onyx-surface border-b border-onyx-border px-6 py-4 flex items-center justify-between flex-shrink-0">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1 bg-onyx-bg-secondary rounded-lg p-1">
+    <div className={`h-full flex flex-col ${isFullscreen ? 'fixed inset-0 z-50 bg-onyx-bg-primary' : ''}`}>
+      {/* Compact Header */}
+      <div className="bg-onyx-surface border-b border-onyx-border px-4 py-2 flex items-center justify-between flex-shrink-0">
+        <div className="flex items-center gap-2">
+          {/* View Mode Toggle */}
+          <div className="flex items-center bg-onyx-bg-secondary rounded-md p-0.5">
             <button
               onClick={() => setViewMode('preview')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-all ${
                 viewMode === 'preview'
-                  ? 'bg-onyx-surface text-onyx-text-primary shadow-sm border border-onyx-border'
+                  ? 'bg-onyx-surface text-onyx-text-primary shadow-sm'
                   : 'text-onyx-text-secondary hover:text-onyx-text-primary'
               }`}
             >
-              <Eye className="w-4 h-4" />
+              <Eye className="w-3.5 h-3.5" />
               Preview
             </button>
             <button
               onClick={() => setViewMode('code')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-all ${
                 viewMode === 'code'
-                  ? 'bg-onyx-surface text-onyx-text-primary shadow-sm border border-onyx-border'
+                  ? 'bg-onyx-surface text-onyx-text-primary shadow-sm'
                   : 'text-onyx-text-secondary hover:text-onyx-text-primary'
               }`}
             >
-              <Code className="w-4 h-4" />
+              <Code className="w-3.5 h-3.5" />
               Code
             </button>
           </div>
 
-          {/* Section regeneration info */}
-          {/* {pageState?.plan && (
-            <div className="text-xs text-onyx-text-secondary">
-              {pageState.sections.length} sections • Click sections in chat to regenerate
-            </div>
-          )} */}
+          {/* Editor Toggle */}
+          {onToggleCodeEditor && !isFullscreen && (
+            <button
+              onClick={onToggleCodeEditor}
+              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
+              title={isCodeEditorCollapsed ? "Show code editor" : "Hide code editor"}
+            >
+              {isCodeEditorCollapsed ? (
+                <PanelLeft className="w-4 h-4" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
+          )}
         </div>
         
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1">
+          {/* Fullscreen Toggle */}
           <button
-            onClick={handlePopOutPreview}
-            className="flex items-center gap-2 px-4 py-2 bg-onyx-bg-secondary text-onyx-text-primary rounded-lg hover:bg-onyx-border transition-colors text-sm font-medium border border-onyx-border"
-            title="Open preview in new window"
+            onClick={() => setIsFullscreen(!isFullscreen)}
+            className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
+            title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
           >
-            <ExternalLink className="w-4 h-4" />
+            <Maximize2 className="w-4 h-4" />
           </button>
-          <button
-            onClick={handleDownloadFiles}
-            className="flex items-center gap-2 px-4 py-2 bg-onyx-bg-secondary text-onyx-text-primary rounded-lg hover:bg-onyx-border transition-colors text-sm font-medium border border-onyx-border"
-          >
-            <Download className="w-4 h-4" />
-            Download
-          </button>
-          <button
-            onClick={handleDeployToNetlify}
-            disabled={isDeploying}
-            className="flex items-center gap-2 px-4 py-2 bg-onyx-primary text-white rounded-lg hover:bg-onyx-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
-          >
-            {isDeploying ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Globe className="w-4 h-4" />
+
+          {/* Actions Menu */}
+          <div className="relative">
+            <button
+              onClick={() => setShowActionsMenu(!showActionsMenu)}
+              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
+              title="More actions"
+            >
+              <MoreHorizontal className="w-4 h-4" />
+            </button>
+
+            {showActionsMenu && (
+              <div className="absolute right-0 top-full mt-1 bg-onyx-surface border border-onyx-border rounded-lg shadow-lg py-1 min-w-[160px] z-10">
+                <button
+                  onClick={() => {
+                    handlePopOutPreview();
+                    setShowActionsMenu(false);
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-onyx-text-primary hover:bg-onyx-bg-secondary transition-colors"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  Open in new tab
+                </button>
+                <button
+                  onClick={() => {
+                    handleDownloadFiles();
+                    setShowActionsMenu(false);
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-onyx-text-primary hover:bg-onyx-bg-secondary transition-colors"
+                >
+                  <Download className="w-4 h-4" />
+                  Download
+                </button>
+                <div className="border-t border-onyx-border my-1"></div>
+                <button
+                  onClick={() => {
+                    handleDeployToNetlify();
+                    setShowActionsMenu(false);
+                  }}
+                  disabled={isDeploying}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-onyx-text-primary hover:bg-onyx-bg-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isDeploying ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Globe className="w-4 h-4" />
+                  )}
+                  {isDeploying ? 'Deploying...' : 'Deploy'}
+                </button>
+              </div>
             )}
-            {isDeploying ? 'Deploying...' : 'Deploy'}
-          </button>
+          </div>
         </div>
       </div>
+
+      {/* Click outside to close menu */}
+      {showActionsMenu && (
+        <div
+          className="fixed inset-0 z-0"
+          onClick={() => setShowActionsMenu(false)}
+        />
+      )}
 
       {/* Deploy Result Modal */}
       {showDeployResult && deployResult && (
@@ -299,11 +356,11 @@ export function CodePreviewPanel({ generatedFiles, pageState, onRegenerateSectio
         </div>
       )}
 
-      {/* Content Area - Scrollable */}
+      {/* Content Area - Full height utilization */}
       <div className="flex-1 min-h-0 overflow-hidden">
         {viewMode === 'preview' ? (
-          <div className="h-full p-6 overflow-auto bg-onyx-bg-primary">
-            <LivePreview files={files} />
+          <div className="h-full overflow-hidden">
+            <LivePreview files={files} isFullscreen={isFullscreen} />
           </div>
         ) : (
           <div className="h-full overflow-hidden">
