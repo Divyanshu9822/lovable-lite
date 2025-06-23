@@ -3,7 +3,7 @@ import { FileEditor } from './FileEditor';
 import { LivePreview } from './LivePreview';
 import { useEditor } from '../hooks/useEditor';
 import { GeneratedFiles } from '../types';
-import { Eye, Code, Download, ExternalLink, Globe, Loader2, CheckCircle, AlertCircle, Copy, Maximize2, PanelLeftClose, PanelLeft, MoreHorizontal } from 'lucide-react';
+import { Eye, Code, Download, ExternalLink, Globe, Loader2, CheckCircle, AlertCircle, Copy, Maximize2, PanelLeftClose, PanelLeft } from 'lucide-react';
 import { deployToNetlify, DeployResult } from '../services/netlifyApi';
 import { buildZip } from '../utils/buildZip';
 import { prepareFilesForExport, prepareFilesForPreview } from '../utils/previewUtils';
@@ -27,7 +27,6 @@ export function CodePreviewPanel({
   const [deployResult, setDeployResult] = useState<DeployResult | null>(null);
   const [showDeployResult, setShowDeployResult] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [showActionsMenu, setShowActionsMenu] = useState(false);
 
   useEffect(() => {
     if (generatedFiles) {
@@ -195,6 +194,39 @@ export function CodePreviewPanel({
         </div>
         
         <div className="flex items-center gap-1">
+          {/* Open in new tab */}
+          <button
+            onClick={handlePopOutPreview}
+            className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
+            title="Open in new tab"
+          >
+            <ExternalLink className="w-4 h-4" />
+          </button>
+
+          {/* Download */}
+          <button
+            onClick={handleDownloadFiles}
+            className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
+            title="Download"
+          >
+            <Download className="w-4 h-4" />
+          </button>
+
+          {/* Deploy - styled like toggle buttons */}
+          <button
+            onClick={handleDeployToNetlify}
+            disabled={isDeploying}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-onyx-bg-secondary text-onyx-text-primary rounded text-xs font-medium hover:bg-onyx-border transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            title="Deploy to Netlify"
+          >
+            {isDeploying ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Globe className="w-3.5 h-3.5" />
+            )}
+            {isDeploying ? 'Deploying...' : 'Deploy'}
+          </button>
+
           {/* Fullscreen Toggle */}
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
@@ -203,68 +235,9 @@ export function CodePreviewPanel({
           >
             <Maximize2 className="w-4 h-4" />
           </button>
-
-          {/* Actions Menu */}
-          <div className="relative">
-            <button
-              onClick={() => setShowActionsMenu(!showActionsMenu)}
-              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
-              title="More actions"
-            >
-              <MoreHorizontal className="w-4 h-4" />
-            </button>
-
-            {showActionsMenu && (
-              <div className="absolute right-0 top-full mt-1 bg-onyx-surface border border-onyx-border rounded-lg shadow-lg py-1 min-w-[160px] z-10">
-                <button
-                  onClick={() => {
-                    handlePopOutPreview();
-                    setShowActionsMenu(false);
-                  }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-onyx-text-primary hover:bg-onyx-bg-secondary transition-colors"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  Open in new tab
-                </button>
-                <button
-                  onClick={() => {
-                    handleDownloadFiles();
-                    setShowActionsMenu(false);
-                  }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-onyx-text-primary hover:bg-onyx-bg-secondary transition-colors"
-                >
-                  <Download className="w-4 h-4" />
-                  Download
-                </button>
-                <div className="border-t border-onyx-border my-1"></div>
-                <button
-                  onClick={() => {
-                    handleDeployToNetlify();
-                    setShowActionsMenu(false);
-                  }}
-                  disabled={isDeploying}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-onyx-text-primary hover:bg-onyx-bg-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isDeploying ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Globe className="w-4 h-4" />
-                  )}
-                  {isDeploying ? 'Deploying...' : 'Deploy'}
-                </button>
-              </div>
-            )}
-          </div>
         </div>
       </div>
 
-      {/* Click outside to close menu */}
-      {showActionsMenu && (
-        <div
-          className="fixed inset-0 z-0"
-          onClick={() => setShowActionsMenu(false)}
-        />
-      )}
 
       {/* Deploy Result Modal */}
       {showDeployResult && deployResult && (
