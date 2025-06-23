@@ -4,10 +4,9 @@ import { prepareFilesForPreview } from '../utils/previewUtils';
 
 interface LivePreviewProps {
   files: EditorFile[];
-  isFullscreen?: boolean;
 }
 
-export function LivePreview({ files, isFullscreen = false }: LivePreviewProps) {
+export function LivePreview({ files }: LivePreviewProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
@@ -73,9 +72,7 @@ export function LivePreview({ files, isFullscreen = false }: LivePreviewProps) {
     <div className={`h-full bg-onyx-surface overflow-hidden`}>
       <iframe
         ref={iframeRef}
-        className={`w-full border-0 ${
-          isFullscreen ? 'h-full' : 'h-[calc(100%-2.5rem)]'
-        }`}
+        className="w-full h-full border-0"
         title="Live Preview"
         sandbox="allow-scripts allow-same-origin"
       />

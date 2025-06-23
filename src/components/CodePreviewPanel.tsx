@@ -333,7 +333,7 @@ export function CodePreviewPanel({
       <div className="flex-1 min-h-0 overflow-hidden">
         {viewMode === 'preview' ? (
           <div className="h-full overflow-hidden">
-            <LivePreview files={files} isFullscreen={isFullscreen} />
+            <LivePreview files={files} />
           </div>
         ) : (
           <div className="h-full overflow-hidden">
