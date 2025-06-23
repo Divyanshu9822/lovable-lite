@@ -16,17 +16,17 @@ interface WorkspaceViewProps {
 export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
-  
+
   const {
     // Auth
     isAuthenticated,
     loading: authLoading,
-    
+
     // Chat
     messages,
     isLoading,
     currentLoadingMessageId,
-    
+
     // Generation
     plan,
     sections,
@@ -57,7 +57,7 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
   const [hasInitialized, setHasInitialized] = useState(false);
   const [composedFiles, setComposedFiles] = useState<GeneratedFiles | null>(null);
   const [isCodeEditorCollapsed, setIsCodeEditorCollapsed] = useState(false);
-  
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const loadingProjectRef = useRef<string | null>(null);
   const hasMessages = messages.length > 0;
@@ -70,7 +70,7 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
       loadingProjectRef.current = projectId;
       setIsLoadingProject(true);
       setProjectLoadError(null);
-      
+
       const {
         loadProject,
         restorePageStateFromFiles,
@@ -78,17 +78,17 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
         resetGenerationState,
         clearChat
       } = useAppStore.getState();
-      
+
       // Clear all previous state before loading new project
       resetGenerationState();
       clearChat();
-      
+
       loadProject(projectId)
         .then((project) => {
           if (project) {
             // Check if this is a new project (no HTML content yet)
             const isNewProject = !project.html && !project.css && !project.js;
-            
+
             if (isNewProject) {
               // For new projects, start generation immediately
               startGenerationWithPrompt(project.prompt);
@@ -99,7 +99,7 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
                 css: project.css,
                 js: project.js
               }, project.plan);
-              
+
               loadProjectIntoChat(project.prompt, {
                 html: project.html,
                 css: project.css,
@@ -141,7 +141,7 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
           console.error('Error fetching composed page:', error);
         }
       };
-      
+
       fetchComposedPage();
     }
   }, [hasGeneratedFiles, sections, getComposedPage]);
@@ -211,76 +211,100 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
     >
       {/* Header as part of the flex layout */}
       {header}
-      
+
       <main className="flex-1 min-h-0 overflow-hidden">
-        <div className="h-full flex">
+        <div className="relative w-full h-full">
           {/* Left Panel - Chat History */}
-          <div className={`${isCodeEditorCollapsed ? 'w-0 overflow-hidden' : 'w-2/5'} bg-onyx-surface border-r border-onyx-border flex flex-col transition-all duration-300`}>
-            <div className="flex-1 overflow-y-auto">
-              <div className="p-6 space-y-6 bg-onyx-bg-primary">
-                {messages.map((message, index) => {
-                  // For edit flows, show pageState on the last assistant message if we're loading
-                  const shouldShowPageState = message.id === currentLoadingMessageId ||
-                    (isLoading && message.type === 'assistant' && index === messages.length - 1);
-                  
-                  return (
-                    <MessageBubble
-                      key={message.id}
-                      message={message}
-                      pageState={shouldShowPageState ? pageState : undefined}
-                      onRegenerateSection={handleRegenerateSection}
-                    />
-                  );
-                })}
-                {/* Show loading indicator only if we don't have a specific message to update */}
-                {(isLoading && !currentLoadingMessageId) && (
-                  <div className="flex justify-start">
-                    <div className="flex items-start gap-3 max-w-full w-full">
-                      <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
-                        <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 bg-onyx-text-secondary rounded-full animate-bounce"></div>
-                          <div className="w-2 h-2 bg-onyx-text-secondary rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                          <div className="w-2 h-2 bg-onyx-text-secondary rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                          <span className="ml-2 text-onyx-text-secondary text-sm">
-                            {hasMessages ? 'Processing your changes...' : 'Generating your web application...'}
-                          </span>
+          <div
+            className={`${isCodeEditorCollapsed ? 'w-0' : 'w-2/5'
+              } overflow-hidden transition-all duration-300 ease-in-out absolute left-0 top-0 bottom-0 z-10 bg-onyx-surface border-r border-onyx-border`}
+          >
+            <div className="flex flex-col h-full">
+              {/* Scrollable chat area */}
+              <div className="flex-1 overflow-y-auto">
+                <div className="p-6 space-y-6 bg-onyx-bg-primary">
+                  {messages.map((message, index) => {
+                    const shouldShowPageState =
+                      message.id === currentLoadingMessageId ||
+                      (isLoading &&
+                        message.type === 'assistant' &&
+                        index === messages.length - 1);
+
+                    return (
+                      <MessageBubble
+                        key={message.id}
+                        message={message}
+                        pageState={shouldShowPageState ? pageState : undefined}
+                        onRegenerateSection={handleRegenerateSection}
+                      />
+                    );
+                  })}
+
+                  {/* Loading indicator */}
+                  {isLoading && !currentLoadingMessageId && (
+                    <div className="flex justify-start">
+                      <div className="flex items-start gap-3 max-w-full w-full">
+                        <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
+                          <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 bg-onyx-text-secondary rounded-full animate-bounce"></div>
+                            <div
+                              className="w-2 h-2 bg-onyx-text-secondary rounded-full animate-bounce"
+                              style={{ animationDelay: '0.1s' }}
+                            ></div>
+                            <div
+                              className="w-2 h-2 bg-onyx-text-secondary rounded-full animate-bounce"
+                              style={{ animationDelay: '0.2s' }}
+                            ></div>
+                            <span className="ml-2 text-onyx-text-secondary text-sm">
+                              {hasMessages
+                                ? 'Processing your changes...'
+                                : 'Generating your web application...'}
+                            </span>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                )}
-                {/* Show current loading message if we have a specific message ID */}
-                {currentLoadingMessageId && !messages.some(m => m.id === currentLoadingMessageId) && (
-                  <div className="flex justify-start">
-                    <div className="flex items-start gap-3 max-w-full w-full">
-                      <MessageBubble
-                        message={{
-                          id: currentLoadingMessageId,
-                          type: 'assistant',
-                          content: '',
-                          timestamp: new Date()
-                        }}
-                        pageState={pageState}
-                      />
-                    </div>
-                  </div>
-                )}
-                <div ref={messagesEndRef} />
+                  )}
+
+                  {/* Placeholder loading message */}
+                  {currentLoadingMessageId &&
+                    !messages.some((m) => m.id === currentLoadingMessageId) && (
+                      <div className="flex justify-start">
+                        <div className="flex items-start gap-3 max-w-full w-full">
+                          <MessageBubble
+                            message={{
+                              id: currentLoadingMessageId,
+                              type: 'assistant',
+                              content: '',
+                              timestamp: new Date(),
+                            }}
+                            pageState={pageState}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                  <div ref={messagesEndRef} />
+                </div>
               </div>
-            </div>
-            
-            <div className="flex-shrink-0 border-t border-onyx-border bg-onyx-bg-primary">
-              <ChatInput
-                onSendMessage={sendMessage}
-                isLoading={isLoading}
-                hasGeneratedPage={hasMessages}
-                onAuthRequired={onAuthRequired}
-              />
+
+              {/* Bottom Chat Input */}
+              <div className="flex-shrink-0 border-t border-onyx-border bg-onyx-bg-primary">
+                <ChatInput
+                  onSendMessage={sendMessage}
+                  isLoading={isLoading}
+                  hasGeneratedPage={hasMessages}
+                  onAuthRequired={onAuthRequired}
+                />
+              </div>
             </div>
           </div>
 
           {/* Right Panel - Workspace */}
-          <div className="flex-1 bg-onyx-bg-secondary flex flex-col">
+          <div
+            className={`${isCodeEditorCollapsed ? 'w-full' : 'w-3/5'
+              } transition-all duration-300 ease-in-out overflow-hidden bg-onyx-bg-secondary absolute right-0 top-0 bottom-0`}
+          >
             {(hasGeneratedFiles && composedFiles) || (composedFiles && sections.length > 0) ? (
               <CodePreviewPanel
                 generatedFiles={composedFiles}
