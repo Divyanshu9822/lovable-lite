@@ -6,7 +6,7 @@ import { MessageBubble } from '../MessageBubble';
 import { ChatInput } from '../ChatInput';
 import { CodePreviewPanel } from '../CodePreviewPanel';
 import { GeneratedFiles } from '../../types';
-import { deployToNetlify, DeployResult } from '../../services/netlifyApi';
+import { deployToNetlify } from '../../services/netlifyApi';
 import { CheckCircle, AlertCircle, Copy } from 'lucide-react';
 import bg from '../../assets/bg.png';
 
@@ -36,7 +36,24 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
     isGenerating,
     isEditing,
     generationProgress,
-    getComposedPage
+    getComposedPage,
+
+    // Project state
+    currentProject,
+    isLoadingProject,
+    projectLoadError,
+    hasInitialized,
+    initializeProject,
+    resetProjectState,
+
+    // UI state
+    isCodeEditorCollapsed,
+    showDeployResult,
+    deployResult,
+    isDeploying,
+    toggleCodeEditor,
+    setDeployment,
+    showDeployModal
   } = useAppStore();
 
   const {
@@ -54,18 +71,12 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
     generationProgress
   }), [plan, sections, isPlanning, isGenerating, isEditing, generationProgress]);
 
-  const [isLoadingProject, setIsLoadingProject] = useState(false);
-  const [projectLoadError, setProjectLoadError] = useState<string | null>(null);
-  const [hasInitialized, setHasInitialized] = useState(false);
   const [composedFiles, setComposedFiles] = useState<GeneratedFiles | null>(null);
-  const [isCodeEditorCollapsed, setIsCodeEditorCollapsed] = useState(false);
-  const [isDeploying, setIsDeploying] = useState(false);
-  const [deployResult, setDeployResult] = useState<DeployResult | null>(null);
-  const [showDeployResult, setShowDeployResult] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const loadingProjectRef = useRef<string | null>(null);
   const initializationRef = useRef<boolean>(false); // Track if initialization has started
+  const projectProcessedRef = useRef<string | null>(null); // Track if project has been processed
   const hasMessages = messages.length > 0;
   const latestMessage = messages[messages.length - 1];
   const hasGeneratedFiles = latestMessage?.type === 'assistant' && latestMessage.generatedFiles;
@@ -76,13 +87,8 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
       // Mark initialization as started to prevent duplicate calls
       initializationRef.current = true;
       loadingProjectRef.current = projectId;
-      setIsLoadingProject(true);
-      setProjectLoadError(null);
 
       const {
-        loadProject,
-        restorePageStateFromFiles,
-        loadProjectIntoChat,
         resetGenerationState,
         clearChat
       } = useAppStore.getState();
@@ -91,37 +97,9 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
       resetGenerationState();
       clearChat();
 
-      loadProject(projectId)
-        .then((project) => {
-          if (project) {
-            // Check if this is a new project (no HTML content yet)
-            const isNewProject = !project.html && !project.css && !project.js;
-
-            if (isNewProject) {
-              // For new projects, start generation immediately
-              startGenerationWithPrompt(project.prompt);
-            } else {
-              // For existing projects, restore page state and load into chat
-              restorePageStateFromFiles({
-                html: project.html,
-                css: project.css,
-                js: project.js
-              }, project.plan);
-
-              loadProjectIntoChat(project.prompt, {
-                html: project.html,
-                css: project.css,
-                js: project.js
-              }, project.plan);
-            }
-            setIsLoadingProject(false);
-            setHasInitialized(true);
-          }
-        })
+      initializeProject(projectId)
         .catch((error) => {
           console.error('Failed to load project:', error);
-          setProjectLoadError('Project not found or failed to load');
-          setIsLoadingProject(false);
           loadingProjectRef.current = null;
           initializationRef.current = false;
           // Redirect to home if project not found
@@ -130,15 +108,49 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
           }, 3000);
         });
     }
-  }, [projectId, isAuthenticated, hasInitialized, navigate, startGenerationWithPrompt]);
+  }, [projectId, isAuthenticated, hasInitialized, navigate, initializeProject]);
 
   // Reset initialization flag when projectId changes
   useEffect(() => {
-    setHasInitialized(false);
+    resetProjectState();
     setComposedFiles(null);
     loadingProjectRef.current = null;
     initializationRef.current = false; // Reset initialization flag
-  }, [projectId]);
+    projectProcessedRef.current = null; // Reset project processed flag
+  }, [projectId, resetProjectState]);
+
+  // Handle project initialization after it's loaded
+  useEffect(() => {
+    if (currentProject && hasInitialized && projectProcessedRef.current !== currentProject.id) {
+      projectProcessedRef.current = currentProject.id;
+      
+      const {
+        restorePageStateFromFiles,
+        loadProjectIntoChat,
+      } = useAppStore.getState();
+
+      // Check if this is a new project (no HTML content yet)
+      const isNewProject = !currentProject.html && !currentProject.css && !currentProject.js;
+
+      if (isNewProject) {
+        // For new projects, start generation immediately
+        startGenerationWithPrompt(currentProject.prompt);
+      } else {
+        // For existing projects, restore page state and load into chat
+        restorePageStateFromFiles({
+          html: currentProject.html,
+          css: currentProject.css,
+          js: currentProject.js
+        }, currentProject.plan);
+
+        loadProjectIntoChat(currentProject.prompt, {
+          html: currentProject.html,
+          css: currentProject.css,
+          js: currentProject.js
+        }, currentProject.plan);
+      }
+    }
+  }, [currentProject, hasInitialized, startGenerationWithPrompt]);
 
   // Fetch composed page when needed or when sections are available
   useEffect(() => {
@@ -177,22 +189,21 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
   };
 
   const handleToggleCodeEditor = () => {
-    setIsCodeEditorCollapsed(!isCodeEditorCollapsed);
+    toggleCodeEditor();
   };
 
   const handleDeployToNetlify = async () => {
     if (!composedFiles) {
-      setDeployResult({
+      const errorResult = {
         success: false,
         error: 'No files available for deployment. Please generate your project first.'
-      });
-      setShowDeployResult(true);
+      };
+      setDeployment(false, errorResult);
+      showDeployModal(true);
       return;
     }
 
-    setIsDeploying(true);
-    setDeployResult(null);
-    setShowDeployResult(false);
+    setDeployment(true, null);
 
     try {
       // Convert GeneratedFiles to the format expected by deployToNetlify
@@ -215,16 +226,15 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
       ];
 
       const result = await deployToNetlify(deployFiles);
-      setDeployResult(result);
-      setShowDeployResult(true);
+      setDeployment(false, result);
+      showDeployModal(true);
     } catch (error) {
-      setDeployResult({
+      const errorResult = {
         success: false,
         error: error instanceof Error ? error.message : 'An unexpected error occurred'
-      });
-      setShowDeployResult(true);
-    } finally {
-      setIsDeploying(false);
+      };
+      setDeployment(false, errorResult);
+      showDeployModal(true);
     }
   };
 
@@ -464,7 +474,7 @@ export function WorkspaceView({ onAuthRequired, header }: WorkspaceViewProps) {
             
             <div className="flex justify-end gap-3 mt-6">
               <button
-                onClick={() => setShowDeployResult(false)}
+                onClick={() => showDeployModal(false)}
                 className="px-4 py-2 text-onyx-text-secondary hover:text-onyx-text-primary transition-colors"
               >
                 Close

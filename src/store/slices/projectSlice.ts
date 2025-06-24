@@ -7,6 +7,9 @@ export interface ProjectState {
   userProjects: ProjectSummary[];
   isLoading: boolean;
   error: string | null;
+  isLoadingProject: boolean;
+  projectLoadError: string | null;
+  hasInitialized: boolean;
   
   // Actions
   createProject: (prompt: string, files?: GeneratedFiles, plan?: PagePlan) => Promise<Project>;
@@ -16,6 +19,8 @@ export interface ProjectState {
   deleteProject: (projectId: string) => Promise<void>;
   clearProject: () => void;
   setCurrentProject: (project: Project | null) => void;
+  initializeProject: (projectId: string) => Promise<Project>;
+  resetProjectState: () => void;
 }
 
 export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
@@ -23,6 +28,9 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
   userProjects: [],
   isLoading: false,
   error: null,
+  isLoadingProject: false,
+  projectLoadError: null,
+  hasInitialized: false,
 
   createProject: async (prompt: string, files?: GeneratedFiles, plan?: PagePlan) => {
     set({ isLoading: true, error: null });
@@ -107,5 +115,41 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
 
   setCurrentProject: (project: Project | null) => {
     set({ currentProject: project });
+  },
+
+  initializeProject: async (projectId: string) => {
+    set({ isLoadingProject: true, projectLoadError: null, hasInitialized: false });
+    
+    try {
+      const project = await ProjectService.getProject(projectId);
+      if (!project) {
+        throw new Error('Project not found');
+      }
+      set({
+        currentProject: project,
+        isLoadingProject: false,
+        hasInitialized: true,
+        projectLoadError: null
+      });
+      return project;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to load project';
+      set({
+        projectLoadError: errorMessage,
+        isLoadingProject: false,
+        hasInitialized: false
+      });
+      throw err;
+    }
+  },
+
+  resetProjectState: () => {
+    set({
+      currentProject: null,
+      isLoadingProject: false,
+      projectLoadError: null,
+      hasInitialized: false,
+      error: null
+    });
   },
 });
