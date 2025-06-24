@@ -76,7 +76,11 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
             }
           }));
 
-          const sectionCode = await generateSection(sectionPlan, plan, originalPrompt);
+          // Get already generated sections for context
+          const currentState = get();
+          const generatedSections = currentState.sections.filter(s => s.isGenerated);
+
+          const sectionCode = await generateSection(sectionPlan, plan, originalPrompt, generatedSections);
           results[sectionPlan.id] = sectionCode;
           
           completedCount++;
@@ -174,10 +178,6 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         }
       });
 
-      // Step 2.5: Save plan to database immediately after planning
-      // This ensures the plan is persisted even if generation fails or is interrupted
-      // We'll handle this in the useChatFlow hook instead to avoid circular dependencies
-
       // Step 3: Generate all sections in parallel with concurrency control
       await get().generateSectionsInParallel(plan.sections, plan, prompt);
 
@@ -218,7 +218,11 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         )
       }));
 
-      const sectionCode = await generateSection(sectionPlan, plan, originalPrompt);
+      // Get already generated sections for context
+      const currentState = get();
+      const generatedSections = currentState.sections.filter(s => s.isGenerated && s.id !== sectionId);
+
+      const sectionCode = await generateSection(sectionPlan, plan, originalPrompt, generatedSections);
       
       // Update section with new code
       set(state => ({

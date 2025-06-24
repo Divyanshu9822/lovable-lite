@@ -32,19 +32,26 @@ export async function generatePagePlan(prompt: string): Promise<PagePlan> {
         name: string;
         description: string;
         requirements?: string[];
+        visualPriority?: string;
+        contentDensity?: string;
       }, index: number) => ({
         id: `section-${Date.now()}-${index}`,
         type: section.type as SectionType,
         name: section.name,
         description: section.description,
         order: index,
-        requirements: section.requirements || []
+        requirements: section.requirements || [],
+        visualPriority: (section.visualPriority as 'high' | 'medium' | 'low') || 'medium',
+        contentDensity: (section.contentDensity as 'high' | 'medium' | 'low') || 'medium'
       }));
 
       return {
         id: `plan-${Date.now()}`,
         title: parsedResponse.title,
         description: parsedResponse.description,
+        domain: parsedResponse.domain || 'Other',
+        audience: parsedResponse.audience || 'Mixed',
+        tone: parsedResponse.tone || 'Professional',
         sections: sectionsWithIds
       };
     },
@@ -66,13 +73,14 @@ export async function generatePagePlan(prompt: string): Promise<PagePlan> {
 export async function generateSection(
   sectionPlan: SectionPlan,
   pagePlan: PagePlan,
-  originalPrompt: string
+  originalPrompt: string,
+  generatedSections: any[] = []
 ): Promise<{ html: string; css: string; js: string }> {
   return runWithRetries(
     async () => {
       const model = createModel(SECTION_GENERATION_SYSTEM_PROMPT);
       
-      const contextPrompt = getSectionGenerationPrompt(sectionPlan, pagePlan, originalPrompt);
+      const contextPrompt = getSectionGenerationPrompt(sectionPlan, pagePlan, originalPrompt, generatedSections);
 
       const chat = model.startChat({
         history: [],
@@ -107,7 +115,7 @@ export async function generateSection(
         
         // Return a failed section instead of throwing
         return {
-          html: `<section class="error-section ${sectionPlan.type}-section">
+          html: `<section class="error-section ${sectionPlan.type}-section" data-section-id="${sectionPlan.id}">
                   <div class="error-container">
                     <h2>Failed to generate ${sectionPlan.name}</h2>
                     <p>This section could not be generated after multiple attempts.</p>

@@ -1,4 +1,4 @@
-import { PagePlan, Section } from '../types';
+import { PagePlan, Section, EditPlan } from '../types';
 import { formatCode } from './formatterService';
 import { createModel } from '../api/llm/geminiClient';
 import { runWithRetries, MAX_PARALLEL_EDIT_REQUESTS } from '../utils/retryWithLimit';
@@ -16,10 +16,7 @@ import { wrapSectionCode } from '../utils/sectionPlaceholders';
 export async function identifyEditTargets(
   userPrompt: string,
   pagePlan: PagePlan
-): Promise<{
-  sections: Array<{ sectionId: string; confidence: number; reasoning: string }>;
-  summary: string;
-}> {
+): Promise<EditPlan> {
   return runWithRetries(
     async () => {
       const model = createModel(EDIT_PLANNING_SYSTEM_PROMPT);
@@ -38,9 +35,10 @@ export async function identifyEditTargets(
       }
 
       return {
-        sections: parsedResponse.sections.map((section: { sectionId: string; confidence?: number; reasoning?: string }) => ({
+        sections: parsedResponse.sections.map((section: any) => ({
           sectionId: section.sectionId,
           confidence: section.confidence || 0.5,
+          changeScope: section.changeScope || 'content',
           reasoning: section.reasoning || 'Section identified based on user request'
         })),
         summary: parsedResponse.summary || 'Multiple sections will be updated based on your request'
@@ -60,13 +58,15 @@ export async function identifyEditTargets(
 export async function regenerateSection(
   userPrompt: string,
   section: Section,
-  pagePlan: PagePlan
-): Promise<{ html: string; css: string; js: string }> {
+  pagePlan: PagePlan,
+  allSections: Section[],
+  editPlan: EditPlan
+): Promise<{ html: string; css: string; js: string; changeLog: string[] }> {
   return runWithRetries(
     async () => {
       const model = createModel(SECTION_EDIT_SYSTEM_PROMPT);
       
-      const contextPrompt = getEditSectionPrompt(userPrompt, section, pagePlan);
+      const contextPrompt = getEditSectionPrompt(userPrompt, section, pagePlan, allSections, editPlan);
 
       const chat = model.startChat({ history: [] });
       const result = await chat.sendMessage(contextPrompt);
@@ -97,7 +97,8 @@ export async function regenerateSection(
       return {
         html: wrappedSection.html,
         css: wrappedSection.css || '',
-        js: wrappedSection.js || ''
+        js: wrappedSection.js || '',
+        changeLog: parsedResponse.changeLog || ['Section updated based on user request']
       };
     },
     {
@@ -116,7 +117,8 @@ export async function regenerateSection(
         return {
           html: wrappedSection.html,
           css: wrappedSection.css || '',
-          js: wrappedSection.js || ''
+          js: wrappedSection.js || '',
+          changeLog: [`Failed to edit section: ${error.message}`]
         };
       }
     }
@@ -160,8 +162,12 @@ export async function executeEditPlan(
       // Process this batch in parallel
       const batchPromises = batch.map(async (section) => {
         try {
-          const result = await regenerateSection(userPrompt, section, pagePlan);
-          results.set(section.id, result);
+          const result = await regenerateSection(userPrompt, section, pagePlan, sections, editPlan);
+          results.set(section.id, {
+            html: result.html,
+            css: result.css,
+            js: result.js
+          });
           updateProgress(section.id, 'updated');
           return { sectionId: section.id, success: true };
         } catch (error) {

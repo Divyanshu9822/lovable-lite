@@ -32,11 +32,14 @@ export interface EditorState {
   activeFile: string;
 }
 
-// New types for agentic system
+// Updated types for improved agentic system
 export interface PagePlan {
   id: string;
   title: string;
   description: string;
+  domain: 'B2B' | 'SaaS' | 'eCommerce' | 'Portfolio' | 'Event' | 'Product' | 'Agency' | 'Other';
+  audience: 'Technical' | 'Business' | 'Consumer' | 'Creative' | 'Mixed';
+  tone: 'Professional' | 'Friendly' | 'Bold' | 'Minimalist' | 'Luxurious' | 'Playful';
   sections: SectionPlan[];
   globalStyles?: string;
   globalScripts?: string;
@@ -49,6 +52,8 @@ export interface SectionPlan {
   description: string;
   order: number;
   requirements: string[];
+  visualPriority: 'high' | 'medium' | 'low';
+  contentDensity: 'high' | 'medium' | 'low';
 }
 
 export type SectionType = 
@@ -61,7 +66,16 @@ export type SectionType =
   | 'testimonials'
   | 'cta'
   | 'contact'
-  | 'footer';
+  | 'footer'
+  | 'comparison'
+  | 'gallery'
+  | 'timeline'
+  | 'stats'
+  | 'team'
+  | 'faq'
+  | 'process'
+  | 'partners'
+  | 'benefits';
 
 export interface Section {
   id: string;
@@ -88,7 +102,7 @@ export interface PageState {
   };
 }
 
-// New types for edit functionality
+// Updated types for improved edit functionality
 export interface EditResult {
   sectionId: string;
   sectionName: string;
@@ -96,6 +110,16 @@ export interface EditResult {
   updatedSections?: Array<{
     id: string;
     name: string;
+  }>;
+}
+
+export interface EditPlan {
+  summary: string;
+  sections: Array<{
+    sectionId: string;
+    confidence: number;
+    changeScope: 'content' | 'style' | 'structure' | 'interaction' | 'complete_redesign';
+    reasoning: string;
   }>;
 }
 
@@ -110,7 +134,7 @@ export interface EditRequest {
   };
 }
 
-// New types for project management
+// Project management types
 export interface Project {
   id: string;
   user_id: string;
