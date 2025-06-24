@@ -7,7 +7,7 @@ import { Eye, Code, Download, ExternalLink, Globe, Loader2, Maximize2, PanelLeft
 import { buildZip } from '../utils/buildZip';
 import { prepareFilesForExport, prepareFilesForPreview } from '../utils/previewUtils';
 
-interface CodePreviewPanelProps {
+interface EditorAndPreviewPanelProps {
   generatedFiles?: GeneratedFiles;
   isCodeEditorCollapsed?: boolean;
   onToggleCodeEditor?: () => void;
@@ -17,13 +17,13 @@ interface CodePreviewPanelProps {
 
 type ViewMode = 'preview' | 'code';
 
-export function CodePreviewPanel({
+export function EditorAndPreviewPanel({
   generatedFiles,
   isCodeEditorCollapsed = false,
   onToggleCodeEditor,
   onDeploy,
   isDeploying = false
-}: CodePreviewPanelProps) {
+}: EditorAndPreviewPanelProps) {
   const { files, activeFile, updateFileContent, setActiveFile, loadGeneratedFiles } = useEditor();
   const [viewMode, setViewMode] = useState<ViewMode>('preview');
   const [isFullscreen, setIsFullscreen] = useState(false);

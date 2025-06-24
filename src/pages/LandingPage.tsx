@@ -1,15 +1,15 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAppStore } from '../../store';
-import { ChatInput } from '../ChatInput';
-import biglogo from '../../assets/biglogo.png';
-import bg from '../../assets/bg.png';
+import { useAppStore } from '../store';
+import { ChatInput } from '../components/ChatInput';
+import biglogo from '../assets/biglogo.png';
+import bg from '../assets/bg.png';
 
-interface LandingViewProps {
+interface LandingPageProps {
   onAuthRequired: () => void;
 }
 
-export function LandingView({ onAuthRequired }: LandingViewProps) {
+export function LandingPage({ onAuthRequired }: LandingPageProps) {
   const navigate = useNavigate();
   
   const {
