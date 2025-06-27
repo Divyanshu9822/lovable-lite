@@ -15,8 +15,8 @@ export function MessageBubble({ message, pageState }: MessageBubbleProps) {
     return (
       <div className="flex justify-end mb-4">
         <div className="flex items-start gap-3 max-w-[85%]">
-          <div className="bg-onyx-primary text-white p-3 rounded-2xl rounded-tr-md shadow-sm">
-            <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+          <div className="bg-onyx-primary text-white p-3 rounded-2xl rounded-tr-md shadow-sm max-w-full">
+            <p className="text-sm whitespace-pre-wrap break-words">{message.content}</p>
           </div>
           <div className="w-7 h-7 bg-onyx-primary rounded-full flex items-center justify-center flex-shrink-0">
             <User className="w-3.5 h-3.5 text-white" />
@@ -28,25 +28,14 @@ export function MessageBubble({ message, pageState }: MessageBubbleProps) {
 
   return (
     <div className="flex justify-start mb-6">
-      <div className="flex items-start gap-3 max-w-full w-full">
+      <div className="flex items-start gap-3 w-full max-w-[90%]">
         <div className="w-7 h-7 bg-onyx-text-primary rounded-full flex items-center justify-center flex-shrink-0">
           <Bot className="w-3.5 h-3.5 text-white" />
         </div>
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 w-full">
           {/* Show generation progress only for the current loading message */}
           {pageState && (pageState.isPlanning || pageState.isGenerating || pageState.isEditing) ? (
             <GenerationProgress pageState={pageState} />
-          ) : message.content && !message.generatedFiles && (message.content.includes('Planning your page') || message.content.includes('Plan created') || message.content.includes('Generating sections')) ? (
-            <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-onyx-accent rounded-full animate-pulse"></div>
-                <span className="text-sm text-onyx-text-secondary">{message.content}</span>
-              </div>
-            </div>
-          ) : message.content && !message.generatedFiles ? (
-            <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
-              <p className="text-sm text-onyx-text-secondary whitespace-pre-wrap">{message.content}</p>
-            </div>
           ) : message.generatedFiles ? (
             <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
               <div className="space-y-3">
@@ -103,7 +92,7 @@ export function MessageBubble({ message, pageState }: MessageBubbleProps) {
             </div>
           ) : (
             <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
-              <p className="text-sm text-onyx-text-secondary">{message.content}</p>
+              <p className="text-sm text-onyx-text-secondary whitespace-pre-wrap">{message.content}</p>
             </div>
           )}
         </div>

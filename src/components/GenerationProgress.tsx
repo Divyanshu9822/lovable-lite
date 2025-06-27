@@ -14,7 +14,7 @@ export function GenerationProgress({ pageState }: GenerationProgressProps) {
   }
 
   return (
-    <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
+    <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border w-full">
       {isPlanning ? (
         <div className="flex items-center gap-3">
           <Loader2 className="w-5 h-5 animate-spin text-onyx-primary" />
