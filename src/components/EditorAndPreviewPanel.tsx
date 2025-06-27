@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { FileEditor } from './FileEditor';
 import { LivePreview } from './LivePreview';
 import { useEditor } from '../hooks/useEditor';
@@ -15,8 +15,6 @@ interface EditorAndPreviewPanelProps {
   isDeploying?: boolean;
 }
 
-type ViewMode = 'preview' | 'code';
-
 export function EditorAndPreviewPanel({
   generatedFiles,
   isCodeEditorCollapsed = false,
@@ -24,9 +22,17 @@ export function EditorAndPreviewPanel({
   onDeploy,
   isDeploying = false
 }: EditorAndPreviewPanelProps) {
-  const { files, activeFile, updateFileContent, setActiveFile, loadGeneratedFiles } = useEditor();
-  const [viewMode, setViewMode] = useState<ViewMode>('preview');
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const { 
+    files, 
+    activeFile, 
+    viewMode, 
+    isFullscreen, 
+    updateFileContent, 
+    setActiveFile, 
+    loadGeneratedFiles,
+    setViewMode,
+    setFullscreen
+  } = useEditor();
 
   useEffect(() => {
     if (generatedFiles) {
@@ -208,7 +214,7 @@ export function EditorAndPreviewPanel({
 
           {/* Fullscreen Toggle */}
           <button
-            onClick={() => setIsFullscreen(!isFullscreen)}
+            onClick={() => setFullscreen(!isFullscreen)}
             className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
             title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
           >

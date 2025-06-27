@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { useAppStore } from '../../store';
 
 interface SidebarTriggerProps {
   onToggle: (visible: boolean) => void;
@@ -6,7 +7,7 @@ interface SidebarTriggerProps {
 }
 
 export function SidebarTrigger({ onToggle, isVisible }: SidebarTriggerProps) {
-  const [isHovering, setIsHovering] = useState(false);
+  const { isSidebarHovering, setSidebarHovering } = useAppStore();
   const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -21,11 +22,11 @@ export function SidebarTrigger({ onToggle, isVisible }: SidebarTriggerProps) {
       }
       
       if (isAtLeftEdge && !isVisible) {
-        setIsHovering(true);
+        setSidebarHovering(true);
         onToggle(true);
       } else if (!isOverSidebar && isVisible && !isAtLeftEdge) {
         // Mouse is not over sidebar area and not at left edge
-        setIsHovering(false);
+        setSidebarHovering(false);
         // Add a small delay before hiding to prevent flickering
         hideTimeoutRef.current = setTimeout(() => {
           onToggle(false);
@@ -36,7 +37,7 @@ export function SidebarTrigger({ onToggle, isVisible }: SidebarTriggerProps) {
 
     const handleMouseLeave = () => {
       // When mouse leaves the document, hide the sidebar
-      setIsHovering(false);
+      setSidebarHovering(false);
       if (isVisible) {
         onToggle(false);
       }
@@ -57,10 +58,10 @@ export function SidebarTrigger({ onToggle, isVisible }: SidebarTriggerProps) {
   return (
     <div
       className={`fixed left-0 top-0 w-2 h-full z-40 ${
-        isHovering ? 'bg-onyx-primary/20' : ''
+        isSidebarHovering ? 'bg-onyx-primary/20' : ''
       } transition-colors duration-200`}
       onMouseEnter={() => {
-        setIsHovering(true);
+        setSidebarHovering(true);
         if (hideTimeoutRef.current) {
           clearTimeout(hideTimeoutRef.current);
           hideTimeoutRef.current = null;
@@ -68,7 +69,7 @@ export function SidebarTrigger({ onToggle, isVisible }: SidebarTriggerProps) {
         onToggle(true);
       }}
       onMouseLeave={() => {
-        setIsHovering(false);
+        setSidebarHovering(false);
         // Don't immediately hide, let the mousemove handler deal with it
       }}
     />

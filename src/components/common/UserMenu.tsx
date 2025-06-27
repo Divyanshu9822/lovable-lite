@@ -1,17 +1,16 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { User, LogOut, ChevronDown } from 'lucide-react';
 import { useAppStore } from '../../store';
 
 export function UserMenu() {
-  const { user, signOut } = useAppStore();
-  const [isOpen, setIsOpen] = useState(false);
+  const { user, signOut, isUserMenuOpen, setUserMenuOpen } = useAppStore();
 
   if (!user) return null;
 
   const handleSignOut = async () => {
     try {
       await signOut();
-      setIsOpen(false);
+      setUserMenuOpen(false);
     } catch (error) {
       console.error('Sign-out failed:', error);
     }
@@ -23,7 +22,7 @@ export function UserMenu() {
   return (
     <div className="relative">
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => setUserMenuOpen(!isUserMenuOpen)}
         className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-onyx-bg-secondary transition-colors text-onyx-text-primary"
       >
         {avatarUrl ? (
@@ -41,12 +40,12 @@ export function UserMenu() {
         <ChevronDown className="w-4 h-4 text-onyx-text-secondary" />
       </button>
 
-      {isOpen && (
+      {isUserMenuOpen && (
         <>
           {/* Backdrop */}
           <div
             className="fixed inset-0 z-10"
-            onClick={() => setIsOpen(false)}
+            onClick={() => setUserMenuOpen(false)}
           />
           
           {/* Dropdown Menu */}

@@ -25,7 +25,7 @@ export function LandingPage({ onAuthRequired }: LandingPageProps) {
     clearProject,
   } = useAppStore();
 
-  const [isCreatingProject, setIsCreatingProject] = React.useState(false);
+  const { isCreatingProject, setCreatingProject } = useAppStore();
 
   const handleSendMessage = async (content: string) => {
     if (!isAuthenticated) {
@@ -33,7 +33,7 @@ export function LandingPage({ onAuthRequired }: LandingPageProps) {
       return;
     }
 
-    setIsCreatingProject(true);
+    setCreatingProject(true);
     try {
       // Clear any existing state
       clearChat();
@@ -44,7 +44,7 @@ export function LandingPage({ onAuthRequired }: LandingPageProps) {
       navigate(`/project/${project.id}`);
     } catch (error) {
       console.error('Failed to create project:', error);
-      setIsCreatingProject(false);
+      setCreatingProject(false);
     }
   };
 

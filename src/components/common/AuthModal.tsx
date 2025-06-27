@@ -8,17 +8,16 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ isOpen, onClose }: AuthModalProps) {
-  const { signInWithGitHub } = useAppStore();
-  const [isLoading, setIsLoading] = React.useState(false);
+  const { signInWithGitHub, isCreatingProject, setCreatingProject } = useAppStore();
 
   const handleGitHubSignIn = async () => {
     try {
-      setIsLoading(true);
+      setCreatingProject(true);
       await signInWithGitHub();
       // Modal will close automatically when auth state changes
     } catch (error) {
       console.error('Sign-in failed:', error);
-      setIsLoading(false);
+      setCreatingProject(false);
     }
   };
 
@@ -48,15 +47,15 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
         {/* GitHub Sign In Button */}
         <button
           onClick={handleGitHubSignIn}
-          disabled={isLoading}
+          disabled={isCreatingProject}
           className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-gray-900 hover:bg-gray-800 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
         >
-          {isLoading ? (
+          {isCreatingProject ? (
             <Loader2 className="w-5 h-5 animate-spin" />
           ) : (
             <Github className="w-5 h-5" />
           )}
-          {isLoading ? 'Signing in...' : 'Sign in with GitHub'}
+          {isCreatingProject ? 'Signing in...' : 'Sign in with GitHub'}
         </button>
 
         {/* Footer */}

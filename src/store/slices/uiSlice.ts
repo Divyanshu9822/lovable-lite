@@ -16,6 +16,15 @@ export interface UIState {
   deployResult: DeployResult | null;
   isDeploying: boolean;
   
+  // Sidebar trigger state
+  isSidebarHovering: boolean;
+  
+  // User menu state
+  isUserMenuOpen: boolean;
+  
+  // Loading states for various operations
+  isCreatingProject: boolean;
+  
   // Actions
   setSidebarVisible: (visible: boolean) => void;
   setShowAuthModal: (show: boolean) => void;
@@ -23,6 +32,9 @@ export interface UIState {
   toggleCodeEditor: () => void;
   setDeployment: (isDeploying: boolean, result?: DeployResult | null) => void;
   showDeployModal: (show: boolean) => void;
+  setSidebarHovering: (hovering: boolean) => void;
+  setUserMenuOpen: (open: boolean) => void;
+  setCreatingProject: (creating: boolean) => void;
 }
 
 export const createUISlice: StateCreator<UIState> = (set, get) => ({
@@ -33,6 +45,9 @@ export const createUISlice: StateCreator<UIState> = (set, get) => ({
   showDeployResult: false,
   deployResult: null,
   isDeploying: false,
+  isSidebarHovering: false,
+  isUserMenuOpen: false,
+  isCreatingProject: false,
 
   setSidebarVisible: (visible: boolean) => {
     set({ sidebarVisible: visible });
@@ -60,5 +75,17 @@ export const createUISlice: StateCreator<UIState> = (set, get) => ({
 
   showDeployModal: (show: boolean) => {
     set({ showDeployResult: show });
+  },
+
+  setSidebarHovering: (hovering: boolean) => {
+    set({ isSidebarHovering: hovering });
+  },
+
+  setUserMenuOpen: (open: boolean) => {
+    set({ isUserMenuOpen: open });
+  },
+
+  setCreatingProject: (creating: boolean) => {
+    set({ isCreatingProject: creating });
   },
 });

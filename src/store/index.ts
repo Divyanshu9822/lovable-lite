@@ -5,8 +5,10 @@ import { ProjectState, createProjectSlice } from './slices/projectSlice';
 import { ChatState, createChatSlice } from './slices/chatSlice';
 import { UIState, createUISlice } from './slices/uiSlice';
 import { GenerationState, createGenerationSlice } from './slices/generationSlice';
+import { EditorState, createEditorSlice } from './slices/editorSlice';
+import { ProjectsState, createProjectsSlice } from './slices/projectsSlice';
 
-export interface AppState extends AuthState, ProjectState, ChatState, UIState, GenerationState {}
+export interface AppState extends AuthState, ProjectState, ChatState, UIState, GenerationState, EditorState, ProjectsState {}
 
 export const useAppStore = create<AppState>()(
   devtools(
@@ -16,6 +18,8 @@ export const useAppStore = create<AppState>()(
       ...createChatSlice(...args),
       ...createUISlice(...args),
       ...createGenerationSlice(...args),
+      ...createEditorSlice(...args),
+      ...createProjectsSlice(...args),
     }),
     { name: 'onyx-store' }
   )

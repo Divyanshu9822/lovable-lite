@@ -9,6 +9,7 @@ export interface GenerationState {
   // Page state
   plan?: PagePlan;
   sections: Section[];
+  composedFiles: { html: string; css: string; js: string } | null;
   
   // Status flags
   isPlanning: boolean;
@@ -28,6 +29,7 @@ export interface GenerationState {
   editSectionByPrompt: (userPrompt: string) => Promise<{ sectionId: string; sectionName: string; changeDescription: string }>;
   updateSection: (sectionId: string, updates: Partial<Section>) => void;
   getComposedPage: () => Promise<{ html: string; css: string; js: string }>;
+  setComposedFiles: (files: { html: string; css: string; js: string } | null) => void;
   hasGeneratedPage: () => boolean;
   restorePageStateFromFiles: (files: { html: string; css: string; js: string }, pagePlan?: PagePlan) => void;
   resetGenerationState: () => void;
@@ -41,6 +43,7 @@ const MAX_PARALLEL_CALLS = 4;
 export const createGenerationSlice: StateCreator<GenerationState> = (set, get) => ({
   // Initial state
   sections: [],
+  composedFiles: null,
   isPlanning: false,
   isGenerating: false,
   isEditing: false,
@@ -414,6 +417,10 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     // Filter out the restored-files section for composition
     const sectionsForComposition = sections.filter(s => s.id !== 'restored-files');
     return await composePage(sectionsForComposition, plan);
+  },
+
+  setComposedFiles: (files: { html: string; css: string; js: string } | null) => {
+    set({ composedFiles: files });
   },
 
   hasGeneratedPage: () => {

@@ -1,8 +1,7 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
 import { useChatFlow } from '../hooks/useChatFlow';
-import { GeneratedFiles } from '../types';
 import { deployToNetlify } from '../services/netlifyApi';
 import { ProjectLoader } from '../components/ProjectLoader';
 import { ChatPanel } from '../components/ChatPanel';
@@ -36,7 +35,9 @@ export function ProjectPage({ onAuthRequired, header }: ProjectPageProps) {
     isGenerating,
     isEditing,
     generationProgress,
+    composedFiles,
     getComposedPage,
+    setComposedFiles,
 
     // Project state
     currentProject,
@@ -71,7 +72,6 @@ export function ProjectPage({ onAuthRequired, header }: ProjectPageProps) {
     generationProgress
   }), [plan, sections, isPlanning, isGenerating, isEditing, generationProgress]);
 
-  const [composedFiles, setComposedFiles] = useState<GeneratedFiles | null>(null);
 
   const loadingProjectRef = useRef<string | null>(null);
   const initializationRef = useRef<boolean>(false); // Track if initialization has started

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Plus, User, LogOut, MessageSquare, Loader2, Trash2, X } from 'lucide-react';
 import { useAppStore } from '../../store';
 import { ProjectService } from '../../services/projectService';
@@ -14,32 +14,26 @@ interface SidebarProps {
 }
 
 export function Sidebar({ isVisible, onNewChat, onSelectProject, currentProjectId, onMouseEnter, onMouseLeave }: SidebarProps) {
-  const { user, signOut, deleteProject } = useAppStore();
-  const [projects, setProjects] = useState<ProjectSummary[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
-  const [projectToDelete, setProjectToDelete] = useState<ProjectSummary | null>(null);
+  const { 
+    user, 
+    signOut,
+    // Projects state
+    projects,
+    isLoadingProjects,
+    deletingProjectId,
+    projectToDelete,
+    loadProjects,
+    setProjectToDelete,
+    confirmDeleteProject,
+    cancelDeleteProject
+  } = useAppStore();
 
   // Load user projects when sidebar becomes visible
   useEffect(() => {
     if (isVisible && user) {
       loadProjects();
     }
-  }, [isVisible, user]);
-
-  const loadProjects = async () => {
-    if (!user) return;
-    
-    setIsLoading(true);
-    try {
-      const userProjects = await ProjectService.getUserProjects();
-      setProjects(userProjects);
-    } catch (error) {
-      console.error('Error loading projects:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  }, [isVisible, user, loadProjects]);
 
   const handleSignOut = async () => {
     try {
@@ -56,31 +50,20 @@ export function Sidebar({ isVisible, onNewChat, onSelectProject, currentProjectI
   };
 
   const handleConfirmDelete = async () => {
-    if (!projectToDelete) return;
-
-    setDeletingProjectId(projectToDelete.id);
     try {
-      await deleteProject(projectToDelete.id);
-      // Remove the project from the local state
-      setProjects(prev => prev.filter(p => p.id !== projectToDelete.id));
-      
-      // If the deleted project was currently selected, trigger a new chat
-      if (currentProjectId === projectToDelete.id) {
-        onNewChat();
-      }
-      
-      setProjectToDelete(null);
+      await confirmDeleteProject((deletedProjectId) => {
+        // If the deleted project was currently selected, trigger a new chat
+        if (currentProjectId === deletedProjectId) {
+          onNewChat();
+        }
+      });
     } catch (error) {
       console.error('Error deleting project:', error);
-      // Keep the modal open and show error state
-    } finally {
-      setDeletingProjectId(null);
     }
   };
 
   const handleCancelDelete = () => {
-    setProjectToDelete(null);
-    setDeletingProjectId(null);
+    cancelDeleteProject();
   };
 
   const formatDate = (dateString: string) => {
@@ -127,7 +110,7 @@ export function Sidebar({ isVisible, onNewChat, onSelectProject, currentProjectI
                 Your Chats
               </h3>
               
-              {isLoading ? (
+              {isLoadingProjects ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="w-5 h-5 animate-spin text-onyx-text-secondary" />
                 </div>
