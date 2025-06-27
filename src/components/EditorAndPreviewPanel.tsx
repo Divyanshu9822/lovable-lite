@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { FileEditor } from './FileEditor';
 import { LivePreview } from './LivePreview';
-import { useEditor } from '../hooks/useEditor';
+import { useAppStore } from '../store';
 import { GeneratedFiles } from '../types';
 import { Eye, Code, Download, ExternalLink, Globe, Loader2, Maximize2, PanelLeftClose, PanelLeft } from 'lucide-react';
 import { buildZip } from '../utils/buildZip';
@@ -32,7 +32,7 @@ export function EditorAndPreviewPanel({
     loadGeneratedFiles,
     setViewMode,
     setFullscreen
-  } = useEditor();
+  } = useAppStore();
 
   useEffect(() => {
     if (generatedFiles) {
