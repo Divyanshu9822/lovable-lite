@@ -48,23 +48,9 @@ export function LandingPage({ onAuthRequired }: LandingPageProps) {
     }
   };
 
-  // Show loading state while checking authentication or creating project
-  if (authLoading || isCreatingProject) {
-    return (
-      <div className="h-screen flex items-center justify-center bg-onyx-bg-primary">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-onyx-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-onyx-text-secondary">
-            {isCreatingProject ? 'Creating your project...' : 'Loading...'}
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div
-      className="h-screen flex flex-col overflow-hidden"
+      className="h-screen flex flex-col overflow-hidden relative"
       style={{
         backgroundImage: `url(${bg})`,
         backgroundSize: 'cover',
@@ -94,6 +80,18 @@ export function LandingPage({ onAuthRequired }: LandingPageProps) {
           </div>
         </div>
       </main>
+
+      {/* Loading overlay - only show during auth loading or project creation */}
+      {(authLoading || isCreatingProject) && (
+        <div className="absolute inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="text-center bg-onyx-bg-primary/90 backdrop-blur-sm rounded-lg p-8 border border-onyx-border shadow-2xl">
+            <div className="w-12 h-12 border-4 border-onyx-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-onyx-text-secondary">
+              {isCreatingProject ? 'Creating your project...' : 'Loading...'}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
