@@ -37,9 +37,11 @@ function AppContent() {
   const currentProjectId = isWorkspaceView ? location.pathname.split('/')[2] : undefined;
 
   const handleNewChat = () => {
+    const { setCreatingProject } = useAppStore.getState();
     clearChat();
     clearProject();
     resetGenerationState();
+    setCreatingProject(false); 
     navigate('/');
     setSidebarVisible(false);
     if (sidebarTimeoutRef.current) {
@@ -120,6 +122,7 @@ function AppContent() {
               <Header
                 showAuth={!isAuthenticated || !sidebarVisible}
                 onSignInClick={() => setShowAuthModal(true)}
+                onLogoClick={handleNewChat}
                 showBorder={false}
               />
             </div>
@@ -133,7 +136,7 @@ function AppContent() {
               <Header
                 showAuth={!isAuthenticated || !sidebarVisible}
                 onSignInClick={() => setShowAuthModal(true)}
-                onLogoClick={() => navigate('/')}
+                onLogoClick={handleNewChat}
                 showBorder={true}
               />
             }
