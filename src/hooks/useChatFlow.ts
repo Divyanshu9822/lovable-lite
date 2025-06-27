@@ -1,7 +1,8 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
 import { Message } from '../types';
+import { ChatFlowService } from '../services/chatFlowService';
 
 export function useChatFlow() {
   const navigate = useNavigate();
@@ -11,7 +12,6 @@ export function useChatFlow() {
     
     // Project
     createProject,
-    updateProject,
     currentProject,
     
     // Chat
@@ -30,21 +30,19 @@ export function useChatFlow() {
     isGenerating,
     isEditing,
     generationProgress,
-    generatePage,
-    editSectionByPrompt,
     getComposedPage,
     hasGeneratedPage
   } = useAppStore();
 
   // Compose pageState for components that still need it
-  const pageState = {
+  const pageState = useMemo(() => ({
     plan,
     sections,
     isPlanning,
     isGenerating,
     isEditing,
     generationProgress
-  };
+  }), [plan, sections, isPlanning, isGenerating, isEditing, generationProgress]);
 
   const sendMessage = useCallback(async (content: string) => {
     if (!isAuthenticated) {
@@ -52,11 +50,9 @@ export function useChatFlow() {
       return;
     }
 
-    // Only handle project creation/routing if we're on the home page
+    // Handle project creation/routing if we're on the home page
     const isOnHomePage = window.location.pathname === '/';
     if (isOnHomePage) {
-      // For new projects from home page, don't add message here
-      // The message will be added in startGenerationWithPrompt
       setLoading(true, 'loading-' + Date.now().toString());
       setError(null);
 
@@ -64,7 +60,7 @@ export function useChatFlow() {
         // Create project and navigate
         const project = await createProject(content);
         navigate(`/project/${project.id}`);
-        return; // Exit here - the generation will be handled by WorkspaceView
+        return; // Exit here - the generation will be handled by ProjectPage
       } catch (error) {
         setLoading(false);
         setError(error instanceof Error ? error.message : 'An error occurred');
@@ -72,7 +68,7 @@ export function useChatFlow() {
       }
     }
 
-    // For existing projects, add user message and process normally
+    // For existing projects, add user message and process
     const userMessage: Message = {
       id: Date.now().toString(),
       type: 'user',
@@ -89,157 +85,31 @@ export function useChatFlow() {
       const isInitialGeneration = !hasGeneratedPage();
       
       if (isInitialGeneration) {
-        // Initial page generation
-        await generatePage(content);
+        // Execute generation flow
+        await ChatFlowService.executeGenerationFlow(content);
         
-        // Save plan immediately after planning phase completes
-        const waitForPlanningCompletion = () => {
-          return new Promise<void>((resolve) => {
-            const checkPlanningCompletion = () => {
-              const state = useAppStore.getState();
-              if (!state.isPlanning && state.plan) {
-                // Plan is ready, save it immediately
-                if (currentProject && state.plan) {
-                  updateProject({ html: '', css: '', js: '' }, state.plan)
-                    .then(() => {
-                      console.log('Plan saved to database after planning phase');
-                      resolve();
-                    })
-                    .catch((error) => {
-                      console.warn('Failed to save plan after planning:', error);
-                      resolve(); // Continue even if plan save fails
-                    });
-                } else {
-                  resolve();
-                }
-              } else {
-                setTimeout(checkPlanningCompletion, 100);
-              }
-            };
-            checkPlanningCompletion();
-          });
-        };
-
-        await waitForPlanningCompletion();
-        
-        // Wait for generation to complete and handle success
-        const waitForCompletion = () => {
-          return new Promise<void>((resolve) => {
-            const checkCompletion = () => {
-              const state = useAppStore.getState();
-              if (!state.isPlanning && !state.isGenerating) {
-                resolve();
-              } else {
-                setTimeout(checkCompletion, 500);
-              }
-            };
-            checkCompletion();
-          });
-        };
-
-        await waitForCompletion();
-        
-        // Handle generation completion
+        // Get composed page and create success message
         const composedPage = await getComposedPage();
+        const successMessage = ChatFlowService.createGenerationSuccessMessage(composedPage);
         
-        // Get the current state after generation completion
-        const finalState = useAppStore.getState();
-        
-        // Update project in database with both files and plan
-        if (currentProject) {
-          await updateProject(composedPage, finalState.plan);
-        }
-        
-        // Get list of successfully generated sections
-        const generatedSections = finalState.sections.filter(s => s.isGenerated);
-        const failedSections = finalState.sections.filter(s => !s.isGenerated);
-        
-        // Create success message
-        let successMessage = `✅ Page generated successfully!\n`;
-        successMessage += `Sections created: ${generatedSections.map(s => s.name).join(', ')}.\n`;
-        
-        if (failedSections.length > 0) {
-          successMessage += `\n⚠️ Some sections failed to generate: ${failedSections.map(s => s.name).join(', ')}.\n`;
-          successMessage += `You can try regenerating these sections individually.`;
-        }
-        
-        const assistantMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          type: 'assistant',
-          content: successMessage,
-          timestamp: new Date(),
-          generatedFiles: composedPage,
-          pagePlan: finalState.plan, // Use the current plan from final state
-        };
-
-        addMessage(assistantMessage);
+        addMessage(successMessage);
         setLoading(false);
       } else {
-        // Edit existing page
-        const editResult = await editSectionByPrompt(content);
+        // Execute edit flow
+        const editResult = await ChatFlowService.executeEditFlow(content);
         
-        // Wait for edit to complete
-        const waitForEditCompletion = () => {
-          return new Promise<void>((resolve) => {
-            const checkEditCompletion = () => {
-              const state = useAppStore.getState();
-              if (!state.isEditing && !state.sections.some(s => s.isGenerating)) {
-                resolve();
-              } else {
-                setTimeout(checkEditCompletion, 500);
-              }
-            };
-            checkEditCompletion();
-          });
-        };
-
-        await waitForEditCompletion();
-        
-        // Handle edit completion - get fresh state after edit
-        const finalState = useAppStore.getState();
+        // Get composed page and create success message
         const composedPage = await getComposedPage();
+        const successMessage = ChatFlowService.createEditSuccessMessage(editResult, composedPage);
         
-        // Update project in database with both files and plan
-        if (currentProject) {
-          await updateProject(composedPage, finalState.plan);
-          console.log('Project updated in database after edit completion');
-        }
-        
-        // Get the sections that were updated (those that were in the edit plan)
-        const updatedSections = finalState.sections
-          .filter(section => section.isInEditPlan)
-          .map(section => ({
-            id: section.id,
-            name: section.name
-          }));
-        
-        let editSuccessMessage = `✅ Changes applied successfully!\n`;
-        editSuccessMessage += `Updated the "${editResult.sectionName}" section based on your request: "${editResult.changeDescription}".\n`;
-        editSuccessMessage += `The changes are now visible in the preview.`;
-        
-        const assistantMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          type: 'assistant',
-          content: editSuccessMessage,
-          timestamp: new Date(),
-          generatedFiles: composedPage,
-          editResult: {
-            ...editResult,
-            updatedSections: updatedSections
-          },
-        };
-
-        addMessage(assistantMessage);
+        addMessage(successMessage);
         setLoading(false);
       }
       
     } catch (error) {
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        type: 'assistant',
-        content: error instanceof Error ? error.message : 'An error occurred while processing your request.',
-        timestamp: new Date(),
-      };
+      const errorMessage = ChatFlowService.createErrorMessage(
+        error instanceof Error ? error : new Error('An error occurred while processing your request.')
+      );
 
       addMessage(errorMessage);
       setLoading(false);
@@ -248,21 +118,15 @@ export function useChatFlow() {
   }, [
     isAuthenticated,
     createProject,
-    updateProject,
     currentProject,
     addMessage,
     setLoading,
     setError,
     setShowAuthModal,
     navigate,
-    generatePage,
-    editSectionByPrompt,
     getComposedPage,
-    hasGeneratedPage,
-    pageState,
-    sections
+    hasGeneratedPage
   ]);
-
 
   const startGenerationWithPrompt = useCallback(async (prompt: string) => {
     // Prevent duplicate calls by checking if we're already loading
@@ -272,7 +136,7 @@ export function useChatFlow() {
       return;
     }
 
-    // Add the user message only once here for new projects
+    // Add the user message for new projects
     const userMessage: Message = {
       id: Date.now().toString(),
       type: 'user',
@@ -284,103 +148,25 @@ export function useChatFlow() {
     setLoading(true, 'loading-' + Date.now().toString());
 
     try {
-      await generatePage(prompt);
+      // Execute generation flow
+      await ChatFlowService.executeGenerationFlow(prompt);
       
-      // Save plan immediately after planning phase completes
-      const waitForPlanningCompletion = () => {
-        return new Promise<void>((resolve) => {
-          const checkPlanningCompletion = () => {
-            const state = useAppStore.getState();
-            if (!state.isPlanning && state.plan) {
-              // Plan is ready, save it immediately
-              if (currentProject && state.plan) {
-                updateProject({ html: '', css: '', js: '' }, state.plan)
-                  .then(() => {
-                    console.log('Plan saved to database after planning phase');
-                    resolve();
-                  })
-                  .catch((error) => {
-                    console.warn('Failed to save plan after planning:', error);
-                    resolve(); // Continue even if plan save fails
-                  });
-              } else {
-                resolve();
-              }
-            } else {
-              setTimeout(checkPlanningCompletion, 100);
-            }
-          };
-          checkPlanningCompletion();
-        });
-      };
-
-      await waitForPlanningCompletion();
-      
-      // Wait for generation to complete
-      const waitForCompletion = () => {
-        return new Promise<void>((resolve) => {
-          const checkCompletion = () => {
-            const state = useAppStore.getState();
-            if (!state.isPlanning && !state.isGenerating) {
-              resolve();
-            } else {
-              setTimeout(checkCompletion, 500);
-            }
-          };
-          checkCompletion();
-        });
-      };
-
-      await waitForCompletion();
-      
-      // Handle generation completion
+      // Get composed page and create success message
       const composedPage = await getComposedPage();
+      const successMessage = ChatFlowService.createGenerationSuccessMessage(composedPage);
       
-      // Get the current state after generation completion
-      const finalState = useAppStore.getState();
-      
-      // Update project in database with both files and plan
-      if (currentProject) {
-        await updateProject(composedPage, finalState.plan);
-      }
-      
-      // Get list of successfully generated sections
-      const generatedSections = finalState.sections.filter(s => s.isGenerated);
-      const failedSections = finalState.sections.filter(s => !s.isGenerated);
-      
-      // Create success message
-      let successMessage = `✅ Page generated successfully!\n`;
-      successMessage += `Sections created: ${generatedSections.map(s => s.name).join(', ')}.\n`;
-      
-      if (failedSections.length > 0) {
-        successMessage += `\n⚠️ Some sections failed to generate: ${failedSections.map(s => s.name).join(', ')}.\n`;
-        successMessage += `You can try regenerating these sections individually.`;
-      }
-      
-      const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        type: 'assistant',
-        content: successMessage,
-        timestamp: new Date(),
-        generatedFiles: composedPage,
-        pagePlan: finalState.plan, // Use the current plan from final state
-      };
-
-      addMessage(assistantMessage);
+      addMessage(successMessage);
       setLoading(false);
     } catch (error) {
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        type: 'assistant',
-        content: error instanceof Error ? error.message : 'An error occurred while processing your request.',
-        timestamp: new Date(),
-      };
+      const errorMessage = ChatFlowService.createErrorMessage(
+        error instanceof Error ? error : new Error('An error occurred while processing your request.')
+      );
 
       addMessage(errorMessage);
       setLoading(false);
       setError(error instanceof Error ? error.message : 'An error occurred');
     }
-  }, [addMessage, setLoading, setError, generatePage, getComposedPage, updateProject, currentProject, pageState, sections]);
+  }, [addMessage, setLoading, setError, getComposedPage]);
 
   return {
     sendMessage,
