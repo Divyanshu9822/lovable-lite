@@ -46,6 +46,21 @@ export const createAuthSlice: StateCreator<AuthState> = (set, get) => ({
         console.error('Error signing out:', error);
         throw error;
       }
+      
+      // Reset UI state on logout
+      const state = get() as unknown as Record<string, unknown>;
+      if (typeof state.setCreatingProject === 'function') {
+        (state.setCreatingProject as (creating: boolean) => void)(false);
+      }
+      if (typeof state.clearChat === 'function') {
+        (state.clearChat as () => void)();
+      }
+      if (typeof state.clearProject === 'function') {
+        (state.clearProject as () => void)();
+      }
+      if (typeof state.resetGenerationState === 'function') {
+        (state.resetGenerationState as () => void)();
+      }
     } catch (error) {
       console.error('Sign-out error:', error);
       throw error;
