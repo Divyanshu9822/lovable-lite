@@ -53,6 +53,15 @@ export function useChatFlow() {
     // Handle project creation/routing if we're on the home page
     const isOnHomePage = window.location.pathname === '/';
     if (isOnHomePage) {
+      // Add user message immediately for home page
+      const userMessage: Message = {
+        id: Date.now().toString(),
+        type: 'user',
+        content,
+        timestamp: new Date(),
+      };
+
+      addMessage(userMessage);
       setLoading(true, 'loading-' + Date.now().toString());
       setError(null);
 
@@ -136,33 +145,52 @@ export function useChatFlow() {
       return;
     }
 
-    // Add the user message for new projects
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      type: 'user',
-      content: prompt,
+    // Check if user message already exists to prevent duplicates
+    const existingUserMessage = currentState.messages.find(
+      msg => msg.type === 'user' && msg.content === prompt
+    );
+
+    if (!existingUserMessage) {
+      // Add the user message for new projects only if it doesn't exist
+      const userMessage: Message = {
+        id: Date.now().toString(),
+        type: 'user',
+        content: prompt,
+        timestamp: new Date(),
+      };
+
+      addMessage(userMessage);
+    }
+
+    // Add initial system message that will be updated throughout the process
+    const processingMessageId = 'processing-' + Date.now().toString();
+    const processingMessage: Message = {
+      id: processingMessageId,
+      type: 'assistant',
+      content: 'Planning your page...',
       timestamp: new Date(),
     };
 
-    addMessage(userMessage);
-    setLoading(true, 'loading-' + Date.now().toString());
+    addMessage(processingMessage);
+    setLoading(true, processingMessageId);
 
     try {
-      // Execute generation flow
-      await ChatFlowService.executeGenerationFlow(prompt);
+      // Execute generation flow with message updates
+      await ChatFlowService.executeGenerationFlowWithUpdates(prompt, processingMessageId);
       
-      // Get composed page and create success message
-      const composedPage = await getComposedPage();
-      const successMessage = ChatFlowService.createGenerationSuccessMessage(composedPage);
-      
-      addMessage(successMessage);
       setLoading(false);
     } catch (error) {
       const errorMessage = ChatFlowService.createErrorMessage(
         error instanceof Error ? error : new Error('An error occurred while processing your request.')
       );
 
-      addMessage(errorMessage);
+      // Replace the processing message with error message
+      const { updateMessage } = useAppStore.getState();
+      updateMessage(processingMessageId, {
+        content: errorMessage.content,
+        timestamp: new Date()
+      });
+      
       setLoading(false);
       setError(error instanceof Error ? error.message : 'An error occurred');
     }

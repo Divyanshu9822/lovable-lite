@@ -36,6 +36,13 @@ export function MessageBubble({ message, pageState }: MessageBubbleProps) {
           {/* Show generation progress only for the current loading message */}
           {pageState && (pageState.isPlanning || pageState.isGenerating || pageState.isEditing) ? (
             <GenerationProgress pageState={pageState} />
+          ) : message.content && !message.generatedFiles && (message.content.includes('Planning your page') || message.content.includes('Plan created') || message.content.includes('Generating sections')) ? (
+            <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 bg-onyx-accent rounded-full animate-pulse"></div>
+                <span className="text-sm text-onyx-text-secondary">{message.content}</span>
+              </div>
+            </div>
           ) : message.content && !message.generatedFiles ? (
             <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
               <p className="text-sm text-onyx-text-secondary whitespace-pre-wrap">{message.content}</p>

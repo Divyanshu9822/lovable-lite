@@ -15,6 +15,15 @@ export class ChatFlowService {
       // Wait for planning to complete using store subscription
       await this.waitForPlanningCompletion();
       
+      // Add system message after planning completes
+      const planCompleteMessage: Message = {
+        id: 'plan-complete-' + Date.now().toString(),
+        type: 'assistant',
+        content: 'Plan created! Generating sections...',
+        timestamp: new Date(),
+      };
+      store.addMessage(planCompleteMessage);
+      
       // Save plan to database immediately after planning
       await this.savePlanToDatabase();
       
@@ -23,6 +32,49 @@ export class ChatFlowService {
       
       // Handle completion
       await this.handleGenerationCompletion();
+      
+    } catch (error) {
+      console.error('Generation flow error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Orchestrates the complete page generation flow with single message updates
+   */
+  static async executeGenerationFlowWithUpdates(prompt: string, messageId: string): Promise<void> {
+    const store = useAppStore.getState();
+    
+    try {
+      // Start generation
+      await store.generatePage(prompt);
+      
+      // Wait for planning to complete using store subscription
+      await this.waitForPlanningCompletion();
+      
+      // Update message after planning completes
+      store.updateMessage(messageId, {
+        content: 'Plan created! Generating sections...',
+        timestamp: new Date()
+      });
+      
+      // Save plan to database immediately after planning
+      await this.savePlanToDatabase();
+      
+      // Wait for generation to complete
+      await this.waitForGenerationCompletion();
+      
+      // Handle completion and update final message
+      const composedPage = await this.handleGenerationCompletion();
+      const successMessage = this.createGenerationSuccessMessage(composedPage);
+      
+      // Update the message with final success content
+      store.updateMessage(messageId, {
+        content: successMessage.content,
+        generatedFiles: successMessage.generatedFiles,
+        pagePlan: successMessage.pagePlan,
+        timestamp: new Date()
+      });
       
     } catch (error) {
       console.error('Generation flow error:', error);

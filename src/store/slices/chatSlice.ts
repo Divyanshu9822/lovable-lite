@@ -16,16 +16,31 @@ export interface ChatState {
   loadProjectIntoChat: (prompt: string, files: GeneratedFiles, pagePlan?: PagePlan) => void;
 }
 
-export const createChatSlice: StateCreator<ChatState> = (set, get) => ({
+export const createChatSlice: StateCreator<ChatState> = (set) => ({
   messages: [],
   isLoading: false,
   error: null,
   currentLoadingMessageId: null,
 
   addMessage: (message: Message) => {
-    set(state => ({
-      messages: [...state.messages, message]
-    }));
+    set(state => {
+      // Check for duplicate messages to prevent adding the same message twice
+      const isDuplicate = state.messages.some(existingMsg => 
+        existingMsg.id === message.id || 
+        (existingMsg.type === message.type && 
+         existingMsg.content === message.content && 
+         Math.abs(existingMsg.timestamp.getTime() - message.timestamp.getTime()) < 1000)
+      );
+      
+      if (isDuplicate) {
+        console.log('Duplicate message detected, skipping:', message.content.substring(0, 50));
+        return state;
+      }
+      
+      return {
+        messages: [...state.messages, message]
+      };
+    });
   },
 
   updateMessage: (messageId: string, updates: Partial<Message>) => {

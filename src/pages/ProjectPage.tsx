@@ -92,9 +92,14 @@ export function ProjectPage({ onAuthRequired, header }: ProjectPageProps) {
         clearChat
       } = useAppStore.getState();
 
-      // Clear all previous state before loading new project
+      // Only clear chat if we don't have any messages yet (to preserve messages from home page)
+      const currentMessages = useAppStore.getState().messages;
+      if (currentMessages.length === 0) {
+        clearChat();
+      }
+      
+      // Always reset generation state for new project loading
       resetGenerationState();
-      clearChat();
 
       initializeProject(projectId)
         .catch((error) => {
