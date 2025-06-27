@@ -10,7 +10,6 @@ export interface DeployResult {
 export interface UIState {
   sidebarVisible: boolean;
   showAuthModal: boolean;
-  workspaceViewMode: 'preview' | 'code';
   isCodeEditorCollapsed: boolean;
   showDeployResult: boolean;
   deployResult: DeployResult | null;
@@ -28,7 +27,6 @@ export interface UIState {
   // Actions
   setSidebarVisible: (visible: boolean) => void;
   setShowAuthModal: (show: boolean) => void;
-  setWorkspaceViewMode: (mode: 'preview' | 'code') => void;
   toggleCodeEditor: () => void;
   setDeployment: (isDeploying: boolean, result?: DeployResult | null) => void;
   showDeployModal: (show: boolean) => void;
@@ -40,7 +38,6 @@ export interface UIState {
 export const createUISlice: StateCreator<UIState> = (set, get) => ({
   sidebarVisible: false,
   showAuthModal: false,
-  workspaceViewMode: 'preview',
   isCodeEditorCollapsed: false,
   showDeployResult: false,
   deployResult: null,
@@ -55,10 +52,6 @@ export const createUISlice: StateCreator<UIState> = (set, get) => ({
 
   setShowAuthModal: (show: boolean) => {
     set({ showAuthModal: show });
-  },
-
-  setWorkspaceViewMode: (mode: 'preview' | 'code') => {
-    set({ workspaceViewMode: mode });
   },
 
   toggleCodeEditor: () => {
