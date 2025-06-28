@@ -109,11 +109,30 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${siteMap?.siteName || 'Generated Website'}</title>
-    <style>${multiPageFiles.globalStyles}</style>
+    <style>
+        /* Global Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        /* Site-wide styles */
+        ${multiPageFiles.globalStyles || ''}
+    </style>
 </head>
 <body>
     ${homePage.html}
-    <script>${multiPageFiles.globalScripts}</script>
+    <script>
+        // Global scripts
+        ${multiPageFiles.globalScripts || ''}
+    </script>
 </body>
 </html>`;
 
@@ -193,12 +212,53 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
   if (isMultiPageProject() && siteMap) {
     return (
       <div className={`h-full flex flex-col ${isFullscreen ? 'fixed inset-0 z-50 bg-onyx-bg-primary' : ''}`}>
-        {/* Compact Header */}
+        {/* Header with controls */}
         <div className="bg-onyx-surface border-b border-onyx-border px-4 py-2 flex items-center justify-between flex-shrink-0">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
             <span className="text-sm font-medium text-onyx-text-primary">
               {siteMap.siteName} - Multi-Page Site
             </span>
+            
+            {/* View Mode Toggle */}
+            <div className="flex items-center bg-onyx-bg-secondary rounded-md p-0.5">
+              <button
+                onClick={handlePreviewMode}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-all ${
+                  viewMode === 'preview'
+                    ? 'bg-onyx-surface text-onyx-text-primary shadow-sm'
+                    : 'text-onyx-text-secondary hover:text-onyx-text-primary'
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5" />
+                Preview
+              </button>
+              <button
+                onClick={handleCodeMode}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-all ${
+                  viewMode === 'code'
+                    ? 'bg-onyx-surface text-onyx-text-primary shadow-sm'
+                    : 'text-onyx-text-secondary hover:text-onyx-text-primary'
+                }`}
+              >
+                <Code className="w-3.5 h-3.5" />
+                Code
+              </button>
+            </div>
+
+            {/* Editor Toggle */}
+            {onToggleCodeEditor && !isFullscreen && (
+              <button
+                onClick={onToggleCodeEditor}
+                className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
+                title={isCodeEditorCollapsed ? "Show code editor" : "Hide code editor"}
+              >
+                {isCodeEditorCollapsed ? (
+                  <PanelLeft className="w-4 h-4" />
+                ) : (
+                  <PanelLeftClose className="w-4 h-4" />
+                )}
+              </button>
+            )}
           </div>
           
           <div className="flex items-center gap-1">
@@ -257,9 +317,9 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
   // Original single-page editor
   return (
     <div className={`h-full flex flex-col ${isFullscreen ? 'fixed inset-0 z-50 bg-onyx-bg-primary' : ''}`}>
-      {/* Compact Header */}
+      {/* Header with controls */}
       <div className="bg-onyx-surface border-b border-onyx-border px-4 py-2 flex items-center justify-between flex-shrink-0">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4">
           {/* View Mode Toggle */}
           <div className="flex items-center bg-onyx-bg-secondary rounded-md p-0.5">
             <button
@@ -321,7 +381,7 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
             <Download className="w-4 h-4" />
           </button>
 
-          {/* Deploy - styled like toggle buttons */}
+          {/* Deploy */}
           <button
             onClick={handleDeployToNetlify}
             disabled={isDeploying}
@@ -347,7 +407,7 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
         </div>
       </div>
 
-      {/* Content Area - Full height utilization */}
+      {/* Content Area */}
       <div className="flex-1 min-h-0 overflow-hidden">
         {viewMode === 'preview' ? (
           <div className="h-full overflow-hidden">

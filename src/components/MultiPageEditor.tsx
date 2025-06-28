@@ -13,8 +13,7 @@ export function MultiPageEditor({ siteMap }: MultiPageEditorProps) {
   const {
     selectedFile,
     viewMode,
-    setSelectedFile,
-    setViewMode
+    setSelectedFile
   } = useAppStore();
 
   const handleFileSelect = useCallback((fileType: string, pageId?: string) => {
@@ -81,48 +80,23 @@ export function MultiPageEditor({ siteMap }: MultiPageEditorProps) {
 
   return (
     <div className="h-full flex">
-      {/* File Explorer */}
+      {/* File Explorer - Always visible */}
       <FileExplorer
         siteMap={siteMap}
         onFileSelect={handleFileSelect}
         selectedFile={selectedFile}
       />
 
-      {/* Main Content */}
+      {/* Main Content Area */}
       <div className="flex-1 flex flex-col">
-        {/* View Mode Toggle */}
-        <div className="bg-onyx-surface border-b border-onyx-border px-4 py-2 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex items-center bg-onyx-bg-secondary rounded-md p-0.5">
-              <button
-                onClick={() => setViewMode('code')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-all ${
-                  viewMode === 'code'
-                    ? 'bg-onyx-surface text-onyx-text-primary shadow-sm'
-                    : 'text-onyx-text-secondary hover:text-onyx-text-primary'
-                }`}
-              >
-                Code
-              </button>
-              <button
-                onClick={() => setViewMode('preview')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-all ${
-                  viewMode === 'preview'
-                    ? 'bg-onyx-surface text-onyx-text-primary shadow-sm'
-                    : 'text-onyx-text-secondary hover:text-onyx-text-primary'
-                }`}
-              >
-                Preview
-              </button>
-            </div>
-          </div>
-
-          {selectedFile && (
+        {/* File name indicator */}
+        {selectedFile && (
+          <div className="bg-onyx-bg-secondary border-b border-onyx-border px-4 py-2">
             <div className="text-sm text-onyx-text-secondary">
               {fileName}
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Content Area */}
         <div className="flex-1">
