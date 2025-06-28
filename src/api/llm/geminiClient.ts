@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import { LLM_MODEL_NAME } from '../../config/constants';
 
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 
@@ -31,7 +32,7 @@ export async function generateContent(options: GenerateContentOptions): Promise<
     systemInstruction,
     prompt,
     responseMimeType = 'application/json',
-    modelName = 'gemini-2.5-flash'
+    modelName = LLM_MODEL_NAME
   } = options;
 
   if (!GEMINI_API_KEY) {

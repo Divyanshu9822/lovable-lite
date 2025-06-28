@@ -1,7 +1,8 @@
 import { PagePlan, Section, EditPlan } from '../types';
 import { formatCode } from './formatterService';
 import { createContentGenerator } from '../api/llm/geminiClient';
-import { runWithRetries, MAX_PARALLEL_EDIT_REQUESTS } from '../utils/retryWithLimit';
+import { runWithRetries } from '../utils/retryWithLimit';
+import { MAX_PARALLEL_LLM_REQUESTS } from '../config/constants';
 import {
   EDIT_PLANNING_SYSTEM_PROMPT,
   SECTION_EDIT_SYSTEM_PROMPT,
@@ -162,8 +163,8 @@ export async function executeEditPlan(
   });
   
   const processSectionsInBatches = async (sections: Section[]) => {
-    for (let i = 0; i < sections.length; i += MAX_PARALLEL_EDIT_REQUESTS) {
-      const batch = sections.slice(i, i + MAX_PARALLEL_EDIT_REQUESTS);
+    for (let i = 0; i < sections.length; i += MAX_PARALLEL_LLM_REQUESTS) {
+      const batch = sections.slice(i, i + MAX_PARALLEL_LLM_REQUESTS);
       
       const batchPromises = batch.map(async (section) => {
         try {

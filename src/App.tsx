@@ -8,11 +8,12 @@ import { SidebarTrigger } from './components/common/SidebarTrigger';
 import { AuthModal } from './components/common/AuthModal';
 import { LazyWrapper } from './components/common/LazyWrapper';
 import { PerformanceTrackerWrapper, EnhancedPerformanceTracker } from './components/common/PerformanceTracker';
-
-const ENABLE_LAZY_LOADING = false;
-const ENABLE_PERFORMANCE_TRACKING = false;
-const ENABLE_MEMORY_LOGGING = false;
-const LOG_TO_FILE = false;
+import { 
+  ENABLE_LAZY_LOADING, 
+  ENABLE_PERFORMANCE_TRACKING, 
+  ENABLE_MEMORY_LOGGING, 
+  LOG_TO_FILE 
+} from './config/constants';
 
 const LandingPage = lazy(() => 
   EnhancedPerformanceTracker.measureAsync('LandingPage-load', () => 

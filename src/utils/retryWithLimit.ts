@@ -1,22 +1,4 @@
-/**
- * Maximum number of retries for failed API calls.
- */
-export const MAX_RETRIES = 3;
-
-/**
- * Delay between retries (in milliseconds).
- */
-export const RETRY_DELAY_BASE = 1000;
-
-/**
- * Maximum number of parallel section generation requests.
- */
-export const MAX_PARALLEL_SECTION_REQUESTS = 4;
-
-/**
- * Maximum number of parallel section edit requests.
- */
-export const MAX_PARALLEL_EDIT_REQUESTS = 4;
+import { MAX_LLM_RETRIES, RETRY_DELAY_BASE } from '../config/constants';
 
 /**
  * Runs a function with retry logic and exponential backoff.
@@ -37,7 +19,7 @@ export async function runWithRetries<T>(
   } = {}
 ): Promise<T> {
   const {
-    retries = MAX_RETRIES,
+    retries = MAX_LLM_RETRIES,
     retryDelayBase = RETRY_DELAY_BASE,
     onRetry,
     onFailure,

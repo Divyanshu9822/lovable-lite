@@ -4,6 +4,7 @@ import { generatePagePlan, generateSection } from '../../services/pageGenService
 import { composePage } from '../../services/pageComposer';
 import { identifyEditTargets, executeEditPlan } from '../../services/pageEditService';
 import { parseSectionsFromFiles, hasPlaceholders, unwrapSectionCode } from '../../utils/sectionPlaceholders';
+import { MAX_PARALLEL_LLM_REQUESTS } from '../../config/constants';
 
 export interface GenerationState {
   // Page state
@@ -38,7 +39,6 @@ export interface GenerationState {
   generateSectionsInParallel: (sectionPlans: SectionPlan[], plan: PagePlan, originalPrompt: string) => Promise<{ results: { [key: string]: { html: string; css: string; js: string } }; errors: { [key: string]: Error } }>;
 }
 
-const MAX_PARALLEL_CALLS = 4;
 
 export const createGenerationSlice: StateCreator<GenerationState> = (set, get) => ({
   // Initial state
@@ -139,8 +139,8 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     };
 
     // Process sections in batches to respect concurrency limit
-    for (let i = 0; i < sectionPlans.length; i += MAX_PARALLEL_CALLS) {
-      const batch = sectionPlans.slice(i, i + MAX_PARALLEL_CALLS);
+    for (let i = 0; i < sectionPlans.length; i += MAX_PARALLEL_LLM_REQUESTS) {
+      const batch = sectionPlans.slice(i, i + MAX_PARALLEL_LLM_REQUESTS);
       await processSectionBatch(batch);
     }
 
