@@ -7,6 +7,7 @@ interface MultiPagePreviewProps {
 
 export function MultiPagePreview({ siteMap }: MultiPagePreviewProps) {
   const [currentUrl, setCurrentUrl] = useState('/');
+  const [inputValue, setInputValue] = useState('/');
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   // Find current page based on URL
@@ -126,8 +127,7 @@ export function MultiPagePreview({ siteMap }: MultiPagePreviewProps) {
 
   // Handle URL input changes
   const handleUrlChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const newUrl = e.target.value;
-    setCurrentUrl(newUrl);
+    setInputValue(e.target.value);
   }, []);
 
   // Handle Enter key press
@@ -140,9 +140,10 @@ export function MultiPagePreview({ siteMap }: MultiPagePreviewProps) {
       
       if (pageExists) {
         setCurrentUrl(inputUrl);
+        setInputValue(inputUrl);
       } else {
         // If URL doesn't exist, revert to current URL
-        e.currentTarget.value = currentUrl;
+        setInputValue(currentUrl);
         
         // Show available routes in console for developer feedback
         console.log('Available routes:', siteMap.pages.map(p => p.url));
@@ -156,6 +157,7 @@ export function MultiPagePreview({ siteMap }: MultiPagePreviewProps) {
       if (event.data.type === 'navigate') {
         const newUrl = event.data.url;
         setCurrentUrl(newUrl);
+        setInputValue(newUrl);
       }
     };
 
@@ -179,49 +181,39 @@ export function MultiPagePreview({ siteMap }: MultiPagePreviewProps) {
 
   return (
     <div className="h-full flex flex-col">
-      {/* URL Input Bar */}
+      {/* Minimal Browser-like Address Bar */}
       <div className="bg-onyx-bg-secondary border-b border-onyx-border p-3">
         <div className="flex items-center gap-3">
-          <span className="text-sm font-medium text-onyx-text-primary">URL:</span>
-          <div className="flex-1 relative">
+          {/* Refresh button (visual only) */}
+          <button className="p-1 text-onyx-text-disabled hover:text-onyx-text-secondary transition-colors">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+          
+          {/* URL Input Field */}
+          <div className="flex-1">
             <input
               type="text"
-              value={currentUrl}
+              value={inputValue}
               onChange={handleUrlChange}
               onKeyPress={handleUrlKeyPress}
-              placeholder="Enter route (e.g., /, /about, /contact)"
-              className="w-full px-3 py-2 bg-onyx-surface border border-onyx-border rounded text-sm text-onyx-text-primary focus:outline-none focus:ring-2 focus:ring-onyx-highlight font-mono"
+              placeholder="localhost:5173"
+              className="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono shadow-sm"
             />
-            <div className="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-onyx-text-disabled">
-              Press Enter
-            </div>
           </div>
-          <div className="text-xs text-onyx-text-secondary">
-            {currentPage?.title || 'Page not found'}
+          
+          {/* Security indicator (visual only) */}
+          <div className="flex items-center gap-1 text-onyx-text-disabled">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
           </div>
-        </div>
-        
-        {/* Quick navigation buttons */}
-        <div className="flex items-center gap-2 mt-2">
-          <span className="text-xs text-onyx-text-secondary">Quick nav:</span>
-          {siteMap.pages.map(page => (
-            <button
-              key={page.id}
-              onClick={() => setCurrentUrl(page.url)}
-              className={`px-2 py-1 text-xs rounded transition-colors ${
-                currentUrl === page.url
-                  ? 'bg-onyx-primary text-white'
-                  : 'bg-onyx-surface text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary'
-              }`}
-            >
-              {page.url === '/' ? 'Home' : page.url.replace('/', '')}
-            </button>
-          ))}
         </div>
       </div>
 
       {/* Preview Frame */}
-      <div className="flex-1 bg-onyx-bg-primary">
+      <div className="flex-1 bg-white">
         <iframe
           ref={iframeRef}
           className="w-full h-full border-0"
