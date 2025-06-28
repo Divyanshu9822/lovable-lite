@@ -58,7 +58,10 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
     deployResult,
     isDeploying,
     toggleCodeEditor,
-    showDeployModal
+    showDeployModal,
+
+    // Helper functions
+    isMultiPageProject
   } = useAppStore();
 
   const { sendMessage } = useChatFlow();
@@ -159,6 +162,7 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
             isCodeEditorCollapsed={isCodeEditorCollapsed}
             isDeploying={isDeploying}
             hasGeneratedFiles={!!hasGeneratedFiles}
+            isMultiPageProject={isMultiPageProject()}
             onToggleCodeEditor={handleToggleCodeEditor}
             onDeploy={handleDeployToNetlify}
           />

@@ -8,6 +8,7 @@ interface WorkspacePanelProps {
   isCodeEditorCollapsed: boolean;
   isDeploying: boolean;
   hasGeneratedFiles: boolean;
+  isMultiPageProject: boolean;
   onToggleCodeEditor: () => void;
   onDeploy: () => void;
 }
@@ -32,10 +33,14 @@ export const WorkspacePanel = memo(function WorkspacePanel({
   isCodeEditorCollapsed,
   isDeploying,
   hasGeneratedFiles,
+  isMultiPageProject,
   onToggleCodeEditor,
   onDeploy
 }: WorkspacePanelProps) {
-  const shouldShowContent = (hasGeneratedFiles && composedFiles) || (composedFiles && sections.length > 0);
+  // Show content if we have either:
+  // 1. Single-page project with generated files/sections
+  // 2. Multi-page project (regardless of composedFiles)
+  const shouldShowContent = isMultiPageProject || (hasGeneratedFiles && composedFiles) || (composedFiles && sections.length > 0);
 
   return (
     <div
