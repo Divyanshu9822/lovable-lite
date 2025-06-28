@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, memo } from 'react';
 import { MessageBubble } from './MessageBubble';
 import { ChatInput } from './ChatInput';
 import { Message, PageState } from '../types';
@@ -15,7 +15,7 @@ interface ChatPanelProps {
   onRegenerateSection: (sectionId: string) => void;
 }
 
-export function ChatPanel({
+export const ChatPanel = memo(function ChatPanel({
   messages,
   isLoading,
   currentLoadingMessageId,
@@ -119,4 +119,4 @@ export function ChatPanel({
       </div>
     </div>
   );
-}
+});
