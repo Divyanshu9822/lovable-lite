@@ -7,7 +7,6 @@ import { GeneratedFiles } from '../types';
 import { Eye, Code, Download, ExternalLink, Globe, Loader2, Maximize2, PanelLeftClose, PanelLeft } from 'lucide-react';
 import { buildZip } from '../utils/buildZip';
 import { prepareFilesForExport, prepareFilesForPreview } from '../utils/previewUtils';
-import { createMultiPageZipStructure } from '../utils/multiPageUtils';
 import { EnhancedPerformanceTracker } from './common/PerformanceTracker';
 
 interface EditorAndPreviewPanelProps {
@@ -53,8 +52,6 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
       await EnhancedPerformanceTracker.measureAsync('file-download', async () => {
         if (isMultiPageProject() && multiPageFiles) {
           // Handle multi-page download
-          const zipStructure = createMultiPageZipStructure(multiPageFiles);
-          
           // Create a simple ZIP with all files
           const zipFiles = {
             html: Object.values(multiPageFiles.pages)[0]?.html || '', // Use first page as main
@@ -257,17 +254,6 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
             </div>
           </div>
           
-          {/* Only show fullscreen toggle for multi-page */}
-          <div className="flex items-center gap-1">
-            {/* Fullscreen Toggle */}
-            <button
-              onClick={handleFullscreenToggle}
-              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
-              title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-            >
-              <Maximize2 className="w-4 h-4" />
-            </button>
-          </div>
         </div>
 
         {/* Content Area - conditionally render based on view mode */}
