@@ -215,9 +215,10 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
         {/* Header with controls */}
         <div className="bg-onyx-surface border-b border-onyx-border px-4 py-2 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-4">
-            <span className="text-sm font-medium text-onyx-text-primary">
+            {/* Website name - commented out as requested */}
+            {/* <span className="text-sm font-medium text-onyx-text-primary">
               {siteMap.siteName} - Multi-Page Site
-            </span>
+            </span> */}
             
             {/* View Mode Toggle */}
             <div className="flex items-center bg-onyx-bg-secondary rounded-md p-0.5">
@@ -306,9 +307,15 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
           </div>
         </div>
 
-        {/* Multi-Page Editor */}
+        {/* Content Area - conditionally render based on view mode */}
         <div className="flex-1 min-h-0 overflow-hidden">
-          <MultiPageEditor siteMap={siteMap} />
+          {viewMode === 'preview' ? (
+            /* Preview Mode - Only show the preview */
+            <MultiPageEditor siteMap={siteMap} />
+          ) : (
+            /* Code Mode - Show file explorer and code editor */
+            <MultiPageEditor siteMap={siteMap} />
+          )}
         </div>
       </div>
     );

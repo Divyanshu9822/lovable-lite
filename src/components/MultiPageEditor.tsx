@@ -78,16 +78,27 @@ export function MultiPageEditor({ siteMap }: MultiPageEditorProps) {
     return 'untitled';
   }, [selectedFile, siteMap]);
 
+  // Render based on view mode
+  if (viewMode === 'preview') {
+    // Preview Mode - Only show the preview, no file explorer
+    return (
+      <div className="h-full">
+        <MultiPagePreview siteMap={siteMap} />
+      </div>
+    );
+  }
+
+  // Code Mode - Show file explorer and code editor side by side
   return (
     <div className="h-full flex">
-      {/* File Explorer - Always visible */}
+      {/* File Explorer */}
       <FileExplorer
         siteMap={siteMap}
         onFileSelect={handleFileSelect}
         selectedFile={selectedFile}
       />
 
-      {/* Main Content Area */}
+      {/* Code Editor Area */}
       <div className="flex-1 flex flex-col">
         {/* File name indicator */}
         {selectedFile && (
@@ -98,17 +109,13 @@ export function MultiPageEditor({ siteMap }: MultiPageEditorProps) {
           </div>
         )}
 
-        {/* Content Area */}
+        {/* Code Editor */}
         <div className="flex-1">
-          {viewMode === 'code' ? (
-            <CodeEditor
-              language={editorLanguage}
-              value={editorContent}
-              onChange={handleCodeUpdate}
-            />
-          ) : (
-            <MultiPagePreview siteMap={siteMap} />
-          )}
+          <CodeEditor
+            language={editorLanguage}
+            value={editorContent}
+            onChange={handleCodeUpdate}
+          />
         </div>
       </div>
     </div>
