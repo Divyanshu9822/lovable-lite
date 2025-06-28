@@ -257,40 +257,8 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
             </div>
           </div>
           
+          {/* Only show fullscreen toggle for multi-page */}
           <div className="flex items-center gap-1">
-            {/* Open in new tab */}
-            <button
-              onClick={handlePopOutPreview}
-              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
-              title="Open in new tab"
-            >
-              <ExternalLink className="w-4 h-4" />
-            </button>
-
-            {/* Download */}
-            <button
-              onClick={handleDownloadFiles}
-              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
-              title="Download"
-            >
-              <Download className="w-4 h-4" />
-            </button>
-
-            {/* Deploy */}
-            <button
-              onClick={handleDeployToNetlify}
-              disabled={isDeploying}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-onyx-bg-secondary text-onyx-text-primary rounded text-xs font-medium hover:bg-onyx-border transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Deploy to Netlify"
-            >
-              {isDeploying ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Globe className="w-3.5 h-3.5" />
-              )}
-              {isDeploying ? 'Deploying...' : 'Deploy'}
-            </button>
-
             {/* Fullscreen Toggle */}
             <button
               onClick={handleFullscreenToggle}

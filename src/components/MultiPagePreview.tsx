@@ -251,7 +251,7 @@ export function MultiPagePreview({
             <button
               onClick={handleDeploy}
               className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-primary rounded transition-colors"
-              title="Deploy"
+              title="Deploy to Netlify"
             >
               <Globe className="w-4 h-4" />
             </button>
@@ -260,7 +260,7 @@ export function MultiPagePreview({
             <button
               onClick={handleFullscreen}
               className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-primary rounded transition-colors"
-              title="Fullscreen"
+              title="Enter fullscreen"
             >
               <Maximize2 className="w-4 h-4" />
             </button>
