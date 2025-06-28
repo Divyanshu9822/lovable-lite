@@ -1,7 +1,7 @@
 import React, { memo, useCallback, useMemo } from 'react';
 import Editor from '@monaco-editor/react';
 import { EditorFile } from '../types';
-import { FileText, Palette, Code } from 'lucide-react';
+import { FileText, Palette, Code, X } from 'lucide-react';
 import { debounce } from '../utils/performance';
 
 interface FileEditorProps {
@@ -43,15 +43,19 @@ const FileTab = memo(({
   return (
     <button
       onClick={handleClick}
-      className={`flex items-center gap-2 px-4 py-2 text-sm font-mono transition-colors border-r border-gray-700 ${
+      className={`flex items-center gap-2 px-4 py-2 text-[13px] font-mono transition-colors duration-150 border-r border-[#2d2d30] group ${
         isActive
-          ? 'bg-gray-900 text-white border-t-2 border-blue-500'
-          : 'bg-gray-800 text-gray-400 hover:text-gray-300 hover:bg-gray-750'
+          ? 'bg-[#1e1e1e] text-[#cccccc] border-t-2 border-t-[#007acc]'
+          : 'bg-[#2d2d30] text-[#969696] hover:text-[#cccccc] hover:bg-[#1e1e1e]'
       }`}
     >
-      <Icon className={`w-3 h-3 ${isActive ? colorClass : 'text-gray-500'}`} />
+      <Icon className={`w-4 h-4 ${isActive ? colorClass : 'text-[#858585]'}`} />
       <span>{file.name}</span>
-      {isActive && <span className="w-2 h-2 rounded-full bg-orange-400 ml-1"></span>}
+      {isActive && (
+        <div className="flex items-center gap-1 ml-1">
+          <span className="w-2 h-2 rounded-full bg-[#f14c4c]"></span>
+        </div>
+      )}
     </button>
   );
 });
@@ -91,14 +95,21 @@ export const FileEditor = memo(function FileEditor({ files, activeFile, onFileCh
     folding: true,
     lineDecorationsWidth: 10,
     lineNumbersMinChars: 3,
-    fontFamily: 'Monaco, Menlo, "Ubuntu Mono", monospace',
+    fontFamily: 'Monaco, Menlo, "Cascadia Code", "Roboto Mono", Consolas, "Courier New", monospace',
     fontLigatures: true,
+    padding: { top: 16, bottom: 16 },
+    scrollbar: {
+      vertical: 'auto',
+      horizontal: 'auto',
+      verticalScrollbarSize: 14,
+      horizontalScrollbarSize: 14,
+    },
   }), []);
 
   return (
-    <div className="h-full flex flex-col bg-gray-900">
+    <div className="h-full flex flex-col bg-[#1e1e1e]">
       {/* File Tabs */}
-      <div className="flex bg-gray-800 border-b border-gray-700 overflow-x-auto">
+      <div className="flex bg-[#2d2d30] border-b border-[#2d2d30] overflow-x-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-[#424242]">
         {files.map((file) => (
           <FileTab
             key={file.name}
@@ -110,7 +121,7 @@ export const FileEditor = memo(function FileEditor({ files, activeFile, onFileCh
       </div>
 
       {/* Editor */}
-      <div className="flex-1 bg-gray-900">
+      <div className="flex-1 bg-[#1e1e1e]">
         {currentFile ? (
           <Editor
             height="100%"
@@ -121,10 +132,10 @@ export const FileEditor = memo(function FileEditor({ files, activeFile, onFileCh
             options={editorOptions}
           />
         ) : (
-          <div className="h-full flex items-center justify-center text-gray-500 font-mono">
+          <div className="h-full flex items-center justify-center text-[#858585] font-mono">
             <div className="text-center">
-              <div className="text-4xl mb-4">📄</div>
-              <p className="text-sm">No file selected</p>
+              <div className="text-4xl mb-4 opacity-50">📄</div>
+              <p className="text-[13px]">No file selected</p>
             </div>
           </div>
         )}

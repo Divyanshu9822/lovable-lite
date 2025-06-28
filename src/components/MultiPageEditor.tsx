@@ -4,6 +4,7 @@ import { MultiPagePreview } from './MultiPagePreview';
 import { CodeEditor } from './CodeEditor';
 import { useAppStore } from '../store';
 import { SiteMap } from '../types';
+import { FileText, Palette, Code } from 'lucide-react';
 
 interface MultiPageEditorProps {
   siteMap: SiteMap;
@@ -12,6 +13,18 @@ interface MultiPageEditorProps {
   onDeploy?: () => void;
   onFullscreen?: () => void;
 }
+
+const FILE_ICONS = {
+  'global-css': Palette,
+  'global-js': Code,
+  'html': FileText
+} as const;
+
+const FILE_COLORS = {
+  'global-css': 'text-blue-400',
+  'global-js': 'text-yellow-400', 
+  'html': 'text-orange-400'
+} as const;
 
 export function MultiPageEditor({ 
   siteMap, 
@@ -88,6 +101,26 @@ export function MultiPageEditor({
     return 'untitled';
   }, [selectedFile, siteMap]);
 
+  const getFileIcon = () => {
+    if (!selectedFile) return FileText;
+    
+    if (selectedFile.type === 'global-css') return FILE_ICONS['global-css'];
+    if (selectedFile.type === 'global-js') return FILE_ICONS['global-js'];
+    if (selectedFile.type === 'html') return FILE_ICONS['html'];
+    
+    return FileText;
+  };
+
+  const getFileColor = () => {
+    if (!selectedFile) return 'text-gray-400';
+    
+    if (selectedFile.type === 'global-css') return FILE_COLORS['global-css'];
+    if (selectedFile.type === 'global-js') return FILE_COLORS['global-js'];
+    if (selectedFile.type === 'html') return FILE_COLORS['html'];
+    
+    return 'text-gray-400';
+  };
+
   // Render based on view mode
   if (viewMode === 'preview') {
     // Preview Mode - Only show the preview, no file explorer
@@ -106,7 +139,7 @@ export function MultiPageEditor({
 
   // Code Mode - Show file explorer and code editor side by side
   return (
-    <div className="h-full flex bg-gray-900">
+    <div className="h-full flex bg-[#1e1e1e]">
       {/* File Explorer */}
       <FileExplorer
         siteMap={siteMap}
@@ -115,19 +148,22 @@ export function MultiPageEditor({
       />
 
       {/* Code Editor Area */}
-      <div className="flex-1 flex flex-col bg-gray-900">
+      <div className="flex-1 flex flex-col bg-[#1e1e1e]">
         {/* File Tab */}
         {selectedFile && (
-          <div className="bg-gray-800 border-b border-gray-700 px-4 py-2 flex items-center">
-            <div className="flex items-center gap-2 px-3 py-1 bg-gray-900 rounded-t text-sm font-mono text-gray-300 border-t-2 border-blue-500">
-              <span className="w-2 h-2 rounded-full bg-orange-400"></span>
+          <div className="bg-[#2d2d30] border-b border-[#2d2d30] flex">
+            <div className="flex items-center gap-2 px-4 py-2 bg-[#1e1e1e] border-t-2 border-t-[#007acc] text-[13px] font-mono text-[#cccccc]">
+              {React.createElement(getFileIcon(), { 
+                className: `w-4 h-4 ${getFileColor()}` 
+              })}
               <span>{fileName}</span>
+              <span className="w-2 h-2 rounded-full bg-[#f14c4c] ml-1"></span>
             </div>
           </div>
         )}
 
         {/* Code Editor */}
-        <div className="flex-1 bg-gray-900">
+        <div className="flex-1 bg-[#1e1e1e]">
           {selectedFile ? (
             <CodeEditor
               language={editorLanguage}
@@ -135,10 +171,10 @@ export function MultiPageEditor({
               onChange={handleCodeUpdate}
             />
           ) : (
-            <div className="h-full flex items-center justify-center text-gray-500 font-mono">
+            <div className="h-full flex items-center justify-center text-[#858585] font-mono">
               <div className="text-center">
-                <div className="text-4xl mb-4">📁</div>
-                <p className="text-sm">Select a file to start editing</p>
+                <div className="text-4xl mb-4 opacity-50">📁</div>
+                <p className="text-[13px]">Select a file to start editing</p>
               </div>
             </div>
           )}

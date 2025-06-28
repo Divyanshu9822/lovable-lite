@@ -25,13 +25,19 @@ export const CodeEditor = memo(function CodeEditor({ language, value, onChange }
     folding: true,
     lineDecorationsWidth: 10,
     lineNumbersMinChars: 3,
-    fontFamily: 'Monaco, Menlo, "Ubuntu Mono", monospace',
+    fontFamily: 'Monaco, Menlo, "Cascadia Code", "Roboto Mono", Consolas, "Courier New", monospace',
     fontLigatures: true,
     padding: { top: 16, bottom: 16 },
+    scrollbar: {
+      vertical: 'auto',
+      horizontal: 'auto',
+      verticalScrollbarSize: 14,
+      horizontalScrollbarSize: 14,
+    },
   };
 
   return (
-    <div className="h-full bg-gray-900">
+    <div className="h-full bg-[#1e1e1e]">
       <Editor
         height="100%"
         language={language}
