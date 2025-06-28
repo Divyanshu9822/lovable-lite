@@ -215,10 +215,20 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
         {/* Header with controls */}
         <div className="bg-onyx-surface border-b border-onyx-border px-4 py-2 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-4">
-            {/* Website name - commented out as requested */}
-            {/* <span className="text-sm font-medium text-onyx-text-primary">
-              {siteMap.siteName} - Multi-Page Site
-            </span> */}
+            {/* Editor Toggle - moved to left */}
+            {onToggleCodeEditor && !isFullscreen && (
+              <button
+                onClick={onToggleCodeEditor}
+                className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
+                title={isCodeEditorCollapsed ? "Show code editor" : "Hide code editor"}
+              >
+                {isCodeEditorCollapsed ? (
+                  <PanelLeft className="w-4 h-4" />
+                ) : (
+                  <PanelLeftClose className="w-4 h-4" />
+                )}
+              </button>
+            )}
             
             {/* View Mode Toggle */}
             <div className="flex items-center bg-onyx-bg-secondary rounded-md p-0.5">
@@ -245,21 +255,6 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
                 Code
               </button>
             </div>
-
-            {/* Editor Toggle */}
-            {onToggleCodeEditor && !isFullscreen && (
-              <button
-                onClick={onToggleCodeEditor}
-                className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
-                title={isCodeEditorCollapsed ? "Show code editor" : "Hide code editor"}
-              >
-                {isCodeEditorCollapsed ? (
-                  <PanelLeft className="w-4 h-4" />
-                ) : (
-                  <PanelLeftClose className="w-4 h-4" />
-                )}
-              </button>
-            )}
           </div>
           
           <div className="flex items-center gap-1">
@@ -309,13 +304,13 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
 
         {/* Content Area - conditionally render based on view mode */}
         <div className="flex-1 min-h-0 overflow-hidden">
-          {viewMode === 'preview' ? (
-            /* Preview Mode - Only show the preview */
-            <MultiPageEditor siteMap={siteMap} />
-          ) : (
-            /* Code Mode - Show file explorer and code editor */
-            <MultiPageEditor siteMap={siteMap} />
-          )}
+          <MultiPageEditor 
+            siteMap={siteMap} 
+            onPopOut={handlePopOutPreview}
+            onDownload={handleDownloadFiles}
+            onDeploy={handleDeployToNetlify}
+            onFullscreen={handleFullscreenToggle}
+          />
         </div>
       </div>
     );
@@ -327,6 +322,21 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
       {/* Header with controls */}
       <div className="bg-onyx-surface border-b border-onyx-border px-4 py-2 flex items-center justify-between flex-shrink-0">
         <div className="flex items-center gap-4">
+          {/* Editor Toggle - moved to left */}
+          {onToggleCodeEditor && !isFullscreen && (
+            <button
+              onClick={onToggleCodeEditor}
+              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
+              title={isCodeEditorCollapsed ? "Show code editor" : "Hide code editor"}
+            >
+              {isCodeEditorCollapsed ? (
+                <PanelLeft className="w-4 h-4" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
+          )}
+
           {/* View Mode Toggle */}
           <div className="flex items-center bg-onyx-bg-secondary rounded-md p-0.5">
             <button
@@ -352,21 +362,6 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
               Code
             </button>
           </div>
-
-          {/* Editor Toggle */}
-          {onToggleCodeEditor && !isFullscreen && (
-            <button
-              onClick={onToggleCodeEditor}
-              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
-              title={isCodeEditorCollapsed ? "Show code editor" : "Hide code editor"}
-            >
-              {isCodeEditorCollapsed ? (
-                <PanelLeft className="w-4 h-4" />
-              ) : (
-                <PanelLeftClose className="w-4 h-4" />
-              )}
-            </button>
-          )}
         </div>
         
         <div className="flex items-center gap-1">

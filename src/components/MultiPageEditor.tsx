@@ -7,9 +7,19 @@ import { SiteMap } from '../types';
 
 interface MultiPageEditorProps {
   siteMap: SiteMap;
+  onPopOut?: () => void;
+  onDownload?: () => void;
+  onDeploy?: () => void;
+  onFullscreen?: () => void;
 }
 
-export function MultiPageEditor({ siteMap }: MultiPageEditorProps) {
+export function MultiPageEditor({ 
+  siteMap, 
+  onPopOut, 
+  onDownload, 
+  onDeploy, 
+  onFullscreen 
+}: MultiPageEditorProps) {
   const {
     selectedFile,
     viewMode,
@@ -83,7 +93,13 @@ export function MultiPageEditor({ siteMap }: MultiPageEditorProps) {
     // Preview Mode - Only show the preview, no file explorer
     return (
       <div className="h-full">
-        <MultiPagePreview siteMap={siteMap} />
+        <MultiPagePreview 
+          siteMap={siteMap} 
+          onPopOut={onPopOut}
+          onDownload={onDownload}
+          onDeploy={onDeploy}
+          onFullscreen={onFullscreen}
+        />
       </div>
     );
   }

@@ -4,9 +4,19 @@ import { ExternalLink, Download, Globe, Maximize2, RotateCcw } from 'lucide-reac
 
 interface MultiPagePreviewProps {
   siteMap: SiteMap;
+  onPopOut?: () => void;
+  onDownload?: () => void;
+  onDeploy?: () => void;
+  onFullscreen?: () => void;
 }
 
-export function MultiPagePreview({ siteMap }: MultiPagePreviewProps) {
+export function MultiPagePreview({ 
+  siteMap, 
+  onPopOut, 
+  onDownload, 
+  onDeploy, 
+  onFullscreen 
+}: MultiPagePreviewProps) {
   const [currentUrl, setCurrentUrl] = useState('/');
   const [inputValue, setInputValue] = useState('/');
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -120,36 +130,48 @@ export function MultiPagePreview({ siteMap }: MultiPagePreviewProps) {
 
   // Handle pop-out preview
   const handlePopOut = useCallback(() => {
-    const newWindow = window.open('', '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
-    if (newWindow) {
-      newWindow.document.open();
-      newWindow.document.write(previewContent);
-      newWindow.document.close();
-      newWindow.document.title = `${currentPage?.title} - ${siteMap.siteName}`;
+    if (onPopOut) {
+      onPopOut();
+    } else {
+      const newWindow = window.open('', '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+      if (newWindow) {
+        newWindow.document.open();
+        newWindow.document.write(previewContent);
+        newWindow.document.close();
+        newWindow.document.title = `${currentPage?.title} - ${siteMap.siteName}`;
+      }
     }
-  }, [previewContent, currentPage, siteMap]);
+  }, [onPopOut, previewContent, currentPage, siteMap]);
 
   // Handle download
   const handleDownload = useCallback(() => {
-    // Create a simple ZIP-like structure for download
-    const zipContent = `data:text/html;charset=utf-8,${encodeURIComponent(previewContent)}`;
-    const link = document.createElement('a');
-    link.href = zipContent;
-    link.download = `${currentPage?.title?.toLowerCase().replace(/\s+/g, '-') || 'page'}.html`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }, [previewContent, currentPage]);
+    if (onDownload) {
+      onDownload();
+    } else {
+      // Create a simple ZIP-like structure for download
+      const zipContent = `data:text/html;charset=utf-8,${encodeURIComponent(previewContent)}`;
+      const link = document.createElement('a');
+      link.href = zipContent;
+      link.download = `${currentPage?.title?.toLowerCase().replace(/\s+/g, '-') || 'page'}.html`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  }, [onDownload, previewContent, currentPage]);
 
-  // Handle deploy (placeholder)
+  // Handle deploy
   const handleDeploy = useCallback(() => {
-    console.log('Deploy functionality would be implemented here');
-  }, []);
+    if (onDeploy) {
+      onDeploy();
+    }
+  }, [onDeploy]);
 
-  // Handle fullscreen toggle (placeholder)
+  // Handle fullscreen toggle
   const handleFullscreen = useCallback(() => {
-    console.log('Fullscreen functionality would be implemented here');
-  }, []);
+    if (onFullscreen) {
+      onFullscreen();
+    }
+  }, [onFullscreen]);
 
   // Handle navigation messages from iframe
   useEffect(() => {
