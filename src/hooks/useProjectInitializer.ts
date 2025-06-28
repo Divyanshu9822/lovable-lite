@@ -4,8 +4,9 @@ import { useAppStore } from '../store';
 import { useChatFlow } from './useChatFlow';
 
 /**
- * Hook to handle project initialization logic
- * Manages loading, error handling, and initial setup of projects
+ * Hook to handle project initialization logic.
+ * Manages loading, error handling, and initial setup of projects.
+ * @returns Object containing project initialization utilities
  */
 export function useProjectInitializer() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -21,12 +22,10 @@ export function useProjectInitializer() {
 
   const { startGenerationWithPrompt } = useChatFlow();
 
-  // Refs to prevent duplicate initialization calls
   const loadingProjectRef = useRef<string | null>(null);
   const initializationRef = useRef<boolean>(false);
   const projectProcessedRef = useRef<string | null>(null);
 
-  // Load project when projectId changes
   useEffect(() => {
     if (
       projectId && 
@@ -35,7 +34,6 @@ export function useProjectInitializer() {
       loadingProjectRef.current !== projectId && 
       !initializationRef.current
     ) {
-      // Mark initialization as started to prevent duplicate calls
       initializationRef.current = true;
       loadingProjectRef.current = projectId;
 
@@ -44,13 +42,11 @@ export function useProjectInitializer() {
         clearChat
       } = useAppStore.getState();
 
-      // Only clear chat if we don't have any messages yet (to preserve messages from home page)
       const currentMessages = useAppStore.getState().messages;
       if (currentMessages.length === 0) {
         clearChat();
       }
       
-      // Always reset generation state for new project loading
       resetGenerationState();
 
       initializeProject(projectId)
@@ -58,7 +54,6 @@ export function useProjectInitializer() {
           console.error('Failed to load project:', error);
           loadingProjectRef.current = null;
           initializationRef.current = false;
-          // Redirect to home if project not found
           setTimeout(() => {
             navigate('/');
           }, 3000);
@@ -66,7 +61,6 @@ export function useProjectInitializer() {
     }
   }, [projectId, isAuthenticated, hasInitialized, navigate, initializeProject]);
 
-  // Reset initialization flag when projectId changes
   useEffect(() => {
     resetProjectState();
     setComposedFiles(null);

@@ -1,11 +1,14 @@
-import { PagePlan, SectionPlan, SectionType } from '../types';
+import { PagePlan, SectionPlan, SectionType, Section } from '../types';
 import { createModel } from '../api/llm/geminiClient';
 import { runWithRetries } from '../utils/retryWithLimit';
 import { PAGE_PLANNING_SYSTEM_PROMPT, getPagePlanningPrompt } from '../prompts/pageGenPrompts';
 import { SECTION_GENERATION_SYSTEM_PROMPT, getSectionGenerationPrompt } from '../prompts/pageGenPrompts';
 
 /**
- * Analyzes user requirements and generates a structured page plan with sections
+ * Analyzes user requirements and generates a structured page plan with sections.
+ * Uses AI to create a comprehensive plan including sections, metadata, and styling guidance.
+ * @param prompt - The user's requirements for the page
+ * @returns Promise resolving to a structured page plan
  */
 export async function generatePagePlan(prompt: string): Promise<PagePlan> {
   return runWithRetries(
@@ -26,7 +29,6 @@ export async function generatePagePlan(prompt: string): Promise<PagePlan> {
         throw new Error('Invalid planning response format');
       }
 
-      // Add IDs and order to sections
       const sectionsWithIds: SectionPlan[] = parsedResponse.sections.map((section: {
         type: string;
         name: string;
@@ -60,7 +62,6 @@ export async function generatePagePlan(prompt: string): Promise<PagePlan> {
         console.warn(`Error generating page plan (attempt ${attempt}/${maxAttempts}):`, error);
       },
       errorFilter: (error) => {
-        // Don't retry API key errors
         return !error.message.includes('API key');
       }
     }
@@ -68,13 +69,19 @@ export async function generatePagePlan(prompt: string): Promise<PagePlan> {
 }
 
 /**
- * Generates HTML, CSS, and JS code for a specific section based on its plan
+ * Generates HTML, CSS, and JS code for a specific section based on its plan.
+ * Creates section code using AI with context from the page plan and other sections.
+ * @param sectionPlan - The plan for the specific section to generate
+ * @param pagePlan - The overall page plan for context
+ * @param originalPrompt - The original user prompt for additional context
+ * @param generatedSections - Array of already generated sections for consistency
+ * @returns Promise resolving to section code (HTML, CSS, JS)
  */
 export async function generateSection(
   sectionPlan: SectionPlan,
   pagePlan: PagePlan,
   originalPrompt: string,
-  generatedSections: any[] = []
+  generatedSections: Section[] = []
 ): Promise<{ html: string; css: string; js: string }> {
   return runWithRetries(
     async () => {
@@ -107,13 +114,11 @@ export async function generateSection(
         console.warn(`Error generating section ${sectionPlan.name} (attempt ${attempt}/${maxAttempts}):`, error);
       },
       errorFilter: (error) => {
-        // Don't retry API key errors
         return !error.message.includes('API key');
       },
       onFailure: (error, attempts) => {
         console.error(`Failed to generate section ${sectionPlan.name} after ${attempts} attempts:`, error);
         
-        // Return a failed section instead of throwing
         return {
           html: `<section class="error-section ${sectionPlan.type}-section" data-section-id="${sectionPlan.id}">
                   <div class="error-container">

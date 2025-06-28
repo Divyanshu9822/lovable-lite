@@ -8,8 +8,10 @@ interface UseAuthNavigationOptions {
 }
 
 /**
- * Hook to handle authentication-based navigation and auth checks
- * Provides utilities for authentication state management and navigation
+ * Hook to handle authentication-based navigation and auth checks.
+ * Provides utilities for authentication state management and navigation.
+ * @param options - Configuration options for authentication navigation behavior
+ * @returns Object containing authentication state and helper functions
  */
 export function useAuthNavigation(options: UseAuthNavigationOptions = {}) {
   const navigate = useNavigate();
@@ -24,14 +26,17 @@ export function useAuthNavigation(options: UseAuthNavigationOptions = {}) {
     redirectOnUnauthenticated = true
   } = options;
 
-  // Redirect to specified route if not authenticated
   useEffect(() => {
     if (redirectOnUnauthenticated && !authLoading && !isAuthenticated) {
       navigate(redirectTo);
     }
   }, [authLoading, isAuthenticated, navigate, redirectTo, redirectOnUnauthenticated]);
 
-  // Helper function to check authentication and show modal if needed
+  /**
+   * Checks if user is authenticated and shows auth modal if not.
+   * @param callback - Optional callback to execute if user is authenticated
+   * @returns True if authenticated, false otherwise
+   */
   const requireAuth = useCallback((callback?: () => void) => {
     if (!isAuthenticated) {
       setShowAuthModal(true);
@@ -41,7 +46,11 @@ export function useAuthNavigation(options: UseAuthNavigationOptions = {}) {
     return true;
   }, [isAuthenticated, setShowAuthModal]);
 
-  // Helper function to handle auth-required actions
+  /**
+   * Wraps an action to require authentication before execution.
+   * @param action - The action to execute if user is authenticated
+   * @returns Function that checks auth before executing the action
+   */
   const withAuth = useCallback((action: () => void | Promise<void>) => {
     return () => {
       if (requireAuth()) {
@@ -51,12 +60,10 @@ export function useAuthNavigation(options: UseAuthNavigationOptions = {}) {
   }, [requireAuth]);
 
   return {
-    // State
     isAuthenticated,
     authLoading,
     shouldShowLoader: authLoading,
     
-    // Actions
     requireAuth,
     withAuth,
     showAuthModal: () => setShowAuthModal(true),

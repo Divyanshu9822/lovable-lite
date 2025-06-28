@@ -11,7 +11,11 @@ import {
 import { wrapSectionCode } from '../utils/sectionPlaceholders';
 
 /**
- * Analyzes user edit request and identifies which sections need to be modified
+ * Analyzes user edit request and identifies which sections need to be modified.
+ * Uses AI to determine which sections should be updated based on the user's request.
+ * @param userPrompt - The user's edit request
+ * @param pagePlan - The current page plan for context
+ * @returns Promise resolving to an edit plan with target sections
  */
 export async function identifyEditTargets(
   userPrompt: string,
@@ -35,7 +39,12 @@ export async function identifyEditTargets(
       }
 
       return {
-        sections: parsedResponse.sections.map((section: any) => ({
+        sections: parsedResponse.sections.map((section: {
+          sectionId: string;
+          confidence?: number;
+          changeScope?: string;
+          reasoning?: string;
+        }) => ({
           sectionId: section.sectionId,
           confidence: section.confidence || 0.5,
           changeScope: section.changeScope || 'content',
@@ -53,7 +62,14 @@ export async function identifyEditTargets(
 }
 
 /**
- * Regenerates a single section based on user edit requirements
+ * Regenerates a single section based on user edit requirements.
+ * Uses AI to modify section content while maintaining consistency with the overall page.
+ * @param userPrompt - The user's edit request
+ * @param section - The section to regenerate
+ * @param pagePlan - The page plan for context
+ * @param allSections - All sections for consistency
+ * @param editPlan - The edit plan containing change details
+ * @returns Promise resolving to updated section code and change log
  */
 export async function regenerateSection(
   userPrompt: string,
@@ -79,12 +95,10 @@ export async function regenerateSection(
         throw new Error('Invalid edit response format: missing HTML');
       }
 
-      // Format the code using Prettier
       const formattedHtml = await formatCode(parsedResponse.html, 'html');
       const formattedCss = parsedResponse.css ? await formatCode(parsedResponse.css, 'css') : section.css || '';
       const formattedJs = parsedResponse.js ? await formatCode(parsedResponse.js, 'js') : section.js || '';
 
-      // Create a temporary section object to wrap with placeholders
       const editedSection: Section = {
         ...section,
         html: formattedHtml,
@@ -92,7 +106,6 @@ export async function regenerateSection(
         js: formattedJs
       };
 
-      // Return the wrapped section code
       const wrappedSection = wrapSectionCode(editedSection);
       return {
         html: wrappedSection.html,
@@ -106,13 +119,11 @@ export async function regenerateSection(
         console.warn(`Error editing section ${section.name} (attempt ${attempt}/${maxAttempts}):`, error);
       },
       errorFilter: (error) => {
-        // Don't retry API key errors
         return !error.message.includes('API key');
       },
       onFailure: (error, attempts) => {
         console.error(`Failed to edit section ${section.name} after ${attempts} attempts:`, error);
         
-        // Return the original section content wrapped with placeholders
         const wrappedSection = wrapSectionCode(section);
         return {
           html: wrappedSection.html,
@@ -126,7 +137,13 @@ export async function regenerateSection(
 }
 
 /**
- * Orchestrates editing of multiple sections in parallel batches
+ * Orchestrates editing of multiple sections in parallel batches.
+ * Manages the complete edit workflow including planning, execution, and progress tracking.
+ * @param userPrompt - The user's edit request
+ * @param pagePlan - The page plan for context
+ * @param sections - All current sections
+ * @param updateProgress - Callback to update progress for each section
+ * @returns Promise resolving to a map of updated section content by section ID
  */
 export async function executeEditPlan(
   userPrompt: string,
@@ -134,13 +151,10 @@ export async function executeEditPlan(
   sections: Section[],
   updateProgress: (sectionId: string, status: 'editing' | 'updated' | 'failed') => void
 ): Promise<Map<string, { html: string; css: string; js: string }>> {
-  // Create a map to store the results
   const results = new Map<string, { html: string; css: string; js: string }>();
   
-  // Get the edit plan
   const editPlan = await identifyEditTargets(userPrompt, pagePlan);
   
-  // Filter sections to edit based on the plan
   const sectionsToEdit = editPlan.sections.map(planSection => {
     const section = sections.find(s => s.id === planSection.sectionId);
     if (!section) {
@@ -149,17 +163,14 @@ export async function executeEditPlan(
     return section;
   });
   
-  // Update progress for all sections that will be edited
   sectionsToEdit.forEach(section => {
     updateProgress(section.id, 'editing');
   });
   
-  // Process sections in batches to limit concurrency
   const processSectionsInBatches = async (sections: Section[]) => {
     for (let i = 0; i < sections.length; i += MAX_PARALLEL_EDIT_REQUESTS) {
       const batch = sections.slice(i, i + MAX_PARALLEL_EDIT_REQUESTS);
       
-      // Process this batch in parallel
       const batchPromises = batch.map(async (section) => {
         try {
           const result = await regenerateSection(userPrompt, section, pagePlan, sections, editPlan);
@@ -177,12 +188,10 @@ export async function executeEditPlan(
         }
       });
       
-      // Wait for the current batch to complete before moving to the next
       await Promise.all(batchPromises);
     }
   };
   
-  // Process all sections in batches
   await processSectionsInBatches(sectionsToEdit);
   
   return results;

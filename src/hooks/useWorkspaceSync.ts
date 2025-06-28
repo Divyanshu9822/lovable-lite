@@ -2,8 +2,9 @@ import { useEffect } from 'react';
 import { useAppStore } from '../store';
 
 /**
- * Hook to handle workspace synchronization
- * Manages composed files fetching and project state restoration
+ * Hook to handle workspace synchronization.
+ * Manages composed files fetching and project state restoration.
+ * @returns Object containing workspace synchronization state
  */
 export function useWorkspaceSync() {
   const {
@@ -18,7 +19,6 @@ export function useWorkspaceSync() {
   const hasGeneratedFiles = latestMessage?.type === 'assistant' && latestMessage.generatedFiles;
 
 
-  // Fetch composed page when needed or when sections are available
   useEffect(() => {
     if ((hasGeneratedFiles || (sections.length > 0 && sections.some(s => s.isGenerated))) && getComposedPage) {
       const fetchComposedPage = async () => {

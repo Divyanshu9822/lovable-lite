@@ -3,8 +3,9 @@ import { useAppStore } from '../store';
 import { deployToNetlify } from '../services/netlifyApi';
 
 /**
- * Hook to handle deployment operations
- * Manages Netlify deployment and related UI state
+ * Hook to handle deployment operations.
+ * Manages Netlify deployment and related UI state.
+ * @returns Object containing deployment functions
  */
 export function useDeployment() {
   const {
@@ -13,6 +14,10 @@ export function useDeployment() {
     showDeployModal,
   } = useAppStore();
 
+  /**
+   * Handles deployment of the current project to Netlify.
+   * Converts composed files to deployment format and manages deployment state.
+   */
   const handleDeployToNetlify = useCallback(async () => {
     if (!composedFiles) {
       const errorResult = {
@@ -27,7 +32,6 @@ export function useDeployment() {
     setDeployment(true, null);
 
     try {
-      // Convert GeneratedFiles to the format expected by deployToNetlify
       const deployFiles = [
         {
           name: 'index.html',

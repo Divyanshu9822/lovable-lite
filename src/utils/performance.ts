@@ -1,7 +1,14 @@
-// Performance tracking utilities
+/**
+ * Performance tracking utilities for measuring execution time and memory usage.
+ * Provides methods for timing operations and monitoring application performance.
+ */
 export class PerformanceTracker {
   private static markers: Map<string, number> = new Map();
 
+  /**
+   * Starts measuring performance for a named operation.
+   * @param name - The name of the operation to measure
+   */
   static startMeasure(name: string): void {
     this.markers.set(name, performance.now());
     if (process.env.NODE_ENV === 'development') {
@@ -9,6 +16,11 @@ export class PerformanceTracker {
     }
   }
 
+  /**
+   * Ends measuring performance for a named operation and returns the duration.
+   * @param name - The name of the operation to stop measuring
+   * @returns The duration in milliseconds
+   */
   static endMeasure(name: string): number {
     const startTime = this.markers.get(name);
     if (!startTime) {
@@ -26,6 +38,12 @@ export class PerformanceTracker {
     return duration;
   }
 
+  /**
+   * Measures the execution time of an async function.
+   * @param name - The name for the measurement
+   * @param fn - The async function to measure
+   * @returns Promise resolving to the function's result
+   */
   static measureAsync<T>(name: string, fn: () => Promise<T>): Promise<T> {
     this.startMeasure(name);
     return fn().finally(() => {
@@ -33,6 +51,12 @@ export class PerformanceTracker {
     });
   }
 
+  /**
+   * Measures the execution time of a synchronous function.
+   * @param name - The name for the measurement
+   * @param fn - The synchronous function to measure
+   * @returns The function's result
+   */
   static measureSync<T>(name: string, fn: () => T): T {
     this.startMeasure(name);
     try {
@@ -42,6 +66,10 @@ export class PerformanceTracker {
     }
   }
 
+  /**
+   * Logs current memory usage information to the console.
+   * Only works in development mode and when memory API is available.
+   */
   static logMemoryUsage(): void {
     if (process.env.NODE_ENV === 'development' && 'memory' in performance) {
       const memory = (performance as unknown as { memory: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
@@ -54,7 +82,13 @@ export class PerformanceTracker {
   }
 }
 
-// Debounce utility for performance optimization
+/**
+ * Creates a debounced version of a function that delays execution until after wait milliseconds.
+ * Useful for performance optimization by limiting function calls.
+ * @param func - The function to debounce
+ * @param wait - The number of milliseconds to delay
+ * @returns The debounced function
+ */
 export function debounce<T extends (...args: unknown[]) => unknown>(
   func: T,
   wait: number
@@ -66,7 +100,13 @@ export function debounce<T extends (...args: unknown[]) => unknown>(
   };
 }
 
-// Throttle utility for performance optimization
+/**
+ * Creates a throttled version of a function that only executes at most once per limit milliseconds.
+ * Useful for performance optimization by limiting function execution frequency.
+ * @param func - The function to throttle
+ * @param limit - The number of milliseconds to limit execution
+ * @returns The throttled function
+ */
 export function throttle<T extends (...args: unknown[]) => unknown>(
   func: T,
   limit: number
@@ -81,7 +121,13 @@ export function throttle<T extends (...args: unknown[]) => unknown>(
   };
 }
 
-// Intersection Observer hook for lazy loading
+/**
+ * Creates an Intersection Observer for lazy loading and viewport detection.
+ * Provides default options optimized for performance.
+ * @param callback - The callback function to execute when intersection changes
+ * @param options - Optional configuration for the observer
+ * @returns The configured IntersectionObserver instance
+ */
 export function createIntersectionObserver(
   callback: (entries: IntersectionObserverEntry[]) => void,
   options?: IntersectionObserverInit

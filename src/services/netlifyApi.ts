@@ -20,6 +20,12 @@ export interface DeployResult {
   error?: string;
 }
 
+/**
+ * Deploys files to Netlify using the Netlify API.
+ * Creates a ZIP archive from the provided files and uploads it to Netlify for deployment.
+ * @param files - Array of editor files to deploy (HTML, CSS, JS)
+ * @returns Promise resolving to deployment result with success status and URLs
+ */
 export async function deployToNetlify(files: EditorFile[]): Promise<DeployResult> {
   if (!NETLIFY_TOKEN) {
     return {
@@ -29,7 +35,6 @@ export async function deployToNetlify(files: EditorFile[]): Promise<DeployResult
   }
 
   try {
-    // Extract file contents
     const htmlFile = files.find(f => f.name === 'index.html');
     const cssFile = files.find(f => f.name === 'style.css');
     const jsFile = files.find(f => f.name === 'script.js');
@@ -41,14 +46,12 @@ export async function deployToNetlify(files: EditorFile[]): Promise<DeployResult
       };
     }
     
-    // Create ZIP file using the utility function
     const zipBlob = await buildZip({
       html: htmlFile.content,
       css: cssFile?.content || '',
       js: jsFile?.content || ''
     });
 
-    // Deploy to Netlify - use proxy in development, direct API in production
     const isDevelopment = import.meta.env.DEV;
     const apiUrl = isDevelopment
       ? '/api/netlify/api/v1/sites'
@@ -72,8 +75,8 @@ export async function deployToNetlify(files: EditorFile[]): Promise<DeployResult
         if (errorData.message) {
           errorMessage = errorData.message;
         }
-      } catch {
-        // Use default error message if JSON parsing fails
+      } catch (parseError) {
+        console.warn('Failed to parse error response:', parseError);
       }
       
       return {

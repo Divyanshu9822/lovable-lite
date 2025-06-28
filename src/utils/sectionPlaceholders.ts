@@ -1,6 +1,5 @@
 import { Section, PagePlan } from '../types';
 
-// Placeholder patterns for different file types
 export const PLACEHOLDER_PATTERNS = {
   html: {
     start: (id: string) => `<!-- ONYX_SECTION_START:${id} -->`,
@@ -17,7 +16,10 @@ export const PLACEHOLDER_PATTERNS = {
 } as const;
 
 /**
- * Wraps section code with identifiable placeholders
+ * Wraps section code with identifiable placeholders.
+ * Adds start and end markers around section content for tracking and editing.
+ * @param section - The section to wrap with placeholders
+ * @returns Section with wrapped code content
  */
 export function wrapSectionCode(section: Section): Section {
   const { html, css, js, id } = section;
@@ -31,7 +33,12 @@ export function wrapSectionCode(section: Section): Section {
 }
 
 /**
- * Extracts section content from wrapped code
+ * Extracts section content from wrapped code.
+ * Removes placeholder markers and returns the clean section content.
+ * @param wrappedCode - The code containing placeholder markers
+ * @param sectionId - The ID of the section to extract
+ * @param fileType - The type of file (html, css, or js)
+ * @returns The extracted section content without placeholders
  */
 export function unwrapSectionCode(wrappedCode: string, sectionId: string, fileType: 'html' | 'css' | 'js'): string {
   const pattern = PLACEHOLDER_PATTERNS[fileType];
@@ -52,7 +59,11 @@ export function unwrapSectionCode(wrappedCode: string, sectionId: string, fileTy
 }
 
 /**
- * Parses files with placeholders to extract individual sections
+ * Parses files with placeholders to extract individual sections.
+ * Reconstructs section objects from placeholder-wrapped code using the page plan.
+ * @param files - Object containing HTML, CSS, and JS content with placeholders
+ * @param pagePlan - Optional page plan for section metadata
+ * @returns Array of reconstructed section objects
  */
 export function parseSectionsFromFiles(
   files: { html: string; css: string; js: string },
@@ -61,7 +72,6 @@ export function parseSectionsFromFiles(
   const sections: Section[] = [];
   
   if (!pagePlan?.sections) {
-    // If no plan available, try to extract sections from placeholders
     const extractedSectionIds = extractSectionIdsFromFiles(files);
     
     extractedSectionIds.forEach(sectionId => {
@@ -72,7 +82,7 @@ export function parseSectionsFromFiles(
       if (html || css || js) {
         sections.push({
           id: sectionId,
-          type: 'hero', // Default type when we can't determine it
+          type: 'hero',
           name: `Section ${sectionId}`,
           html,
           css: css || '',
@@ -86,13 +96,11 @@ export function parseSectionsFromFiles(
     return sections;
   }
   
-  // Use the plan to reconstruct sections
   pagePlan.sections.forEach(sectionPlan => {
     const html = unwrapSectionCode(files.html, sectionPlan.id, 'html');
     const css = unwrapSectionCode(files.css, sectionPlan.id, 'css');
     const js = unwrapSectionCode(files.js, sectionPlan.id, 'js');
     
-    // Only create section if we found content for it
     if (html || css || js) {
       sections.push({
         id: sectionPlan.id,
@@ -111,12 +119,14 @@ export function parseSectionsFromFiles(
 }
 
 /**
- * Extracts all section IDs found in the files
+ * Extracts all section IDs found in the files.
+ * Scans through HTML, CSS, and JS content to find placeholder markers.
+ * @param files - Object containing HTML, CSS, and JS content
+ * @returns Array of unique section IDs found in the files
  */
 function extractSectionIdsFromFiles(files: { html: string; css: string; js: string }): string[] {
   const sectionIds = new Set<string>();
   
-  // Extract from HTML
   const htmlMatches = files.html.match(/<!-- ONYX_SECTION_START:([^-]+) -->/g);
   if (htmlMatches) {
     htmlMatches.forEach(match => {
@@ -125,7 +135,6 @@ function extractSectionIdsFromFiles(files: { html: string; css: string; js: stri
     });
   }
   
-  // Extract from CSS
   const cssMatches = files.css.match(/\/\* ONYX_SECTION_START:([^*]+) \*\//g);
   if (cssMatches) {
     cssMatches.forEach(match => {
@@ -134,7 +143,6 @@ function extractSectionIdsFromFiles(files: { html: string; css: string; js: stri
     });
   }
   
-  // Extract from JS
   const jsMatches = files.js.match(/\/\/ ONYX_SECTION_START:([^\n]+)/g);
   if (jsMatches) {
     jsMatches.forEach(match => {
@@ -147,7 +155,10 @@ function extractSectionIdsFromFiles(files: { html: string; css: string; js: stri
 }
 
 /**
- * Checks if files contain section placeholders
+ * Checks if files contain section placeholders.
+ * Determines whether the files have been processed with section markers.
+ * @param files - Object containing HTML, CSS, and JS content
+ * @returns True if any placeholders are found, false otherwise
  */
 export function hasPlaceholders(files: { html: string; css: string; js: string }): boolean {
   return files.html.includes('ONYX_SECTION_START:') ||
@@ -156,7 +167,10 @@ export function hasPlaceholders(files: { html: string; css: string; js: string }
 }
 
 /**
- * Removes all placeholders from files for clean output
+ * Removes all placeholders from files for clean output.
+ * Strips all section markers to create production-ready code.
+ * @param files - Object containing HTML, CSS, and JS content with placeholders
+ * @returns Clean files with all placeholders removed
  */
 export function removePlaceholders(files: { html: string; css: string; js: string }): { html: string; css: string; js: string } {
   return {

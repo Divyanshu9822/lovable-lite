@@ -4,6 +4,13 @@ import parserCss from 'prettier/plugins/postcss';
 import parserBabel from 'prettier/plugins/babel';
 import pluginEstree from 'prettier/plugins/estree'; 
 
+/**
+ * Formats code using Prettier with appropriate parsers for different file types.
+ * Handles HTML, CSS, and JavaScript formatting with consistent styling options.
+ * @param code - The code string to format
+ * @param type - The type of code to format ('html', 'css', or 'js')
+ * @returns Promise resolving to formatted code string
+ */
 export const formatCode = async (
   code: string,
   type: 'html' | 'css' | 'js'

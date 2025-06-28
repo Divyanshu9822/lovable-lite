@@ -3,7 +3,12 @@ import { Project, ProjectSummary, GeneratedFiles, PagePlan } from '../types';
 
 export class ProjectService {
   /**
-   * Creates a new project in the database
+   * Creates a new project in the database.
+   * Stores the project with user association and optional generated files and plan.
+   * @param prompt - The original user prompt for the project
+   * @param files - Optional generated files (HTML, CSS, JS)
+   * @param plan - Optional page plan structure
+   * @returns Promise resolving to the created project
    */
   static async createProject(prompt: string, files?: GeneratedFiles, plan?: PagePlan): Promise<Project> {
     const { data: { user } } = await supabase.auth.getUser();
@@ -34,7 +39,12 @@ export class ProjectService {
   }
 
   /**
-   * Updates an existing project
+   * Updates an existing project.
+   * Updates project files and optionally the page plan with a new timestamp.
+   * @param projectId - The unique identifier of the project to update
+   * @param files - The updated generated files (HTML, CSS, JS)
+   * @param plan - Optional updated page plan structure
+   * @returns Promise resolving to the updated project
    */
   static async updateProject(projectId: string, files: GeneratedFiles, plan?: PagePlan): Promise<Project> {
     const updateData: {
@@ -50,7 +60,6 @@ export class ProjectService {
       updated_at: new Date().toISOString()
     };
 
-    // Only update plan if provided
     if (plan) {
       updateData.plan = plan;
     }
@@ -71,7 +80,10 @@ export class ProjectService {
   }
 
   /**
-   * Gets a project by ID
+   * Gets a project by ID.
+   * Retrieves a complete project record from the database.
+   * @param projectId - The unique identifier of the project to retrieve
+   * @returns Promise resolving to the project or null if not found
    */
   static async getProject(projectId: string): Promise<Project | null> {
     const { data, error } = await supabase
@@ -82,7 +94,6 @@ export class ProjectService {
 
     if (error) {
       if (error.code === 'PGRST116') {
-        // No rows returned
         return null;
       }
       console.error('Error fetching project:', error);
@@ -93,7 +104,9 @@ export class ProjectService {
   }
 
   /**
-   * Gets all projects for the current user (summary view)
+   * Gets all projects for the current user (summary view).
+   * Retrieves a list of project summaries ordered by creation date.
+   * @returns Promise resolving to an array of project summaries
    */
   static async getUserProjects(): Promise<ProjectSummary[]> {
     const { data: { user } } = await supabase.auth.getUser();
@@ -117,7 +130,9 @@ export class ProjectService {
   }
 
   /**
-   * Deletes a project
+   * Deletes a project.
+   * Permanently removes a project from the database.
+   * @param projectId - The unique identifier of the project to delete
    */
   static async deleteProject(projectId: string): Promise<void> {
     const { error } = await supabase
@@ -132,16 +147,17 @@ export class ProjectService {
   }
 
   /**
-   * Generates a truncated title from a prompt
+   * Generates a truncated title from a prompt.
+   * Creates a user-friendly title by cleaning and truncating the original prompt.
+   * @param prompt - The original user prompt to convert to a title
+   * @returns A cleaned and truncated title string
    */
   static generateProjectTitle(prompt: string): string {
-    // Clean up the prompt and truncate to a reasonable length
     const cleaned = prompt.trim().replace(/\s+/g, ' ');
     if (cleaned.length <= 50) {
       return cleaned;
     }
     
-    // Try to truncate at a word boundary
     const truncated = cleaned.substring(0, 47);
     const lastSpace = truncated.lastIndexOf(' ');
     
