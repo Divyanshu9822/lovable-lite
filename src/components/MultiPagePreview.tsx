@@ -1,14 +1,12 @@
 import React, { useState, useMemo } from 'react';
-import { SiteMap } from '../types/multipage';
-import { useAppStore } from '../store';
+import { SiteMap } from '../types';
 
 interface MultiPagePreviewProps {
   siteMap: SiteMap;
 }
 
 export function MultiPagePreview({ siteMap }: MultiPagePreviewProps) {
-  const { currentPageId, setCurrentPage } = useAppStore();
-  const [previewPage, setPreviewPage] = useState(currentPageId || siteMap.pages[0]?.id);
+  const [previewPage, setPreviewPage] = useState(siteMap.pages[0]?.id);
 
   const currentPage = useMemo(() => {
     return siteMap.pages.find(p => p.id === previewPage) || siteMap.pages[0];
@@ -62,7 +60,6 @@ export function MultiPagePreview({ siteMap }: MultiPagePreviewProps) {
 
   const handlePageChange = (pageId: string) => {
     setPreviewPage(pageId);
-    setCurrentPage(pageId);
   };
 
   return (

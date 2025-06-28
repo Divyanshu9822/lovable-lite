@@ -6,7 +6,7 @@ export interface Message {
   generatedFiles?: GeneratedFiles;
   pagePlan?: PagePlan;
   editResult?: EditResult;
-  siteMap?: import('./multipage').SiteMap; // For multi-page results
+  siteMap?: SiteMap; // For multi-page results
 }
 
 export interface GeneratedFiles {
@@ -146,7 +146,7 @@ export interface Project {
   html: string;
   css: string;
   js: string;
-  plan?: PagePlan | import('./multipage').SiteMap; // Can now store either single page plan or site map
+  plan?: PagePlan | SiteMap; // Can now store either single page plan or site map
   created_at: string;
   updated_at: string;
 }
@@ -155,4 +155,45 @@ export interface ProjectSummary {
   id: string;
   prompt: string;
   created_at: string;
+}
+
+// Multi-page types
+export interface SiteMap {
+  id: string;
+  siteName: string;
+  siteDescription: string;
+  domain: 'B2B' | 'SaaS' | 'eCommerce' | 'Portfolio' | 'Event' | 'Product' | 'Agency' | 'Other';
+  audience: 'Technical' | 'Business' | 'Consumer' | 'Creative' | 'Mixed';
+  tone: 'Professional' | 'Friendly' | 'Bold' | 'Minimalist' | 'Luxurious' | 'Playful';
+  pages: SitePage[];
+  globalStyles?: string;
+  globalScripts?: string;
+}
+
+export interface SitePage {
+  id: string;
+  title: string;
+  description: string;
+  url: string;
+  priority: 'primary' | 'secondary' | 'tertiary';
+  pageType: 'home' | 'about' | 'services' | 'products' | 'contact' | 'blog' | 'pricing' | 'faq' | 'team' | 'portfolio' | 'careers';
+  sections?: Section[];
+}
+
+export interface MultiPageGenerationProgress {
+  stage: 'planning' | 'pages' | 'sections' | 'complete';
+  currentPage: string | null;
+  currentSection: string | null;
+  completedPages: string[];
+  totalPages: number;
+  currentPageProgress: {
+    current: number;
+    total: number;
+  };
+}
+
+export interface MultiPageFiles {
+  pages: { [pageId: string]: { html: string; css: string; js: string } };
+  globalStyles: string;
+  globalScripts: string;
 }

@@ -1,4 +1,4 @@
-import { SiteMap, SitePage } from '../types/multipage';
+import { SiteMap, SitePage } from '../types';
 
 /**
  * System prompt for site planning - determines overall site structure
@@ -64,80 +64,6 @@ Create an appropriate site structure with the right pages for this specific requ
 };
 
 /**
- * System prompt for page planning within a site context
- */
-export const SITE_PAGE_PLANNING_SYSTEM_PROMPT = `You are an expert UX/UI designer creating detailed page plans for specific pages within a larger website. Your task is to plan the sections and content structure for a single page, considering its role in the overall site.
-
-Respond strictly with a JSON object in the following format:
-{
-  "title": "Page title",
-  "description": "Page purpose and goals",
-  "pageType": "home|about|services|products|contact|blog|pricing|faq|team|portfolio|careers",
-  "sections": [
-    {
-      "type": "header|hero|features|about|services|pricing|testimonials|cta|contact|footer|comparison|gallery|timeline|stats|team|faq|process|partners|benefits",
-      "name": "Human-readable section name",
-      "description": "What this section should accomplish",
-      "requirements": ["Specific requirement 1", "Specific requirement 2"],
-      "visualPriority": "high|medium|low",
-      "contentDensity": "high|medium|low"
-    }
-  ]
-}
-
-Page Type Specific Guidelines:
-- home: Hero, key benefits, social proof, clear CTAs
-- about: Story, mission, team highlights, values
-- services: Service offerings, process, benefits, pricing hints
-- products: Product showcase, features, specifications, comparisons
-- contact: Contact form, location, hours, multiple contact methods
-- pricing: Plans comparison, features, FAQs, trial/demo CTAs
-- team: Team members, roles, expertise, culture
-- portfolio: Work examples, case studies, results, testimonials
-- blog: Article listings, categories, featured content
-- faq: Common questions, organized by category, search functionality
-
-IMPORTANT:
-- Return ONLY the JSON object, no explanations or markdown
-- Consider this page's role in the overall site navigation
-- Include appropriate sections for the specific page type
-- Ensure sections work together to achieve page goals
-- Plan for internal linking to other site pages where appropriate`;
-
-/**
- * Generates page planning prompt with site context
- */
-export const getSitePagePlanningPrompt = (
-  pageInfo: SitePage,
-  siteMap: SiteMap,
-  originalPrompt: string
-): string => {
-  return `
-Original Request: ${originalPrompt}
-
-Site Context:
-- Site Name: ${siteMap.siteName}
-- Site Description: ${siteMap.siteDescription}
-- Domain: ${siteMap.domain}
-- Audience: ${siteMap.audience}
-- Tone: ${siteMap.tone}
-- Pages in Site: ${siteMap.pages.map(p => `${p.title} (${p.url})`).join(', ')}
-
-Page to Plan:
-- ID: ${pageInfo.id}
-- Title: ${pageInfo.title}
-- Description: ${pageInfo.description}
-- Type: ${pageInfo.pageType}
-- URL: ${pageInfo.url}
-- Priority: ${pageInfo.priority}
-
-Available Pages for Navigation:
-${siteMap.pages.map(page => `- ${page.title}: Link using "${page.url}"`).join('\n')}
-
-Create a detailed page plan with appropriate sections for this ${pageInfo.pageType} page. Consider how this page fits into the overall site structure and user journey.`;
-};
-
-/**
  * Enhanced section generation prompt with site context
  */
 export const getSiteAwareSectionPrompt = (
@@ -189,3 +115,51 @@ IMPORTANT:
 - Consider this section's role in the page's conversion goals
 - Include appropriate calls-to-action that guide users through the site`;
 };
+
+/**
+ * Determines if a prompt should generate a multi-page site
+ */
+export function shouldGenerateMultiPageSite(prompt: string): boolean {
+  const multiPageKeywords = [
+    'website', 'site', 'pages', 'navigation', 'menu',
+    'about page', 'contact page', 'services page',
+    'portfolio', 'blog', 'company website',
+    'business website', 'complete site',
+    'multiple pages', 'full website'
+  ];
+  
+  const singlePageKeywords = [
+    'landing page', 'single page', 'one page',
+    'promotional page', 'campaign page',
+    'product launch', 'event page'
+  ];
+  
+  const promptLower = prompt.toLowerCase();
+  
+  // Check for explicit single-page indicators
+  const hasSinglePageKeywords = singlePageKeywords.some(keyword => 
+    promptLower.includes(keyword)
+  );
+  
+  if (hasSinglePageKeywords) {
+    return false;
+  }
+  
+  // Check for multi-page indicators
+  const hasMultiPageKeywords = multiPageKeywords.some(keyword => 
+    promptLower.includes(keyword)
+  );
+  
+  // Also check for business types that typically need multiple pages
+  const businessTypes = [
+    'company', 'business', 'agency', 'startup',
+    'saas', 'software', 'service', 'consulting',
+    'portfolio', 'freelancer', 'studio'
+  ];
+  
+  const hasBusinessKeywords = businessTypes.some(keyword => 
+    promptLower.includes(keyword)
+  );
+  
+  return hasMultiPageKeywords || hasBusinessKeywords;
+}

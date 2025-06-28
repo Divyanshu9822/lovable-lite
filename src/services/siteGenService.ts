@@ -1,17 +1,16 @@
-import { SiteMap, SitePage, MultiPageFiles } from '../types/multipage';
+import { SiteMap, SitePage, MultiPageFiles } from '../types';
 import { PagePlan, Section } from '../types';
 import { createContentGenerator } from '../api/llm/geminiClient';
 import { runWithRetries } from '../utils/retryWithLimit';
 import { MAX_PARALLEL_LLM_REQUESTS } from '../config/constants';
 import {
   SITE_PLANNING_SYSTEM_PROMPT,
-  SITE_PAGE_PLANNING_SYSTEM_PROMPT,
   getSitePlanningPrompt,
-  getSitePagePlanningPrompt,
-  getSiteAwareSectionPrompt
+  getSiteAwareSectionPrompt,
+  shouldGenerateMultiPageSite
 } from '../prompts/siteGenPrompts';
 import { generateSection } from './pageGenService';
-import { SECTION_GENERATION_SYSTEM_PROMPT } from '../prompts/pageGenPrompts';
+import { SECTION_GENERATION_SYSTEM_PROMPT, PAGE_PLANNING_SYSTEM_PROMPT } from '../prompts/pageGenPrompts';
 
 /**
  * Analyzes user requirements and generates a complete site structure
@@ -65,7 +64,7 @@ export async function generateSitePlan(prompt: string): Promise<SiteMap> {
 }
 
 /**
- * Generates a detailed page plan with sections for a specific page
+ * Generates a detailed page plan with sections for a specific page using existing page planning logic
  */
 export async function generatePagePlanForSite(
   pageInfo: SitePage,
@@ -74,9 +73,29 @@ export async function generatePagePlanForSite(
 ): Promise<PagePlan> {
   return runWithRetries(
     async () => {
-      const generateContent = createContentGenerator(SITE_PAGE_PLANNING_SYSTEM_PROMPT);
+      const generateContent = createContentGenerator(PAGE_PLANNING_SYSTEM_PROMPT);
       
-      const contextPrompt = getSitePagePlanningPrompt(pageInfo, siteMap, originalPrompt);
+      // Create a context prompt that includes site information
+      const contextPrompt = `
+Original Request: ${originalPrompt}
+
+Site Context:
+- Site Name: ${siteMap.siteName}
+- Site Description: ${siteMap.siteDescription}
+- Domain: ${siteMap.domain}
+- Audience: ${siteMap.audience}
+- Tone: ${siteMap.tone}
+- Pages in Site: ${siteMap.pages.map(p => `${p.title} (${p.url})`).join(', ')}
+
+Page to Plan:
+- Title: ${pageInfo.title}
+- Description: ${pageInfo.description}
+- Type: ${pageInfo.pageType}
+- URL: ${pageInfo.url}
+- Priority: ${pageInfo.priority}
+
+Create a detailed page plan with appropriate sections for this ${pageInfo.pageType} page. Consider how this page fits into the overall site structure and user journey.`;
+
       const responseText = await generateContent(contextPrompt);
       
       const parsedResponse = JSON.parse(responseText);
@@ -117,7 +136,7 @@ export async function generatePagePlanForSite(
 }
 
 /**
- * Generates a section with site context awareness
+ * Generates a section with site context awareness using existing section generation logic
  */
 export async function generateSectionForSite(
   sectionPlan: any,
@@ -304,50 +323,5 @@ export async function generateCompleteSite(
   };
 }
 
-/**
- * Determines if a prompt should generate a multi-page site
- */
-export function shouldGenerateMultiPageSite(prompt: string): boolean {
-  const multiPageKeywords = [
-    'website', 'site', 'pages', 'navigation', 'menu',
-    'about page', 'contact page', 'services page',
-    'portfolio', 'blog', 'company website',
-    'business website', 'complete site',
-    'multiple pages', 'full website'
-  ];
-  
-  const singlePageKeywords = [
-    'landing page', 'single page', 'one page',
-    'promotional page', 'campaign page',
-    'product launch', 'event page'
-  ];
-  
-  const promptLower = prompt.toLowerCase();
-  
-  // Check for explicit single-page indicators
-  const hasSinglePageKeywords = singlePageKeywords.some(keyword => 
-    promptLower.includes(keyword)
-  );
-  
-  if (hasSinglePageKeywords) {
-    return false;
-  }
-  
-  // Check for multi-page indicators
-  const hasMultiPageKeywords = multiPageKeywords.some(keyword => 
-    promptLower.includes(keyword)
-  );
-  
-  // Also check for business types that typically need multiple pages
-  const businessTypes = [
-    'company', 'business', 'agency', 'startup',
-    'saas', 'software', 'service', 'consulting',
-    'portfolio', 'freelancer', 'studio'
-  ];
-  
-  const hasBusinessKeywords = businessTypes.some(keyword => 
-    promptLower.includes(keyword)
-  );
-  
-  return hasMultiPageKeywords || hasBusinessKeywords;
-}
+// Export the detection function
+export { shouldGenerateMultiPageSite };

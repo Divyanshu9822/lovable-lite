@@ -1,6 +1,6 @@
 import React from 'react';
 import { Loader2, CheckCircle, Clock, Globe, FileText, Code } from 'lucide-react';
-import { MultiPageGenerationProgress as ProgressType } from '../types/multipage';
+import { MultiPageGenerationProgress as ProgressType } from '../types';
 
 interface MultiPageGenerationProgressProps {
   progress: ProgressType;

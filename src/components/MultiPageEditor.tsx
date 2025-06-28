@@ -3,7 +3,7 @@ import { FileExplorer } from './FileExplorer';
 import { MultiPagePreview } from './MultiPagePreview';
 import { CodeEditor } from './CodeEditor';
 import { useAppStore } from '../store';
-import { SiteMap } from '../types/multipage';
+import { SiteMap } from '../types';
 
 interface MultiPageEditorProps {
   siteMap: SiteMap;
@@ -11,36 +11,23 @@ interface MultiPageEditorProps {
 
 export function MultiPageEditor({ siteMap }: MultiPageEditorProps) {
   const {
-    currentPageId,
     selectedFile,
     viewMode,
-    setCurrentPage,
     setSelectedFile,
-    updateGlobalStyles,
-    updateGlobalScripts,
     setViewMode
   } = useAppStore();
 
   const handleFileSelect = useCallback((fileType: string, pageId?: string) => {
     setSelectedFile(fileType, pageId);
-    if (pageId && pageId !== currentPageId) {
-      setCurrentPage(pageId);
-    }
-  }, [setSelectedFile, setCurrentPage, currentPageId]);
+  }, [setSelectedFile]);
 
   const handleCodeUpdate = useCallback((newCode: string) => {
     if (!selectedFile) return;
 
-    if (selectedFile.type === 'global-css') {
-      updateGlobalStyles(newCode);
-    } else if (selectedFile.type === 'global-js') {
-      updateGlobalScripts(newCode);
-    } else if (selectedFile.pageId) {
-      // For now, we'll handle page-specific updates through the existing section system
-      // In a full implementation, you'd want to update specific sections or page content
-      console.log('Page-specific code update:', selectedFile, newCode);
-    }
-  }, [selectedFile, updateGlobalStyles, updateGlobalScripts]);
+    // For now, we'll handle updates through the store
+    // In a full implementation, you'd want to update specific sections or page content
+    console.log('Code update for multi-page:', selectedFile, newCode);
+  }, [selectedFile]);
 
   const editorContent = useMemo(() => {
     if (!selectedFile) return '';
@@ -76,8 +63,8 @@ export function MultiPageEditor({ siteMap }: MultiPageEditorProps) {
   const fileName = useMemo(() => {
     if (!selectedFile) return 'untitled';
 
-    if (selectedFile.type === 'global-css') return 'styles.css';
-    if (selectedFile.type === 'global-js') return 'scripts.js';
+    if (selectedFile.type === 'global-css') return 'style.css';
+    if (selectedFile.type === 'global-js') return 'script.js';
     
     if (selectedFile.pageId) {
       const page = siteMap.pages.find(p => p.id === selectedFile.pageId);

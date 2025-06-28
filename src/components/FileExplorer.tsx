@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, Folder, File } from 'lucide-react';
-import { SiteMap } from '../types/multipage';
+import { SiteMap } from '../types';
 
 interface FileExplorerProps {
   siteMap: SiteMap;
@@ -11,8 +11,8 @@ interface FileExplorerProps {
 export function FileExplorer({ siteMap, onFileSelect, selectedFile }: FileExplorerProps) {
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({
     pages: true,
-    styles: true,
-    scripts: true
+    styles: false,
+    scripts: false
   });
 
   const toggleFolder = (folderName: string) => {
@@ -74,98 +74,34 @@ export function FileExplorer({ siteMap, onFileSelect, selectedFile }: FileExplor
           )}
         </div>
 
-        {/* Styles Folder */}
+        {/* Global Styles */}
         <div className="mb-2">
           <button
-            onClick={() => toggleFolder('styles')}
-            className="flex items-center gap-2 w-full p-2 text-left hover:bg-onyx-bg-secondary rounded text-sm font-medium text-onyx-text-primary"
+            onClick={() => onFileSelect('global-css')}
+            className={`flex items-center gap-2 w-full p-2 text-left rounded text-sm transition-colors ${
+              isFileSelected('global-css')
+                ? 'bg-onyx-primary/10 text-onyx-primary'
+                : 'hover:bg-onyx-bg-secondary text-onyx-text-secondary'
+            }`}
           >
-            {expandedFolders.styles ? (
-              <ChevronDown className="w-4 h-4" />
-            ) : (
-              <ChevronRight className="w-4 h-4" />
-            )}
-            <Folder className="w-4 h-4 text-onyx-link" />
-            <span>styles</span>
+            <File className="w-4 h-4 text-onyx-link" />
+            <span>style.css</span>
           </button>
-          
-          {expandedFolders.styles && (
-            <div className="ml-6 space-y-1">
-              <button
-                onClick={() => onFileSelect('global-css')}
-                className={`flex items-center gap-2 w-full p-2 text-left rounded text-sm transition-colors ${
-                  isFileSelected('global-css')
-                    ? 'bg-onyx-primary/10 text-onyx-primary'
-                    : 'hover:bg-onyx-bg-secondary text-onyx-text-secondary'
-                }`}
-              >
-                <File className="w-4 h-4" />
-                <span>styles.css</span>
-              </button>
-              
-              {siteMap.pages.map(page => (
-                <button
-                  key={page.id}
-                  onClick={() => onFileSelect('css', page.id)}
-                  className={`flex items-center gap-2 w-full p-2 text-left rounded text-sm transition-colors ${
-                    isFileSelected('css', page.id)
-                      ? 'bg-onyx-primary/10 text-onyx-primary'
-                      : 'hover:bg-onyx-bg-secondary text-onyx-text-secondary'
-                  }`}
-                >
-                  <File className="w-4 h-4" />
-                  <span>{page.url === '/' ? 'index.css' : `${page.url.replace('/', '')}.css`}</span>
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
-        {/* Scripts Folder */}
+        {/* Global Scripts */}
         <div className="mb-2">
           <button
-            onClick={() => toggleFolder('scripts')}
-            className="flex items-center gap-2 w-full p-2 text-left hover:bg-onyx-bg-secondary rounded text-sm font-medium text-onyx-text-primary"
+            onClick={() => onFileSelect('global-js')}
+            className={`flex items-center gap-2 w-full p-2 text-left rounded text-sm transition-colors ${
+              isFileSelected('global-js')
+                ? 'bg-onyx-primary/10 text-onyx-primary'
+                : 'hover:bg-onyx-bg-secondary text-onyx-text-secondary'
+            }`}
           >
-            {expandedFolders.scripts ? (
-              <ChevronDown className="w-4 h-4" />
-            ) : (
-              <ChevronRight className="w-4 h-4" />
-            )}
-            <Folder className="w-4 h-4 text-onyx-warning" />
-            <span>scripts</span>
+            <File className="w-4 h-4 text-onyx-warning" />
+            <span>script.js</span>
           </button>
-          
-          {expandedFolders.scripts && (
-            <div className="ml-6 space-y-1">
-              <button
-                onClick={() => onFileSelect('global-js')}
-                className={`flex items-center gap-2 w-full p-2 text-left rounded text-sm transition-colors ${
-                  isFileSelected('global-js')
-                    ? 'bg-onyx-primary/10 text-onyx-primary'
-                    : 'hover:bg-onyx-bg-secondary text-onyx-text-secondary'
-                }`}
-              >
-                <File className="w-4 h-4" />
-                <span>scripts.js</span>
-              </button>
-              
-              {siteMap.pages.map(page => (
-                <button
-                  key={page.id}
-                  onClick={() => onFileSelect('js', page.id)}
-                  className={`flex items-center gap-2 w-full p-2 text-left rounded text-sm transition-colors ${
-                    isFileSelected('js', page.id)
-                      ? 'bg-onyx-primary/10 text-onyx-primary'
-                      : 'hover:bg-onyx-bg-secondary text-onyx-text-secondary'
-                  }`}
-                >
-                  <File className="w-4 h-4" />
-                  <span>{page.url === '/' ? 'index.js' : `${page.url.replace('/', '')}.js`}</span>
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       </div>
     </div>

@@ -1,13 +1,14 @@
 import React, { useRef, useEffect, memo } from 'react';
 import { MessageBubble } from './MessageBubble';
 import { ChatInput } from './ChatInput';
-import { Message, PageState } from '../types';
+import { Message, PageState, MultiPageGenerationProgress } from '../types';
 
 interface ChatPanelProps {
   messages: Message[];
   isLoading: boolean;
   currentLoadingMessageId: string | null;
   pageState: PageState;
+  multiPageProgress?: MultiPageGenerationProgress;
   isCodeEditorCollapsed: boolean;
   hasMessages: boolean;
   onSendMessage: (message: string) => void;
@@ -20,6 +21,7 @@ export const ChatPanel = memo(function ChatPanel({
   isLoading,
   currentLoadingMessageId,
   pageState,
+  multiPageProgress,
   isCodeEditorCollapsed,
   hasMessages,
   onSendMessage,
@@ -49,11 +51,15 @@ export const ChatPanel = memo(function ChatPanel({
                   message.type === 'assistant' &&
                   index === messages.length - 1);
 
+              const shouldShowMultiPageProgress = 
+                message.id === currentLoadingMessageId && multiPageProgress;
+
               return (
                 <MessageBubble
                   key={message.id}
                   message={message}
                   pageState={shouldShowPageState ? pageState : undefined}
+                  multiPageProgress={shouldShowMultiPageProgress ? multiPageProgress : undefined}
                   onRegenerateSection={onRegenerateSection}
                 />
               );
@@ -98,6 +104,7 @@ export const ChatPanel = memo(function ChatPanel({
                         timestamp: new Date(),
                       }}
                       pageState={pageState}
+                      multiPageProgress={multiPageProgress}
                     />
                   </div>
                 </div>

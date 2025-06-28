@@ -2,7 +2,6 @@ import { useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
 import { useAuthNavigation } from './useAuthNavigation';
-import { useMultiPageFlow } from './useMultiPageFlow';
 import { Message } from '../types';
 import { ChatFlowService } from '../services/chatFlowService';
 
@@ -39,17 +38,13 @@ export function useChatFlow() {
     hasGeneratedPage,
     
     // Multi-page
+    siteMap,
     isGeneratingMultiPage,
     multiPageProgress,
-    siteMap
-  } = useAppStore();
-
-  // Multi-page flow hook
-  const {
-    shouldGenerateMultiPage,
-    startMultiPageGeneration,
+    generateMultiPageSite,
+    shouldUseMultiPageFlow,
     isMultiPageProject
-  } = useMultiPageFlow();
+  } = useAppStore();
 
   const pageState = useMemo(() => ({
     plan,
@@ -65,6 +60,91 @@ export function useChatFlow() {
     isGeneratingMultiPage,
     multiPageProgress
   }), [siteMap, isGeneratingMultiPage, multiPageProgress]);
+
+  /**
+   * Determines if a prompt should use multi-page generation
+   */
+  const shouldGenerateMultiPage = useCallback((prompt: string) => {
+    return shouldUseMultiPageFlow(prompt);
+  }, [shouldUseMultiPageFlow]);
+
+  /**
+   * Starts multi-page site generation
+   */
+  const startMultiPageGeneration = useCallback(async (prompt: string) => {
+    if (!requireAuth()) {
+      return;
+    }
+
+    const existingUserMessage = useAppStore.getState().messages.find(
+      msg => msg.type === 'user' && msg.content === prompt
+    );
+
+    if (!existingUserMessage) {
+      const userMessage: Message = {
+        id: Date.now().toString(),
+        type: 'user',
+        content: prompt,
+        timestamp: new Date(),
+      };
+      addMessage(userMessage);
+    }
+
+    const processingMessageId = 'multipage-' + Date.now().toString();
+    const processingMessage: Message = {
+      id: processingMessageId,
+      type: 'assistant',
+      content: 'Planning your multi-page site...',
+      timestamp: new Date(),
+    };
+
+    addMessage(processingMessage);
+    setLoading(true, processingMessageId);
+
+    try {
+      await generateMultiPageSite(prompt);
+      
+      // Create success message with site map
+      const successMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        type: 'assistant',
+        content: `✅ Multi-page site generated successfully!\n\nCreated ${siteMap?.pages.length || 0} pages for your ${siteMap?.siteName || 'website'}. You can now preview each page and edit the content using the file explorer.`,
+        timestamp: new Date(),
+        siteMap: siteMap || undefined
+      };
+      
+      // Update the processing message with the success content
+      const { updateMessage } = useAppStore.getState();
+      updateMessage(processingMessageId, {
+        content: successMessage.content,
+        siteMap: successMessage.siteMap,
+        timestamp: new Date()
+      });
+      
+      setLoading(false);
+      
+    } catch (error) {
+      const errorMessage = ChatFlowService.createErrorMessage(
+        error instanceof Error ? error : new Error('An error occurred while generating your multi-page site.')
+      );
+
+      const { updateMessage } = useAppStore.getState();
+      updateMessage(processingMessageId, {
+        content: errorMessage.content,
+        timestamp: new Date()
+      });
+      
+      setLoading(false);
+      setError(error instanceof Error ? error.message : 'An error occurred');
+    }
+  }, [
+    requireAuth,
+    addMessage,
+    setLoading,
+    setError,
+    generateMultiPageSite,
+    siteMap
+  ]);
 
   /**
    * Sends a message and processes it through the appropriate flow (single-page, multi-page, or edit).
@@ -106,7 +186,7 @@ export function useChatFlow() {
     }
 
     // For project pages, determine the appropriate flow
-    if (useMultiPage && !hasGeneratedPage() && !isMultiPageProject) {
+    if (useMultiPage && !hasGeneratedPage() && !isMultiPageProject()) {
       // Start multi-page generation
       await startMultiPageGeneration(content);
       return;
@@ -125,7 +205,7 @@ export function useChatFlow() {
     setError(null);
 
     try {
-      const isInitialGeneration = !hasGeneratedPage() && !isMultiPageProject;
+      const isInitialGeneration = !hasGeneratedPage() && !isMultiPageProject();
       
       if (isInitialGeneration) {
         await ChatFlowService.executeGenerationFlow(content);
@@ -245,7 +325,7 @@ export function useChatFlow() {
     getComposedPage,
     
     // Multi-page specific
-    isMultiPageProject,
+    isMultiPageProject: isMultiPageProject(),
     shouldGenerateMultiPage
   };
 }

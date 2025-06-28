@@ -1,16 +1,24 @@
 import { StateCreator } from 'zustand';
-import { PagePlan, Section, SectionPlan } from '../../types';
-import { generatePagePlan, generateSection } from '../../services/pageGenService';
-import { composePage } from '../../services/pageComposer';
-import { identifyEditTargets, executeEditPlan } from '../../services/pageEditService';
-import { parseSectionsFromFiles, hasPlaceholders, unwrapSectionCode } from '../../utils/sectionPlaceholders';
-import { MAX_PARALLEL_LLM_REQUESTS } from '../../config/constants';
+import { PagePlan, Section, SectionPlan, SiteMap, MultiPageGenerationProgress, MultiPageFiles } from '../types';
+import { generatePagePlan, generateSection } from '../services/pageGenService';
+import { generateCompleteSite, shouldGenerateMultiPageSite } from '../services/siteGenService';
+import { composePage } from '../services/pageComposer';
+import { identifyEditTargets, executeEditPlan } from '../services/pageEditService';
+import { parseSectionsFromFiles, hasPlaceholders, unwrapSectionCode } from '../utils/sectionPlaceholders';
+import { composeMultiPageSite } from '../utils/multiPageUtils';
+import { MAX_PARALLEL_LLM_REQUESTS } from '../config/constants';
 
 export interface GenerationState {
-  // Page state
+  // Single-page state
   plan?: PagePlan;
   sections: Section[];
   composedFiles: { html: string; css: string; js: string } | null;
+  
+  // Multi-page state
+  siteMap: SiteMap | null;
+  multiPageFiles: MultiPageFiles | null;
+  isGeneratingMultiPage: boolean;
+  multiPageProgress: MultiPageGenerationProgress;
   
   // Status flags
   isPlanning: boolean;
@@ -26,24 +34,42 @@ export interface GenerationState {
   
   // Actions
   generatePage: (prompt: string) => Promise<void>;
+  generateMultiPageSite: (prompt: string) => Promise<void>;
   regenerateSection: (sectionId: string, originalPrompt: string) => Promise<void>;
   editSectionByPrompt: (userPrompt: string) => Promise<{ sectionId: string; sectionName: string; changeDescription: string }>;
   updateSection: (sectionId: string, updates: Partial<Section>) => void;
   getComposedPage: () => Promise<{ html: string; css: string; js: string }>;
+  getComposedMultiPageFiles: () => Promise<MultiPageFiles>;
   setComposedFiles: (files: { html: string; css: string; js: string } | null) => void;
+  setMultiPageFiles: (files: MultiPageFiles | null) => void;
   hasGeneratedPage: () => boolean;
-  restorePageStateFromFiles: (files: { html: string; css: string; js: string }, pagePlan?: PagePlan) => void;
+  isMultiPageProject: () => boolean;
+  shouldUseMultiPageFlow: (prompt: string) => boolean;
+  restorePageStateFromFiles: (files: { html: string; css: string; js: string }, pagePlan?: PagePlan | SiteMap) => void;
   resetGenerationState: () => void;
   
   // Internal helper (not exposed publicly)
   generateSectionsInParallel: (sectionPlans: SectionPlan[], plan: PagePlan, originalPrompt: string) => Promise<{ results: { [key: string]: { html: string; css: string; js: string } }; errors: { [key: string]: Error } }>;
 }
 
-
 export const createGenerationSlice: StateCreator<GenerationState> = (set, get) => ({
   // Initial state
   sections: [],
   composedFiles: null,
+  siteMap: null,
+  multiPageFiles: null,
+  isGeneratingMultiPage: false,
+  multiPageProgress: {
+    stage: 'planning',
+    currentPage: null,
+    currentSection: null,
+    completedPages: [],
+    totalPages: 0,
+    currentPageProgress: {
+      current: 0,
+      total: 0
+    }
+  },
   isPlanning: false,
   isGenerating: false,
   isEditing: false,
@@ -199,6 +225,94 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         isPlanning: false,
         isGenerating: false,
         generationProgress: { current: 0, total: 0 }
+      });
+      throw error;
+    }
+  },
+
+  generateMultiPageSite: async (prompt: string) => {
+    set({
+      isGeneratingMultiPage: true,
+      multiPageProgress: {
+        stage: 'planning',
+        currentPage: null,
+        currentSection: null,
+        completedPages: [],
+        totalPages: 0,
+        currentPageProgress: { current: 0, total: 0 }
+      }
+    });
+
+    try {
+      const siteMap = await generateCompleteSite(
+        prompt,
+        (stage, pageId, sectionId) => {
+          const currentState = get();
+          
+          if (stage === 'planning') {
+            set({
+              multiPageProgress: {
+                ...currentState.multiPageProgress,
+                stage: 'planning'
+              }
+            });
+          } else if (stage === 'pages') {
+            set({
+              multiPageProgress: {
+                ...currentState.multiPageProgress,
+                stage: 'pages',
+                totalPages: currentState.siteMap?.pages.length || 0
+              }
+            });
+          } else if (stage === 'sections' && pageId) {
+            const page = currentState.siteMap?.pages.find(p => p.id === pageId);
+            const totalSections = page?.sections?.length || 0;
+            const completedSections = page?.sections?.filter(s => s.isGenerated).length || 0;
+            
+            set({
+              multiPageProgress: {
+                ...currentState.multiPageProgress,
+                stage: 'sections',
+                currentPage: pageId,
+                currentSection: sectionId || null,
+                currentPageProgress: {
+                  current: completedSections,
+                  total: totalSections
+                }
+              }
+            });
+          } else if (stage === 'complete') {
+            set({
+              multiPageProgress: {
+                ...currentState.multiPageProgress,
+                stage: 'complete'
+              }
+            });
+          }
+        }
+      );
+
+      set({
+        siteMap,
+        isGeneratingMultiPage: false
+      });
+
+      // Compose files for editor and preview
+      const composedFiles = await get().getComposedMultiPageFiles();
+      set({ multiPageFiles: composedFiles });
+
+    } catch (error) {
+      console.error('Error generating multi-page site:', error);
+      set({
+        isGeneratingMultiPage: false,
+        multiPageProgress: {
+          stage: 'planning',
+          currentPage: null,
+          currentSection: null,
+          completedPages: [],
+          totalPages: 0,
+          currentPageProgress: { current: 0, total: 0 }
+        }
       });
       throw error;
     }
@@ -419,20 +533,75 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     return await composePage(sectionsForComposition, plan);
   },
 
+  getComposedMultiPageFiles: async () => {
+    const { siteMap } = get();
+    if (!siteMap) {
+      throw new Error('No site map available');
+    }
+
+    return composeMultiPageSite(siteMap);
+  },
+
   setComposedFiles: (files: { html: string; css: string; js: string } | null) => {
     set({ composedFiles: files });
   },
 
-  hasGeneratedPage: () => {
-    const { sections } = get();
-    return sections.length > 0 && sections.some(s => s.isGenerated);
+  setMultiPageFiles: (files: MultiPageFiles | null) => {
+    set({ multiPageFiles: files });
   },
 
-  restorePageStateFromFiles: (files: { html: string; css: string; js: string }, pagePlan?: PagePlan) => {
+  hasGeneratedPage: () => {
+    const { sections, siteMap } = get();
+    return (sections.length > 0 && sections.some(s => s.isGenerated)) || (siteMap !== null);
+  },
+
+  isMultiPageProject: () => {
+    const { siteMap } = get();
+    return siteMap !== null;
+  },
+
+  shouldUseMultiPageFlow: (prompt: string) => {
+    return shouldGenerateMultiPageSite(prompt);
+  },
+
+  restorePageStateFromFiles: (files: { html: string; css: string; js: string }, pagePlan?: PagePlan | SiteMap) => {
     const currentState = get();
     
+    // Check if this is a SiteMap (multi-page project)
+    const isSiteMap = pagePlan && 'siteName' in pagePlan;
+    
+    if (isSiteMap) {
+      // Restore as multi-page project
+      set({
+        siteMap: pagePlan as SiteMap,
+        sections: [],
+        plan: undefined,
+        isPlanning: false,
+        isGenerating: false,
+        isEditing: false,
+        isGeneratingMultiPage: false,
+        generationProgress: { current: 0, total: 0 },
+        multiPageProgress: {
+          stage: 'complete',
+          currentPage: null,
+          currentSection: null,
+          completedPages: [],
+          totalPages: (pagePlan as SiteMap).pages.length,
+          currentPageProgress: { current: 0, total: 0 }
+        }
+      });
+      
+      // Compose multi-page files
+      get().getComposedMultiPageFiles().then(composedFiles => {
+        set({ multiPageFiles: composedFiles });
+      });
+      
+      console.log('Page state restored as multi-page project');
+      return;
+    }
+    
     // Prevent unnecessary restoration if we already have the same plan
-    if (currentState.plan?.id === pagePlan?.id && currentState.sections.length > 0) {
+    if (currentState.plan?.id === (pagePlan as PagePlan)?.id && currentState.sections.length > 0) {
       console.log('Skipping restoration - same plan already loaded');
       return;
     }
@@ -449,12 +618,12 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       // Check if files contain section placeholders
       if (hasPlaceholders(files)) {
         // Parse sections from placeholders
-        restoredSections = parseSectionsFromFiles(files, pagePlan);
+        restoredSections = parseSectionsFromFiles(files, pagePlan as PagePlan);
         console.log('Page state restored from placeholders:', restoredSections.length, 'sections');
-      } else if (pagePlan && pagePlan.sections && pagePlan.sections.length > 0) {
+      } else if (pagePlan && (pagePlan as PagePlan).sections && (pagePlan as PagePlan).sections.length > 0) {
         // Legacy: When we have a plan but no placeholders, create mock sections
         // But also store the actual files in a special way for getComposedPage to use
-        restoredSections = pagePlan.sections.map(sectionPlan => ({
+        restoredSections = (pagePlan as PagePlan).sections.map(sectionPlan => ({
           id: sectionPlan.id,
           type: sectionPlan.type,
           name: sectionPlan.name,
@@ -496,10 +665,12 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       
       set({
         sections: restoredSections,
-        plan: pagePlan,
+        plan: pagePlan as PagePlan,
+        siteMap: null, // Clear multi-page state
         isPlanning: false,
         isGenerating: false,
         isEditing: false,
+        isGeneratingMultiPage: false,
         generationProgress: {
           current: restoredSections.length,
           total: restoredSections.length
@@ -509,10 +680,12 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       // If no files, reset to empty state
       set({
         sections: [],
-        plan: pagePlan,
+        plan: pagePlan as PagePlan,
+        siteMap: null,
         isPlanning: false,
         isGenerating: false,
         isEditing: false,
+        isGeneratingMultiPage: false,
         generationProgress: {
           current: 0,
           total: 0
@@ -525,12 +698,23 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     set({
       plan: undefined,
       sections: [],
+      siteMap: null,
+      multiPageFiles: null,
       isPlanning: false,
       isGenerating: false,
       isEditing: false,
+      isGeneratingMultiPage: false,
       generationProgress: {
         current: 0,
         total: 0
+      },
+      multiPageProgress: {
+        stage: 'planning',
+        currentPage: null,
+        currentSection: null,
+        completedPages: [],
+        totalPages: 0,
+        currentPageProgress: { current: 0, total: 0 }
       }
     });
   }
