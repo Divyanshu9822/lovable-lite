@@ -1,5 +1,5 @@
 import React from 'react';
-import { useAppStore } from '../../store';
+import { useAuthNavigation } from '../../hooks/useAuthNavigation';
 import { UserMenu } from './UserMenu';
 import { LogIn } from 'lucide-react';
 import icon from '../../assets/icon.jpg';
@@ -12,7 +12,9 @@ interface HeaderProps {
 }
 
 export function Header({ showAuth = true, onSignInClick, onLogoClick, showBorder = false }: HeaderProps) {
-  const { isAuthenticated } = useAppStore();
+  const { isAuthenticated } = useAuthNavigation({ 
+    redirectOnUnauthenticated: false // Don't redirect in header component
+  });
 
   return (
     <header className={`px-6 py-4 flex items-center justify-between relative z-30 ${showBorder ? 'border-b border-onyx-border bg-onyx-surface' : ''}`}>

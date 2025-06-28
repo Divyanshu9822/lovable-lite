@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
+import { useAuthNavigation } from '../hooks/useAuthNavigation';
 import { ChatInput } from '../components/ChatInput';
 import biglogo from '../assets/biglogo.png';
 import bg from '../assets/bg.png';
@@ -11,12 +12,11 @@ interface LandingPageProps {
 
 export function LandingPage({ onAuthRequired }: LandingPageProps) {
   const navigate = useNavigate();
+  const { requireAuth, authLoading } = useAuthNavigation({ 
+    redirectOnUnauthenticated: false // Don't redirect on landing page
+  });
   
   const {
-    // Auth
-    isAuthenticated,
-    loading: authLoading,
-    
     // Project
     createProject,
     
@@ -28,7 +28,7 @@ export function LandingPage({ onAuthRequired }: LandingPageProps) {
   const { isCreatingProject, setCreatingProject } = useAppStore();
 
   const handleSendMessage = async (content: string) => {
-    if (!isAuthenticated) {
+    if (!requireAuth(() => {})) {
       onAuthRequired();
       return;
     }

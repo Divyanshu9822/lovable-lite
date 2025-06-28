@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Send, Loader2, Sparkles } from 'lucide-react';
-import { useAppStore } from '../store';
+import { Send, Loader2 } from 'lucide-react';
+import { useAuthNavigation } from '../hooks/useAuthNavigation';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;
@@ -11,13 +11,15 @@ interface ChatInputProps {
 
 export function ChatInput({ onSendMessage, isLoading, hasGeneratedPage = false, onAuthRequired }: ChatInputProps) {
   const [message, setMessage] = useState('');
-  const { isAuthenticated } = useAppStore();
+  const { requireAuth } = useAuthNavigation({ 
+    redirectOnUnauthenticated: false // Handle auth manually in this component
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (message.trim() && !isLoading) {
       // Check if user is authenticated before proceeding
-      if (!isAuthenticated) {
+      if (!requireAuth(() => {})) {
         onAuthRequired?.();
         return;
       }

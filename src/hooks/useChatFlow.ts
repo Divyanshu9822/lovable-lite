@@ -1,15 +1,17 @@
 import { useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
+import { useAuthNavigation } from './useAuthNavigation';
 import { Message } from '../types';
 import { ChatFlowService } from '../services/chatFlowService';
 
 export function useChatFlow() {
   const navigate = useNavigate();
+  const { requireAuth } = useAuthNavigation({ 
+    redirectOnUnauthenticated: false // Handle auth manually in this hook
+  });
+  
   const {
-    // Auth
-    isAuthenticated,
-    
     // Project
     createProject,
     currentProject,
@@ -19,9 +21,6 @@ export function useChatFlow() {
     setLoading,
     setError,
     currentLoadingMessageId,
-    
-    // UI
-    setShowAuthModal,
     
     // Generation
     plan,
@@ -45,8 +44,7 @@ export function useChatFlow() {
   }), [plan, sections, isPlanning, isGenerating, isEditing, generationProgress]);
 
   const sendMessage = useCallback(async (content: string) => {
-    if (!isAuthenticated) {
-      setShowAuthModal(true);
+    if (!requireAuth()) {
       return;
     }
 
@@ -125,13 +123,12 @@ export function useChatFlow() {
       setError(error instanceof Error ? error.message : 'An error occurred');
     }
   }, [
-    isAuthenticated,
+    requireAuth,
     createProject,
     currentProject,
     addMessage,
     setLoading,
     setError,
-    setShowAuthModal,
     navigate,
     getComposedPage,
     hasGeneratedPage

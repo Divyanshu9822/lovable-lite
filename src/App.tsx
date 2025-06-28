@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from './store';
+import { useAuthNavigation } from './hooks/useAuthNavigation';
 import { Header } from './components/common/Header';
 import { Sidebar } from './components/common/Sidebar';
 import { SidebarTrigger } from './components/common/SidebarTrigger';
@@ -12,11 +13,11 @@ function AppContent() {
   const location = useLocation();
   const navigate = useNavigate();
   const sidebarTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const { isAuthenticated } = useAuthNavigation({ 
+    redirectOnUnauthenticated: false // Handle auth manually in App
+  });
   
   const {
-    // Auth
-    isAuthenticated,
-    
     // UI
     sidebarVisible,
     showAuthModal,
