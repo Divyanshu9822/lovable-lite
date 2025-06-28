@@ -99,7 +99,7 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
 
   const handlePopOutPreview = useCallback(() => {
     if (isMultiPageProject() && multiPageFiles) {
-      // For multi-page, open the home page
+      // For multi-page, open the home page with proper styling
       const homePage = Object.values(multiPageFiles.pages)[0];
       if (homePage) {
         EnhancedPerformanceTracker.measureSync('multipage-preview-popout', () => {
