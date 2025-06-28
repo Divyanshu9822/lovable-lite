@@ -1,12 +1,12 @@
 import { StateCreator } from 'zustand';
 import { PagePlan, Section, SectionPlan, SiteMap, MultiPageGenerationProgress, MultiPageFiles } from '../types';
-import { generatePagePlan, generateSection } from '../services/pageGenService';
-import { generateCompleteSite, shouldGenerateMultiPageSite } from '../services/siteGenService';
-import { composePage } from '../services/pageComposer';
-import { identifyEditTargets, executeEditPlan } from '../services/pageEditService';
-import { parseSectionsFromFiles, hasPlaceholders, unwrapSectionCode } from '../utils/sectionPlaceholders';
-import { composeMultiPageSite } from '../utils/multiPageUtils';
-import { MAX_PARALLEL_LLM_REQUESTS } from '../config/constants';
+import { generatePagePlan, generateSection } from '../../services/pageGenService';
+import { generateCompleteSite, shouldGenerateMultiPageSite } from '../../services/siteGenService';
+import { composePage } from '../../services/pageComposer';
+import { identifyEditTargets, executeEditPlan } from '../../services/pageEditService';
+import { parseSectionsFromFiles, hasPlaceholders, unwrapSectionCode } from '../../utils/sectionPlaceholders';
+import { composeMultiPageSite } from '../../utils/multiPageUtils';
+import { MAX_PARALLEL_LLM_REQUESTS } from '../../config/constants';
 
 export interface GenerationState {
   // Single-page state
