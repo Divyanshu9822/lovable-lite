@@ -6,6 +6,7 @@ export interface Message {
   generatedFiles?: GeneratedFiles;
   pagePlan?: PagePlan;
   editResult?: EditResult;
+  siteMap?: import('./multipage').SiteMap; // For multi-page results
 }
 
 export interface GeneratedFiles {
@@ -43,6 +44,9 @@ export interface PagePlan {
   sections: SectionPlan[];
   globalStyles?: string;
   globalScripts?: string;
+  // Multi-page specific fields
+  pageType?: 'home' | 'about' | 'services' | 'products' | 'contact' | 'blog' | 'pricing' | 'faq' | 'team' | 'portfolio' | 'careers';
+  url?: string;
 }
 
 export interface SectionPlan {
@@ -142,7 +146,7 @@ export interface Project {
   html: string;
   css: string;
   js: string;
-  plan?: PagePlan;
+  plan?: PagePlan | import('./multipage').SiteMap; // Can now store either single page plan or site map
   created_at: string;
   updated_at: string;
 }

@@ -7,8 +7,17 @@ import { UIState, createUISlice } from './slices/uiSlice';
 import { GenerationState, createGenerationSlice } from './slices/generationSlice';
 import { EditorState, createEditorSlice } from './slices/editorSlice';
 import { ProjectsState, createProjectsSlice } from './slices/projectsSlice';
+import { MultiPageState, createMultiPageSlice } from './slices/multiPageSlice';
 
-export interface AppState extends AuthState, ProjectState, ChatState, UIState, GenerationState, EditorState, ProjectsState {}
+export interface AppState extends 
+  AuthState, 
+  ProjectState, 
+  ChatState, 
+  UIState, 
+  GenerationState, 
+  EditorState, 
+  ProjectsState,
+  MultiPageState {}
 
 export const useAppStore = create<AppState>()(
   devtools(
@@ -20,6 +29,7 @@ export const useAppStore = create<AppState>()(
       ...createGenerationSlice(...args),
       ...createEditorSlice(...args),
       ...createProjectsSlice(...args),
+      ...createMultiPageSlice(...args),
     }),
     { name: 'onyx-store' }
   )

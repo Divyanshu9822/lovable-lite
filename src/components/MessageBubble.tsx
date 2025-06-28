@@ -1,11 +1,14 @@
 import React, { memo } from 'react';
 import { User, Bot } from 'lucide-react';
 import { Message, PageState } from '../types';
+import { MultiPageGenerationProgress as ProgressType } from '../types/multipage';
 import { GenerationProgress } from './GenerationProgress';
+import { MultiPageGenerationProgress } from './MultiPageGenerationProgress';
 
 interface MessageBubbleProps {
   message: Message;
   pageState?: PageState;
+  multiPageProgress?: ProgressType;
   onRegenerateSection?: (sectionId: string) => void;
 }
 
@@ -44,6 +47,30 @@ const PagePlanSummary = memo(({ pagePlan }: { pagePlan: { sections: Array<{ id: 
 
 PagePlanSummary.displayName = 'PagePlanSummary';
 
+// Memoized site map summary component
+const SiteMapSummary = memo(({ siteMap }: { siteMap: import('../types/multipage').SiteMap }) => (
+  <div className="bg-onyx-bg-primary border border-onyx-border rounded-lg p-3 mb-3">
+    <h4 className="text-sm font-medium text-onyx-text-primary mb-2">Site Structure</h4>
+    <div className="space-y-2">
+      <div className="text-xs text-onyx-text-secondary">
+        <strong>{siteMap.siteName}</strong> - {siteMap.pages.length} pages
+      </div>
+      <div className="grid grid-cols-1 gap-1">
+        {siteMap.pages.map((page, index) => (
+          <div key={page.id} className="flex items-center gap-2 text-xs">
+            <span className="w-4 h-4 bg-onyx-accent/20 rounded text-onyx-accent text-center leading-4 font-medium">
+              {index + 1}
+            </span>
+            <span className="text-onyx-text-secondary">{page.title} ({page.url})</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+));
+
+SiteMapSummary.displayName = 'SiteMapSummary';
+
 // Memoized edit result component
 const EditResultSummary = memo(({ editResult }: { editResult: { updatedSections?: Array<{ id: string; name: string }> } }) => {
   if (!editResult.updatedSections) return null;
@@ -67,7 +94,11 @@ const EditResultSummary = memo(({ editResult }: { editResult: { updatedSections?
 
 EditResultSummary.displayName = 'EditResultSummary';
 
-export const MessageBubble = memo(function MessageBubble({ message, pageState }: MessageBubbleProps) {
+export const MessageBubble = memo(function MessageBubble({ 
+  message, 
+  pageState, 
+  multiPageProgress 
+}: MessageBubbleProps) {
 
   if (message.type === 'user') {
     return <UserMessage content={message.content} />;
@@ -80,21 +111,36 @@ export const MessageBubble = memo(function MessageBubble({ message, pageState }:
           <Bot className="w-3.5 h-3.5 text-white" />
         </div>
         <div className="flex-1 min-w-0 w-full">
-          {/* Show generation progress only for the current loading message */}
+          {/* Show generation progress for current loading message */}
           {pageState && (pageState.isPlanning || pageState.isGenerating || pageState.isEditing) ? (
             <GenerationProgress pageState={pageState} />
-          ) : message.generatedFiles ? (
+          ) : multiPageProgress && (multiPageProgress.stage !== 'complete') ? (
+            <MultiPageGenerationProgress 
+              progress={multiPageProgress} 
+              siteName={message.siteMap?.siteName}
+            />
+          ) : message.generatedFiles || message.siteMap ? (
             <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
               <div className="space-y-3">
                 <div className="flex items-center gap-2 mb-3">
                   <div className="w-2 h-2 bg-onyx-accent rounded-full"></div>
                   <span className="text-sm font-medium text-onyx-text-primary">
-                  {message.editResult ? `Updated relevant section(s) successfully` : 'Generated Landing successfully'}
+                    {message.siteMap 
+                      ? `Generated ${message.siteMap.pages.length}-page site successfully`
+                      : message.editResult 
+                        ? `Updated relevant section(s) successfully` 
+                        : 'Generated Landing successfully'
+                    }
                   </span>
                 </div>
                 
-                {/* Page Plan Summary - Show for initial generation */}
-                {message.pagePlan && !message.editResult && (
+                {/* Site Map Summary - Show for multi-page generation */}
+                {message.siteMap && (
+                  <SiteMapSummary siteMap={message.siteMap} />
+                )}
+                
+                {/* Page Plan Summary - Show for single-page generation */}
+                {message.pagePlan && !message.editResult && !message.siteMap && (
                   <PagePlanSummary pagePlan={message.pagePlan} />
                 )}
 
@@ -105,9 +151,11 @@ export const MessageBubble = memo(function MessageBubble({ message, pageState }:
 
                 <div className="mt-3 p-3 bg-onyx-accent/10 border border-onyx-accent/30 rounded-lg">
                   <p className="text-xs text-onyx-text-primary">
-                    {message.editResult
-                      ? '✨ Your changes have been applied! You can continue making edits by describing what you\'d like to change.'
-                      : '🎉 Your landing page is ready! Each section was generated individually for maximum customization. Switch to the preview or code view to see and edit your files.'
+                    {message.siteMap
+                      ? '🎉 Your multi-page site is ready! Use the file explorer to navigate between pages and edit content. Switch to preview mode to see your site in action.'
+                      : message.editResult
+                        ? '✨ Your changes have been applied! You can continue making edits by describing what you\'d like to change.'
+                        : '🎉 Your landing page is ready! Each section was generated individually for maximum customization. Switch to the preview or code view to see and edit your files.'
                     }
                   </p>
                 </div>
