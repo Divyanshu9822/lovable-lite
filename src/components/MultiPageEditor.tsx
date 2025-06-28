@@ -106,7 +106,7 @@ export function MultiPageEditor({
 
   // Code Mode - Show file explorer and code editor side by side
   return (
-    <div className="h-full flex">
+    <div className="h-full flex bg-gray-900">
       {/* File Explorer */}
       <FileExplorer
         siteMap={siteMap}
@@ -115,23 +115,33 @@ export function MultiPageEditor({
       />
 
       {/* Code Editor Area */}
-      <div className="flex-1 flex flex-col">
-        {/* File name indicator */}
+      <div className="flex-1 flex flex-col bg-gray-900">
+        {/* File Tab */}
         {selectedFile && (
-          <div className="bg-onyx-bg-secondary border-b border-onyx-border px-4 py-2">
-            <div className="text-sm text-onyx-text-secondary">
-              {fileName}
+          <div className="bg-gray-800 border-b border-gray-700 px-4 py-2 flex items-center">
+            <div className="flex items-center gap-2 px-3 py-1 bg-gray-900 rounded-t text-sm font-mono text-gray-300 border-t-2 border-blue-500">
+              <span className="w-2 h-2 rounded-full bg-orange-400"></span>
+              <span>{fileName}</span>
             </div>
           </div>
         )}
 
         {/* Code Editor */}
-        <div className="flex-1">
-          <CodeEditor
-            language={editorLanguage}
-            value={editorContent}
-            onChange={handleCodeUpdate}
-          />
+        <div className="flex-1 bg-gray-900">
+          {selectedFile ? (
+            <CodeEditor
+              language={editorLanguage}
+              value={editorContent}
+              onChange={handleCodeUpdate}
+            />
+          ) : (
+            <div className="h-full flex items-center justify-center text-gray-500 font-mono">
+              <div className="text-center">
+                <div className="text-4xl mb-4">📁</div>
+                <p className="text-sm">Select a file to start editing</p>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

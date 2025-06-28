@@ -31,42 +31,43 @@ export function FileExplorer({ siteMap, onFileSelect, selectedFile }: FileExplor
   };
 
   return (
-    <div className="w-64 bg-onyx-surface border-r border-onyx-border h-full overflow-y-auto">
-      <div className="p-4 border-b border-onyx-border">
-        <h3 className="text-sm font-semibold text-onyx-text-primary uppercase tracking-wide">
-          Project Files
+    <div className="w-64 bg-gray-900 border-r border-gray-700 h-full overflow-y-auto font-mono text-sm">
+      {/* Header */}
+      <div className="px-3 py-2 border-b border-gray-700 bg-gray-800">
+        <h3 className="text-xs font-medium text-gray-300 uppercase tracking-wider">
+          Explorer
         </h3>
       </div>
       
-      <div className="p-2">
+      <div className="p-1">
         {/* Pages Folder */}
-        <div className="mb-2">
+        <div className="mb-1">
           <button
             onClick={() => toggleFolder('pages')}
-            className="flex items-center gap-2 w-full p-2 text-left hover:bg-onyx-bg-secondary rounded text-sm font-medium text-onyx-text-primary"
+            className="flex items-center gap-1 w-full px-2 py-1 text-left hover:bg-gray-800 rounded text-gray-300 transition-colors"
           >
             {expandedFolders.pages ? (
-              <ChevronDown className="w-4 h-4" />
+              <ChevronDown className="w-3 h-3 text-gray-500" />
             ) : (
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-3 h-3 text-gray-500" />
             )}
-            <Folder className="w-4 h-4 text-onyx-secondary" />
-            <span>pages</span>
+            <Folder className="w-3 h-3 text-blue-400" />
+            <span className="text-xs">pages</span>
           </button>
           
           {expandedFolders.pages && (
-            <div className="ml-6 space-y-1">
+            <div className="ml-4 space-y-0.5">
               {siteMap.pages.map(page => (
                 <button
                   key={page.id}
                   onClick={() => onFileSelect('html', page.id)}
-                  className={`flex items-center gap-2 w-full p-2 text-left rounded text-sm transition-colors ${
+                  className={`flex items-center gap-1 w-full px-2 py-1 text-left rounded text-xs transition-colors ${
                     isFileSelected('html', page.id)
-                      ? 'bg-onyx-primary/10 text-onyx-primary'
-                      : 'hover:bg-onyx-bg-secondary text-onyx-text-secondary'
+                      ? 'bg-blue-600 text-white'
+                      : 'hover:bg-gray-800 text-gray-300'
                   }`}
                 >
-                  <File className="w-4 h-4" />
+                  <File className="w-3 h-3 text-orange-400" />
                   <span>{getPageFileName(page.url)}</span>
                 </button>
               ))}
@@ -75,31 +76,31 @@ export function FileExplorer({ siteMap, onFileSelect, selectedFile }: FileExplor
         </div>
 
         {/* Global Styles */}
-        <div className="mb-2">
+        <div className="mb-1">
           <button
             onClick={() => onFileSelect('global-css')}
-            className={`flex items-center gap-2 w-full p-2 text-left rounded text-sm transition-colors ${
+            className={`flex items-center gap-1 w-full px-2 py-1 text-left rounded text-xs transition-colors ${
               isFileSelected('global-css')
-                ? 'bg-onyx-primary/10 text-onyx-primary'
-                : 'hover:bg-onyx-bg-secondary text-onyx-text-secondary'
+                ? 'bg-blue-600 text-white'
+                : 'hover:bg-gray-800 text-gray-300'
             }`}
           >
-            <File className="w-4 h-4 text-onyx-link" />
+            <File className="w-3 h-3 text-blue-400" />
             <span>style.css</span>
           </button>
         </div>
 
         {/* Global Scripts */}
-        <div className="mb-2">
+        <div className="mb-1">
           <button
             onClick={() => onFileSelect('global-js')}
-            className={`flex items-center gap-2 w-full p-2 text-left rounded text-sm transition-colors ${
+            className={`flex items-center gap-1 w-full px-2 py-1 text-left rounded text-xs transition-colors ${
               isFileSelected('global-js')
-                ? 'bg-onyx-primary/10 text-onyx-primary'
-                : 'hover:bg-onyx-bg-secondary text-onyx-text-secondary'
+                ? 'bg-blue-600 text-white'
+                : 'hover:bg-gray-800 text-gray-300'
             }`}
           >
-            <File className="w-4 h-4 text-onyx-warning" />
+            <File className="w-3 h-3 text-yellow-400" />
             <span>script.js</span>
           </button>
         </div>

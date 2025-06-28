@@ -18,9 +18,9 @@ const FILE_ICONS = {
 } as const;
 
 const FILE_COLORS = {
-  'index.html': 'text-onyx-warning',
-  'style.css': 'text-onyx-link',
-  'script.js': 'text-onyx-secondary'
+  'index.html': 'text-orange-400',
+  'style.css': 'text-blue-400',
+  'script.js': 'text-yellow-400'
 } as const;
 
 // Memoized file tab component
@@ -43,14 +43,15 @@ const FileTab = memo(({
   return (
     <button
       onClick={handleClick}
-      className={`flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors ${
+      className={`flex items-center gap-2 px-4 py-2 text-sm font-mono transition-colors border-r border-gray-700 ${
         isActive
-          ? 'bg-gray-900 text-white border-b-2 border-onyx-accent'
-          : 'text-onyx-text-disabled hover:text-white hover:bg-gray-700'
+          ? 'bg-gray-900 text-white border-t-2 border-blue-500'
+          : 'bg-gray-800 text-gray-400 hover:text-gray-300 hover:bg-gray-750'
       }`}
     >
-      <Icon className={`w-4 h-4 ${isActive ? colorClass : ''}`} />
-      {file.name}
+      <Icon className={`w-3 h-3 ${isActive ? colorClass : 'text-gray-500'}`} />
+      <span>{file.name}</span>
+      {isActive && <span className="w-2 h-2 rounded-full bg-orange-400 ml-1"></span>}
     </button>
   );
 });
@@ -90,12 +91,14 @@ export const FileEditor = memo(function FileEditor({ files, activeFile, onFileCh
     folding: true,
     lineDecorationsWidth: 10,
     lineNumbersMinChars: 3,
+    fontFamily: 'Monaco, Menlo, "Ubuntu Mono", monospace',
+    fontLigatures: true,
   }), []);
 
   return (
     <div className="h-full flex flex-col bg-gray-900">
       {/* File Tabs */}
-      <div className="flex bg-onyx-text-primary border-b border-onyx-border">
+      <div className="flex bg-gray-800 border-b border-gray-700 overflow-x-auto">
         {files.map((file) => (
           <FileTab
             key={file.name}
@@ -107,8 +110,8 @@ export const FileEditor = memo(function FileEditor({ files, activeFile, onFileCh
       </div>
 
       {/* Editor */}
-      <div className="flex-1">
-        {currentFile && (
+      <div className="flex-1 bg-gray-900">
+        {currentFile ? (
           <Editor
             height="100%"
             language={currentFile.language}
@@ -117,6 +120,13 @@ export const FileEditor = memo(function FileEditor({ files, activeFile, onFileCh
             theme="vs-dark"
             options={editorOptions}
           />
+        ) : (
+          <div className="h-full flex items-center justify-center text-gray-500 font-mono">
+            <div className="text-center">
+              <div className="text-4xl mb-4">📄</div>
+              <p className="text-sm">No file selected</p>
+            </div>
+          </div>
         )}
       </div>
     </div>

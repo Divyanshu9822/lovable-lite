@@ -25,10 +25,13 @@ export const CodeEditor = memo(function CodeEditor({ language, value, onChange }
     folding: true,
     lineDecorationsWidth: 10,
     lineNumbersMinChars: 3,
+    fontFamily: 'Monaco, Menlo, "Ubuntu Mono", monospace',
+    fontLigatures: true,
+    padding: { top: 16, bottom: 16 },
   };
 
   return (
-    <div className="h-full">
+    <div className="h-full bg-gray-900">
       <Editor
         height="100%"
         language={language}
