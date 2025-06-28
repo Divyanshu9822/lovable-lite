@@ -41,6 +41,11 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
     generationProgress,
     composedFiles,
 
+    // Multi-page
+    siteMap,
+    isGeneratingMultiPage,
+    multiPageProgress,
+
     // Project state
     currentProject,
     isLoadingProject,
@@ -140,6 +145,7 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
             isLoading={isLoading}
             currentLoadingMessageId={currentLoadingMessageId}
             pageState={pageState}
+            multiPageProgress={multiPageProgress}
             isCodeEditorCollapsed={isCodeEditorCollapsed}
             hasMessages={hasMessages}
             onSendMessage={sendMessage}
