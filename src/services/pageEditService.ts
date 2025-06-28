@@ -1,6 +1,6 @@
 import { PagePlan, Section, EditPlan } from '../types';
 import { formatCode } from './formatterService';
-import { createModel } from '../api/llm/geminiClient';
+import { createContentGenerator } from '../api/llm/geminiClient';
 import { runWithRetries, MAX_PARALLEL_EDIT_REQUESTS } from '../utils/retryWithLimit';
 import {
   EDIT_PLANNING_SYSTEM_PROMPT,
@@ -23,14 +23,11 @@ export async function identifyEditTargets(
 ): Promise<EditPlan> {
   return runWithRetries(
     async () => {
-      const model = createModel(EDIT_PLANNING_SYSTEM_PROMPT);
+      const generateContent = createContentGenerator(EDIT_PLANNING_SYSTEM_PROMPT);
       
       const contextPrompt = getEditPlanningPrompt(userPrompt, pagePlan);
 
-      const chat = model.startChat({ history: [] });
-      const result = await chat.sendMessage(contextPrompt);
-      const response = await result.response;
-      const responseText = response.text();
+      const responseText = await generateContent(contextPrompt);
       
       const parsedResponse = JSON.parse(responseText);
 
@@ -80,14 +77,11 @@ export async function regenerateSection(
 ): Promise<{ html: string; css: string; js: string; changeLog: string[] }> {
   return runWithRetries(
     async () => {
-      const model = createModel(SECTION_EDIT_SYSTEM_PROMPT);
+      const generateContent = createContentGenerator(SECTION_EDIT_SYSTEM_PROMPT);
       
       const contextPrompt = getEditSectionPrompt(userPrompt, section, pagePlan, allSections, editPlan);
 
-      const chat = model.startChat({ history: [] });
-      const result = await chat.sendMessage(contextPrompt);
-      const response = await result.response;
-      const responseText = response.text();
+      const responseText = await generateContent(contextPrompt);
       
       const parsedResponse = JSON.parse(responseText);
 

@@ -1,5 +1,5 @@
 import { PagePlan, SectionPlan, SectionType, Section } from '../types';
-import { createModel } from '../api/llm/geminiClient';
+import { createContentGenerator } from '../api/llm/geminiClient';
 import { runWithRetries } from '../utils/retryWithLimit';
 import { PAGE_PLANNING_SYSTEM_PROMPT, getPagePlanningPrompt } from '../prompts/pageGenPrompts';
 import { SECTION_GENERATION_SYSTEM_PROMPT, getSectionGenerationPrompt } from '../prompts/pageGenPrompts';
@@ -13,15 +13,9 @@ import { SECTION_GENERATION_SYSTEM_PROMPT, getSectionGenerationPrompt } from '..
 export async function generatePagePlan(prompt: string): Promise<PagePlan> {
   return runWithRetries(
     async () => {
-      const model = createModel(PAGE_PLANNING_SYSTEM_PROMPT);
+      const generateContent = createContentGenerator(PAGE_PLANNING_SYSTEM_PROMPT);
       
-      const chat = model.startChat({
-        history: [],
-      });
-
-      const result = await chat.sendMessage(getPagePlanningPrompt(prompt));
-      const response = await result.response;
-      const responseText = response.text();
+      const responseText = await generateContent(getPagePlanningPrompt(prompt));
       
       const parsedResponse = JSON.parse(responseText);
 
@@ -85,17 +79,11 @@ export async function generateSection(
 ): Promise<{ html: string; css: string; js: string }> {
   return runWithRetries(
     async () => {
-      const model = createModel(SECTION_GENERATION_SYSTEM_PROMPT);
+      const generateContent = createContentGenerator(SECTION_GENERATION_SYSTEM_PROMPT);
       
       const contextPrompt = getSectionGenerationPrompt(sectionPlan, pagePlan, originalPrompt, generatedSections);
 
-      const chat = model.startChat({
-        history: [],
-      });
-
-      const result = await chat.sendMessage(contextPrompt);
-      const response = await result.response;
-      const responseText = response.text();
+      const responseText = await generateContent(contextPrompt);
       
       const parsedResponse = JSON.parse(responseText);
 
