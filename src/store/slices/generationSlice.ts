@@ -1,7 +1,7 @@
 import { StateCreator } from 'zustand';
-import { PagePlan, Section, SectionPlan, SiteMap, MultiPageGenerationProgress, MultiPageFiles } from '../types';
+import { PagePlan, Section, SectionPlan, SiteMap, MultiPageGenerationProgress, MultiPageFiles } from '../../types';
 import { generatePagePlan, generateSection } from '../../services/pageGenService';
-import { generateCompleteSite, shouldGenerateMultiPageSite } from '../../services/siteGenService';
+import { generateSitePlan, generatePagePlanForSite, generateSectionForSite, shouldGenerateMultiPageSite } from '../../services/siteGenService';
 import { composePage } from '../../services/pageComposer';
 import { identifyEditTargets, executeEditPlan } from '../../services/pageEditService';
 import { parseSectionsFromFiles, hasPlaceholders, unwrapSectionCode } from '../../utils/sectionPlaceholders';
@@ -19,6 +19,7 @@ export interface GenerationState {
   multiPageFiles: MultiPageFiles | null;
   isGeneratingMultiPage: boolean;
   multiPageProgress: MultiPageGenerationProgress;
+  selectedFile: { type: 'html' | 'css' | 'js' | 'global-css' | 'global-js'; pageId?: string } | null;
   
   // Status flags
   isPlanning: boolean;
@@ -42,6 +43,7 @@ export interface GenerationState {
   getComposedMultiPageFiles: () => Promise<MultiPageFiles>;
   setComposedFiles: (files: { html: string; css: string; js: string } | null) => void;
   setMultiPageFiles: (files: MultiPageFiles | null) => void;
+  setSelectedFile: (type: string, pageId?: string) => void;
   hasGeneratedPage: () => boolean;
   isMultiPageProject: () => boolean;
   shouldUseMultiPageFlow: (prompt: string) => boolean;
@@ -70,6 +72,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       total: 0
     }
   },
+  selectedFile: null,
   isPlanning: false,
   isGenerating: false,
   isEditing: false,
@@ -244,60 +247,150 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     });
 
     try {
-      const siteMap = await generateCompleteSite(
-        prompt,
-        (stage, pageId, sectionId) => {
-          const currentState = get();
-          
-          if (stage === 'planning') {
-            set({
-              multiPageProgress: {
-                ...currentState.multiPageProgress,
-                stage: 'planning'
-              }
-            });
-          } else if (stage === 'pages') {
-            set({
-              multiPageProgress: {
-                ...currentState.multiPageProgress,
-                stage: 'pages',
-                totalPages: currentState.siteMap?.pages.length || 0
-              }
-            });
-          } else if (stage === 'sections' && pageId) {
-            const page = currentState.siteMap?.pages.find(p => p.id === pageId);
-            const totalSections = page?.sections?.length || 0;
-            const completedSections = page?.sections?.filter(s => s.isGenerated).length || 0;
-            
-            set({
-              multiPageProgress: {
-                ...currentState.multiPageProgress,
-                stage: 'sections',
-                currentPage: pageId,
-                currentSection: sectionId || null,
-                currentPageProgress: {
-                  current: completedSections,
-                  total: totalSections
-                }
-              }
-            });
-          } else if (stage === 'complete') {
-            set({
-              multiPageProgress: {
-                ...currentState.multiPageProgress,
-                stage: 'complete'
-              }
-            });
-          }
+      // Step 1: Generate site plan
+      set({
+        multiPageProgress: {
+          stage: 'planning',
+          currentPage: null,
+          currentSection: null,
+          completedPages: [],
+          totalPages: 0,
+          currentPageProgress: { current: 0, total: 0 }
         }
-      );
+      });
 
+      const siteMap = await generateSitePlan(prompt);
+      
       set({
         siteMap,
+        multiPageProgress: {
+          stage: 'pages',
+          currentPage: null,
+          currentSection: null,
+          completedPages: [],
+          totalPages: siteMap.pages.length,
+          currentPageProgress: { current: 0, total: 0 }
+        }
+      });
+
+      // Step 2: Generate each page with sections
+      const pagesWithContent = [];
+      
+      for (const pageInfo of siteMap.pages) {
+        set(state => ({
+          multiPageProgress: {
+            ...state.multiPageProgress,
+            stage: 'sections',
+            currentPage: pageInfo.title,
+            currentSection: null,
+            currentPageProgress: { current: 0, total: 0 }
+          }
+        }));
+
+        // Generate page plan for this specific page
+        const pagePlan = await generatePagePlanForSite(pageInfo, siteMap, prompt);
+        
+        // Initialize sections for this page
+        const pageSections: Section[] = [];
+        
+        set(state => ({
+          multiPageProgress: {
+            ...state.multiPageProgress,
+            currentPageProgress: { current: 0, total: pagePlan.sections.length }
+          }
+        }));
+
+        // Generate each section for this page
+        for (let i = 0; i < pagePlan.sections.length; i++) {
+          const sectionPlan = pagePlan.sections[i];
+          
+          set(state => ({
+            multiPageProgress: {
+              ...state.multiPageProgress,
+              currentSection: sectionPlan.name,
+              currentPageProgress: { current: i, total: pagePlan.sections.length }
+            }
+          }));
+
+          try {
+            const sectionContent = await generateSectionForSite(
+              sectionPlan,
+              pagePlan,
+              prompt,
+              pageSections,
+              siteMap
+            );
+            
+            const section: Section = {
+              id: sectionPlan.id,
+              type: sectionPlan.type,
+              name: sectionPlan.name,
+              html: sectionContent.html,
+              css: sectionContent.css,
+              js: sectionContent.js,
+              isGenerated: true,
+              isGenerating: false
+            };
+            
+            pageSections.push(section);
+          } catch (error) {
+            console.error(`Error generating section ${sectionPlan.name}:`, error);
+            
+            // Add error section
+            const errorSection: Section = {
+              id: sectionPlan.id,
+              type: sectionPlan.type,
+              name: sectionPlan.name,
+              html: `<section class="error-section"><h2>Failed to generate ${sectionPlan.name}</h2></section>`,
+              css: '.error-section { padding: 2rem; text-align: center; color: #e53e3e; }',
+              js: '',
+              isGenerated: false,
+              isGenerating: false
+            };
+            
+            pageSections.push(errorSection);
+          }
+        }
+        
+        // Add completed page
+        const pageWithSections = {
+          ...pageInfo,
+          sections: pageSections
+        };
+        
+        pagesWithContent.push(pageWithSections);
+        
+        // Update completed pages
+        set(state => ({
+          multiPageProgress: {
+            ...state.multiPageProgress,
+            completedPages: [...state.multiPageProgress.completedPages, pageInfo.id],
+            currentPageProgress: { current: pagePlan.sections.length, total: pagePlan.sections.length }
+          }
+        }));
+      }
+
+      // Step 3: Update site map with generated content
+      const completedSiteMap = {
+        ...siteMap,
+        pages: pagesWithContent
+      };
+
+      set({
+        siteMap: completedSiteMap,
+        selectedFile: { type: 'html', pageId: completedSiteMap.pages[0]?.id },
+        multiPageProgress: {
+          stage: 'complete',
+          currentPage: null,
+          currentSection: null,
+          completedPages: completedSiteMap.pages.map(p => p.id),
+          totalPages: completedSiteMap.pages.length,
+          currentPageProgress: { current: 0, total: 0 }
+        },
         isGeneratingMultiPage: false
       });
 
-      // Compose files for editor and preview
+      // Step 4: Compose files for editor and preview
       const composedFiles = await get().getComposedMultiPageFiles();
       set({ multiPageFiles: composedFiles });
 
@@ -550,6 +643,15 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     set({ multiPageFiles: files });
   },
 
+  setSelectedFile: (type: string, pageId?: string) => {
+    set({
+      selectedFile: {
+        type: type as 'html' | 'css' | 'js' | 'global-css' | 'global-js',
+        pageId
+      }
+    });
+  },
+
   hasGeneratedPage: () => {
     const { sections, siteMap } = get();
     return (sections.length > 0 && sections.some(s => s.isGenerated)) || (siteMap !== null);
@@ -576,6 +678,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         siteMap: pagePlan as SiteMap,
         sections: [],
         plan: undefined,
+        selectedFile: { type: 'html', pageId: (pagePlan as SiteMap).pages[0]?.id },
         isPlanning: false,
         isGenerating: false,
         isEditing: false,
@@ -667,6 +770,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         sections: restoredSections,
         plan: pagePlan as PagePlan,
         siteMap: null, // Clear multi-page state
+        selectedFile: null,
         isPlanning: false,
         isGenerating: false,
         isEditing: false,
@@ -682,6 +786,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         sections: [],
         plan: pagePlan as PagePlan,
         siteMap: null,
+        selectedFile: null,
         isPlanning: false,
         isGenerating: false,
         isEditing: false,
@@ -700,6 +805,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       sections: [],
       siteMap: null,
       multiPageFiles: null,
+      selectedFile: null,
       isPlanning: false,
       isGenerating: false,
       isEditing: false,

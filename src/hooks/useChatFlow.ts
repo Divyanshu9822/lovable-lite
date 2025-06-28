@@ -104,13 +104,17 @@ export function useChatFlow() {
     try {
       await generateMultiPageSite(prompt);
       
+      // Get the final site map from state
+      const finalState = useAppStore.getState();
+      const finalSiteMap = finalState.siteMap;
+      
       // Create success message with site map
       const successMessage: Message = {
         id: (Date.now() + 1).toString(),
         type: 'assistant',
-        content: `✅ Multi-page site generated successfully!\n\nCreated ${siteMap?.pages.length || 0} pages for your ${siteMap?.siteName || 'website'}. You can now preview each page and edit the content using the file explorer.`,
+        content: `✅ Multi-page site generated successfully!\n\nCreated ${finalSiteMap?.pages.length || 0} pages for your ${finalSiteMap?.siteName || 'website'}. You can now preview each page and edit the content using the file explorer.`,
         timestamp: new Date(),
-        siteMap: siteMap || undefined
+        siteMap: finalSiteMap || undefined
       };
       
       // Update the processing message with the success content
@@ -142,8 +146,7 @@ export function useChatFlow() {
     addMessage,
     setLoading,
     setError,
-    generateMultiPageSite,
-    siteMap
+    generateMultiPageSite
   ]);
 
   /**
