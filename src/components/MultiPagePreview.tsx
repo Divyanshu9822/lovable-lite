@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { SiteMap } from '../types';
+import { ExternalLink, Download, Globe, Maximize2, RotateCcw } from 'lucide-react';
 
 interface MultiPagePreviewProps {
   siteMap: SiteMap;
@@ -151,6 +152,53 @@ export function MultiPagePreview({ siteMap }: MultiPagePreviewProps) {
     }
   }, [currentUrl, siteMap.pages]);
 
+  // Handle refresh button click
+  const handleRefresh = useCallback(() => {
+    if (iframeRef.current) {
+      const iframe = iframeRef.current;
+      const doc = iframe.contentDocument || iframe.contentWindow?.document;
+      
+      if (doc) {
+        doc.open();
+        doc.write(previewContent);
+        doc.close();
+      }
+    }
+  }, [previewContent]);
+
+  // Handle pop-out preview
+  const handlePopOut = useCallback(() => {
+    const newWindow = window.open('', '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+    if (newWindow) {
+      newWindow.document.open();
+      newWindow.document.write(previewContent);
+      newWindow.document.close();
+      newWindow.document.title = `${currentPage?.title} - ${siteMap.siteName}`;
+    }
+  }, [previewContent, currentPage, siteMap]);
+
+  // Handle download
+  const handleDownload = useCallback(() => {
+    // Create a simple ZIP-like structure for download
+    const zipContent = `data:text/html;charset=utf-8,${encodeURIComponent(previewContent)}`;
+    const link = document.createElement('a');
+    link.href = zipContent;
+    link.download = `${currentPage?.title?.toLowerCase().replace(/\s+/g, '-') || 'page'}.html`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }, [previewContent, currentPage]);
+
+  // Handle deploy (placeholder)
+  const handleDeploy = useCallback(() => {
+    console.log('Deploy functionality would be implemented here');
+  }, []);
+
+  // Handle fullscreen toggle (placeholder)
+  const handleFullscreen = useCallback(() => {
+    console.log('Fullscreen functionality would be implemented here');
+  }, []);
+
   // Handle navigation messages from iframe
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -184,14 +232,16 @@ export function MultiPagePreview({ siteMap }: MultiPagePreviewProps) {
       {/* Minimal Browser-like Address Bar */}
       <div className="bg-onyx-bg-secondary border-b border-onyx-border p-3">
         <div className="flex items-center gap-3">
-          {/* Refresh button (visual only) */}
-          <button className="p-1 text-onyx-text-disabled hover:text-onyx-text-secondary transition-colors">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
+          {/* Refresh button */}
+          <button 
+            onClick={handleRefresh}
+            className="p-1.5 text-onyx-text-disabled hover:text-onyx-text-secondary transition-colors rounded hover:bg-onyx-bg-primary"
+            title="Refresh"
+          >
+            <RotateCcw className="w-4 h-4" />
           </button>
           
-          {/* URL Input Field */}
+          {/* URL Input Field - takes most space */}
           <div className="flex-1">
             <input
               type="text"
@@ -199,15 +249,47 @@ export function MultiPagePreview({ siteMap }: MultiPagePreviewProps) {
               onChange={handleUrlChange}
               onKeyPress={handleUrlKeyPress}
               placeholder="localhost:5173"
-              className="w-full px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono shadow-sm"
+              className="w-full px-4 py-2 bg-white border border-gray-300 rounded-full text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono shadow-sm"
             />
           </div>
           
-          {/* Security indicator (visual only) */}
-          <div className="flex items-center gap-1 text-onyx-text-disabled">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
+          {/* Tool buttons aligned to the right */}
+          <div className="flex items-center gap-1">
+            {/* Open in new tab */}
+            <button
+              onClick={handlePopOut}
+              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-primary rounded transition-colors"
+              title="Open in new tab"
+            >
+              <ExternalLink className="w-4 h-4" />
+            </button>
+
+            {/* Download */}
+            <button
+              onClick={handleDownload}
+              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-primary rounded transition-colors"
+              title="Download"
+            >
+              <Download className="w-4 h-4" />
+            </button>
+
+            {/* Deploy */}
+            <button
+              onClick={handleDeploy}
+              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-primary rounded transition-colors"
+              title="Deploy"
+            >
+              <Globe className="w-4 h-4" />
+            </button>
+
+            {/* Fullscreen */}
+            <button
+              onClick={handleFullscreen}
+              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-primary rounded transition-colors"
+              title="Fullscreen"
+            >
+              <Maximize2 className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </div>
