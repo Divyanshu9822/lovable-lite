@@ -59,7 +59,7 @@ export function FileExplorer({ siteMap, onFileSelect, selectedFile }: FileExplor
   return (
     <div className="w-64 bg-[#1e1e1e] border-r border-[#2d2d30] h-full overflow-y-auto font-mono text-[13px] leading-[18px]">
       {/* Header */}
-      <div className="px-4 py-3 border-b border-[#2d2d30] bg-[#252526]">
+      <div className="px-4 py-2.5 border-b border-[#2d2d30] bg-[#252526]">
         <h3 className="text-[11px] font-medium text-[#cccccc] uppercase tracking-[0.5px]">
           Explorer
         </h3>
