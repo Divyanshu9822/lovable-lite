@@ -1,10 +1,10 @@
 import { SiteMap, MultiPageFiles } from '../types';
-import { formatCode } from '../services/formatterService';
+import { formatCode } from './formatterService';
 
 /**
- * Composes a complete multi-page site from the site map
+ * Composes a complete site from the site map
  */
-export async function composeMultiPageSite(siteMap: SiteMap): Promise<MultiPageFiles> {
+export async function composeSite(siteMap: SiteMap): Promise<MultiPageFiles> {
   const pages: { [pageId: string]: { html: string; css: string; js: string } } = {};
   
   // Generate each page
@@ -100,19 +100,19 @@ export function getPageFileName(url: string, extension: 'html' | 'css' | 'js' = 
 }
 
 /**
- * Creates a ZIP-ready file structure for multi-page sites
+ * Creates a ZIP-ready file structure for sites
  */
-export function createMultiPageZipStructure(multiPageFiles: MultiPageFiles): { [fileName: string]: string } {
+export function createSiteZipStructure(siteFiles: MultiPageFiles): { [fileName: string]: string } {
   const zipFiles: { [fileName: string]: string } = {};
 
   // Add global files
-  zipFiles['style.css'] = multiPageFiles.globalStyles;
-  zipFiles['script.js'] = multiPageFiles.globalScripts;
+  zipFiles['style.css'] = siteFiles.globalStyles;
+  zipFiles['script.js'] = siteFiles.globalScripts;
 
   // Add page files - use the first page as index.html for now
-  const pageIds = Object.keys(multiPageFiles.pages);
+  const pageIds = Object.keys(siteFiles.pages);
   pageIds.forEach((pageId, index) => {
-    const pageFiles = multiPageFiles.pages[pageId];
+    const pageFiles = siteFiles.pages[pageId];
     const fileName = index === 0 ? 'index.html' : `${pageId}.html`;
     zipFiles[fileName] = pageFiles.html;
   });

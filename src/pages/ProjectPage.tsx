@@ -41,10 +41,10 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
     generationProgress,
     composedFiles,
 
-    // Multi-page
+    // Site
     siteMap,
-    isGeneratingMultiPage,
-    multiPageProgress,
+    isGeneratingSite,
+    siteProgress,
 
     // Project state
     currentProject,
@@ -61,7 +61,7 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
     showDeployModal,
 
     // Helper functions
-    isMultiPageProject
+    isSiteProject
   } = useAppStore();
 
   const { sendMessage } = useChatFlow();
@@ -148,7 +148,7 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
             isLoading={isLoading}
             currentLoadingMessageId={currentLoadingMessageId}
             pageState={pageState}
-            multiPageProgress={multiPageProgress}
+            siteProgress={siteProgress}
             isCodeEditorCollapsed={isCodeEditorCollapsed}
             hasMessages={hasMessages}
             onSendMessage={sendMessage}
@@ -162,7 +162,7 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
             isCodeEditorCollapsed={isCodeEditorCollapsed}
             isDeploying={isDeploying}
             hasGeneratedFiles={!!hasGeneratedFiles}
-            isMultiPageProject={isMultiPageProject()}
+            isSiteProject={isSiteProject()}
             onToggleCodeEditor={handleToggleCodeEditor}
             onDeploy={handleDeployToNetlify}
           />

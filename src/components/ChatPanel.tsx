@@ -8,7 +8,7 @@ interface ChatPanelProps {
   isLoading: boolean;
   currentLoadingMessageId: string | null;
   pageState: PageState;
-  multiPageProgress?: MultiPageGenerationProgress;
+  siteProgress?: MultiPageGenerationProgress;
   isCodeEditorCollapsed: boolean;
   hasMessages: boolean;
   onSendMessage: (message: string) => void;
@@ -21,7 +21,7 @@ export const ChatPanel = memo(function ChatPanel({
   isLoading,
   currentLoadingMessageId,
   pageState,
-  multiPageProgress,
+  siteProgress,
   isCodeEditorCollapsed,
   hasMessages,
   onSendMessage,
@@ -51,15 +51,15 @@ export const ChatPanel = memo(function ChatPanel({
                   message.type === 'assistant' &&
                   index === messages.length - 1);
 
-              const shouldShowMultiPageProgress = 
-                message.id === currentLoadingMessageId && multiPageProgress;
+              const shouldShowSiteProgress = 
+                message.id === currentLoadingMessageId && siteProgress;
 
               return (
                 <MessageBubble
                   key={message.id}
                   message={message}
                   pageState={shouldShowPageState ? pageState : undefined}
-                  multiPageProgress={shouldShowMultiPageProgress ? multiPageProgress : undefined}
+                  siteProgress={shouldShowSiteProgress ? siteProgress : undefined}
                   onRegenerateSection={onRegenerateSection}
                 />
               );
@@ -104,7 +104,7 @@ export const ChatPanel = memo(function ChatPanel({
                         timestamp: new Date(),
                       }}
                       pageState={pageState}
-                      multiPageProgress={multiPageProgress}
+                      siteProgress={siteProgress}
                     />
                   </div>
                 </div>

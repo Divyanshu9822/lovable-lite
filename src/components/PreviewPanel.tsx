@@ -2,7 +2,7 @@ import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react'
 import { SiteMap } from '../types';
 import { ExternalLink, Download, Globe, Maximize2, RotateCcw } from 'lucide-react';
 
-interface MultiPagePreviewProps {
+interface PreviewPanelProps {
   siteMap: SiteMap;
   onPopOut?: () => void;
   onDownload?: () => void;
@@ -10,13 +10,13 @@ interface MultiPagePreviewProps {
   onFullscreen?: () => void;
 }
 
-export function MultiPagePreview({ 
+export function PreviewPanel({ 
   siteMap, 
   onPopOut, 
   onDownload, 
   onDeploy, 
   onFullscreen 
-}: MultiPagePreviewProps) {
+}: PreviewPanelProps) {
   const [currentUrl, setCurrentUrl] = useState('/');
   const [inputValue, setInputValue] = useState('/');
   const iframeRef = useRef<HTMLIFrameElement>(null);

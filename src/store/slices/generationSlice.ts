@@ -1,24 +1,24 @@
 import { StateCreator } from 'zustand';
 import { PagePlan, Section, SectionPlan, SiteMap, MultiPageGenerationProgress, MultiPageFiles } from '../../types';
 import { generatePagePlan, generateSection } from '../../services/pageGenService';
-import { generateSitePlan, generatePagePlanForSite, generateSectionForSite, shouldGenerateMultiPageSite } from '../../services/siteGenService';
+import { generateSitePlan, generatePagePlanForSite, shouldGenerateSite } from '../../services/sitePlanner';
 import { composePage } from '../../services/pageComposer';
+import { composeSite } from '../../services/siteComposer';
 import { identifyEditTargets, executeEditPlan } from '../../services/pageEditService';
 import { parseSectionsFromFiles, hasPlaceholders, unwrapSectionCode } from '../../utils/sectionPlaceholders';
-import { composeMultiPageSite } from '../../utils/multiPageUtils';
 import { MAX_PARALLEL_LLM_REQUESTS } from '../../config/constants';
 
 export interface GenerationState {
-  // Single-page state
+  // Single-page state (legacy support)
   plan?: PagePlan;
   sections: Section[];
   composedFiles: { html: string; css: string; js: string } | null;
   
-  // Multi-page state
+  // Site state (unified approach)
   siteMap: SiteMap | null;
-  multiPageFiles: MultiPageFiles | null;
-  isGeneratingMultiPage: boolean;
-  multiPageProgress: MultiPageGenerationProgress;
+  siteFiles: MultiPageFiles | null;
+  isGeneratingSite: boolean;
+  siteProgress: MultiPageGenerationProgress;
   selectedFile: { type: 'html' | 'css' | 'js' | 'global-css' | 'global-js'; pageId?: string } | null;
   
   // Status flags
@@ -35,18 +35,18 @@ export interface GenerationState {
   
   // Actions
   generatePage: (prompt: string) => Promise<void>;
-  generateMultiPageSite: (prompt: string) => Promise<void>;
+  generateSite: (prompt: string) => Promise<void>;
   regenerateSection: (sectionId: string, originalPrompt: string) => Promise<void>;
   editSectionByPrompt: (userPrompt: string) => Promise<{ sectionId: string; sectionName: string; changeDescription: string }>;
   updateSection: (sectionId: string, updates: Partial<Section>) => void;
   getComposedPage: () => Promise<{ html: string; css: string; js: string }>;
-  getComposedMultiPageFiles: () => Promise<MultiPageFiles>;
+  getComposedSiteFiles: () => Promise<MultiPageFiles>;
   setComposedFiles: (files: { html: string; css: string; js: string } | null) => void;
-  setMultiPageFiles: (files: MultiPageFiles | null) => void;
+  setSiteFiles: (files: MultiPageFiles | null) => void;
   setSelectedFile: (type: string, pageId?: string) => void;
   hasGeneratedPage: () => boolean;
-  isMultiPageProject: () => boolean;
-  shouldUseMultiPageFlow: (prompt: string) => boolean;
+  isSiteProject: () => boolean;
+  shouldUseSiteFlow: (prompt: string) => boolean;
   restorePageStateFromFiles: (files: { html: string; css: string; js: string }, pagePlan?: PagePlan | SiteMap) => void;
   resetGenerationState: () => void;
   
@@ -59,9 +59,9 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
   sections: [],
   composedFiles: null,
   siteMap: null,
-  multiPageFiles: null,
-  isGeneratingMultiPage: false,
-  multiPageProgress: {
+  siteFiles: null,
+  isGeneratingSite: false,
+  siteProgress: {
     stage: 'planning',
     currentPage: null,
     currentSection: null,
@@ -233,10 +233,10 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     }
   },
 
-  generateMultiPageSite: async (prompt: string) => {
+  generateSite: async (prompt: string) => {
     set({
-      isGeneratingMultiPage: true,
-      multiPageProgress: {
+      isGeneratingSite: true,
+      siteProgress: {
         stage: 'planning',
         currentPage: null,
         currentSection: null,
@@ -249,7 +249,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     try {
       // Step 1: Generate site plan
       set({
-        multiPageProgress: {
+        siteProgress: {
           stage: 'planning',
           currentPage: null,
           currentSection: null,
@@ -263,7 +263,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       
       set({
         siteMap,
-        multiPageProgress: {
+        siteProgress: {
           stage: 'pages',
           currentPage: null,
           currentSection: null,
@@ -278,8 +278,8 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       
       for (const pageInfo of siteMap.pages) {
         set(state => ({
-          multiPageProgress: {
-            ...state.multiPageProgress,
+          siteProgress: {
+            ...state.siteProgress,
             stage: 'sections',
             currentPage: pageInfo.title,
             currentSection: null,
@@ -294,8 +294,8 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         const pageSections: Section[] = [];
         
         set(state => ({
-          multiPageProgress: {
-            ...state.multiPageProgress,
+          siteProgress: {
+            ...state.siteProgress,
             currentPageProgress: { current: 0, total: pagePlan.sections.length }
           }
         }));
@@ -305,21 +305,15 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
           const sectionPlan = pagePlan.sections[i];
           
           set(state => ({
-            multiPageProgress: {
-              ...state.multiPageProgress,
+            siteProgress: {
+              ...state.siteProgress,
               currentSection: sectionPlan.name,
               currentPageProgress: { current: i, total: pagePlan.sections.length }
             }
           }));
 
           try {
-            const sectionContent = await generateSectionForSite(
-              sectionPlan,
-              pagePlan,
-              prompt,
-              pageSections,
-              siteMap
-            );
+            const sectionContent = await generateSection(sectionPlan, pagePlan, prompt, pageSections);
             
             const section: Section = {
               id: sectionPlan.id,
@@ -362,9 +356,9 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         
         // Update completed pages
         set(state => ({
-          multiPageProgress: {
-            ...state.multiPageProgress,
-            completedPages: [...state.multiPageProgress.completedPages, pageInfo.id],
+          siteProgress: {
+            ...state.siteProgress,
+            completedPages: [...state.siteProgress.completedPages, pageInfo.id],
             currentPageProgress: { current: pagePlan.sections.length, total: pagePlan.sections.length }
           }
         }));
@@ -379,7 +373,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       set({
         siteMap: completedSiteMap,
         selectedFile: { type: 'html', pageId: completedSiteMap.pages[0]?.id },
-        multiPageProgress: {
+        siteProgress: {
           stage: 'complete',
           currentPage: null,
           currentSection: null,
@@ -387,18 +381,18 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
           totalPages: completedSiteMap.pages.length,
           currentPageProgress: { current: 0, total: 0 }
         },
-        isGeneratingMultiPage: false
+        isGeneratingSite: false
       });
 
       // Step 4: Compose files for editor and preview
-      const composedFiles = await get().getComposedMultiPageFiles();
-      set({ multiPageFiles: composedFiles });
+      const composedFiles = await get().getComposedSiteFiles();
+      set({ siteFiles: composedFiles });
 
     } catch (error) {
-      console.error('Error generating multi-page site:', error);
+      console.error('Error generating site:', error);
       set({
-        isGeneratingMultiPage: false,
-        multiPageProgress: {
+        isGeneratingSite: false,
+        siteProgress: {
           stage: 'planning',
           currentPage: null,
           currentSection: null,
@@ -626,21 +620,21 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     return await composePage(sectionsForComposition, plan);
   },
 
-  getComposedMultiPageFiles: async () => {
+  getComposedSiteFiles: async () => {
     const { siteMap } = get();
     if (!siteMap) {
       throw new Error('No site map available');
     }
 
-    return composeMultiPageSite(siteMap);
+    return composeSite(siteMap);
   },
 
   setComposedFiles: (files: { html: string; css: string; js: string } | null) => {
     set({ composedFiles: files });
   },
 
-  setMultiPageFiles: (files: MultiPageFiles | null) => {
-    set({ multiPageFiles: files });
+  setSiteFiles: (files: MultiPageFiles | null) => {
+    set({ siteFiles: files });
   },
 
   setSelectedFile: (type: string, pageId?: string) => {
@@ -657,23 +651,23 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     return (sections.length > 0 && sections.some(s => s.isGenerated)) || (siteMap !== null);
   },
 
-  isMultiPageProject: () => {
+  isSiteProject: () => {
     const { siteMap } = get();
     return siteMap !== null;
   },
 
-  shouldUseMultiPageFlow: (prompt: string) => {
-    return shouldGenerateMultiPageSite(prompt);
+  shouldUseSiteFlow: (prompt: string) => {
+    return shouldGenerateSite(prompt);
   },
 
   restorePageStateFromFiles: (files: { html: string; css: string; js: string }, pagePlan?: PagePlan | SiteMap) => {
     const currentState = get();
     
-    // Check if this is a SiteMap (multi-page project)
+    // Check if this is a SiteMap (site project)
     const isSiteMap = pagePlan && 'siteName' in pagePlan;
     
     if (isSiteMap) {
-      // Restore as multi-page project
+      // Restore as site project
       set({
         siteMap: pagePlan as SiteMap,
         sections: [],
@@ -682,9 +676,9 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         isPlanning: false,
         isGenerating: false,
         isEditing: false,
-        isGeneratingMultiPage: false,
+        isGeneratingSite: false,
         generationProgress: { current: 0, total: 0 },
-        multiPageProgress: {
+        siteProgress: {
           stage: 'complete',
           currentPage: null,
           currentSection: null,
@@ -694,12 +688,12 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         }
       });
       
-      // Compose multi-page files
-      get().getComposedMultiPageFiles().then(composedFiles => {
-        set({ multiPageFiles: composedFiles });
+      // Compose site files
+      get().getComposedSiteFiles().then(composedFiles => {
+        set({ siteFiles: composedFiles });
       });
       
-      console.log('Page state restored as multi-page project');
+      console.log('Page state restored as site project');
       return;
     }
     
@@ -769,12 +763,12 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       set({
         sections: restoredSections,
         plan: pagePlan as PagePlan,
-        siteMap: null, // Clear multi-page state
+        siteMap: null, // Clear site state
         selectedFile: null,
         isPlanning: false,
         isGenerating: false,
         isEditing: false,
-        isGeneratingMultiPage: false,
+        isGeneratingSite: false,
         generationProgress: {
           current: restoredSections.length,
           total: restoredSections.length
@@ -790,7 +784,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         isPlanning: false,
         isGenerating: false,
         isEditing: false,
-        isGeneratingMultiPage: false,
+        isGeneratingSite: false,
         generationProgress: {
           current: 0,
           total: 0
@@ -804,17 +798,17 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       plan: undefined,
       sections: [],
       siteMap: null,
-      multiPageFiles: null,
+      siteFiles: null,
       selectedFile: null,
       isPlanning: false,
       isGenerating: false,
       isEditing: false,
-      isGeneratingMultiPage: false,
+      isGeneratingSite: false,
       generationProgress: {
         current: 0,
         total: 0
       },
-      multiPageProgress: {
+      siteProgress: {
         stage: 'planning',
         currentPage: null,
         currentSection: null,

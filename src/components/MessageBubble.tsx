@@ -2,12 +2,12 @@ import React, { memo } from 'react';
 import { User, Bot } from 'lucide-react';
 import { Message, PageState, MultiPageGenerationProgress as ProgressType } from '../types';
 import { GenerationProgress } from './GenerationProgress';
-import { MultiPageGenerationProgress } from './MultiPageGenerationProgress';
+import { SiteGenerationProgress } from './SiteGenerationProgress';
 
 interface MessageBubbleProps {
   message: Message;
   pageState?: PageState;
-  multiPageProgress?: ProgressType;
+  siteProgress?: ProgressType;
   onRegenerateSection?: (sectionId: string) => void;
 }
 
@@ -96,7 +96,7 @@ EditResultSummary.displayName = 'EditResultSummary';
 export const MessageBubble = memo(function MessageBubble({ 
   message, 
   pageState, 
-  multiPageProgress 
+  siteProgress 
 }: MessageBubbleProps) {
 
   if (message.type === 'user') {
@@ -113,9 +113,9 @@ export const MessageBubble = memo(function MessageBubble({
           {/* Show generation progress for current loading message */}
           {pageState && (pageState.isPlanning || pageState.isGenerating || pageState.isEditing) ? (
             <GenerationProgress pageState={pageState} />
-          ) : multiPageProgress && (multiPageProgress.stage !== 'complete') ? (
-            <MultiPageGenerationProgress 
-              progress={multiPageProgress} 
+          ) : siteProgress && (siteProgress.stage !== 'complete') ? (
+            <SiteGenerationProgress 
+              progress={siteProgress} 
               siteName={message.siteMap?.siteName}
             />
           ) : message.generatedFiles || message.siteMap ? (
@@ -133,7 +133,7 @@ export const MessageBubble = memo(function MessageBubble({
                   </span>
                 </div>
                 
-                {/* Site Map Summary - Show for multi-page generation */}
+                {/* Site Map Summary - Show for site generation */}
                 {message.siteMap && (
                   <SiteMapSummary siteMap={message.siteMap} />
                 )}
@@ -151,7 +151,7 @@ export const MessageBubble = memo(function MessageBubble({
                 <div className="mt-3 p-3 bg-onyx-accent/10 border border-onyx-accent/30 rounded-lg">
                   <p className="text-xs text-onyx-text-primary">
                     {message.siteMap
-                      ? '🎉 Your multi-page site is ready! Use the file explorer to navigate between pages and edit content. Switch to preview mode to see your site in action.'
+                      ? '🎉 Your site is ready! Use the file explorer to navigate between pages and edit content. Switch to preview mode to see your site in action.'
                       : message.editResult
                         ? '✨ Your changes have been applied! You can continue making edits by describing what you\'d like to change.'
                         : '🎉 Your landing page is ready! Each section was generated individually for maximum customization. Switch to the preview or code view to see and edit your files.'

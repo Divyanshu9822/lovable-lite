@@ -1,7 +1,7 @@
 import React, { useEffect, memo, useCallback } from 'react';
 import { FileEditor } from './FileEditor';
 import { LivePreview } from './LivePreview';
-import { MultiPageEditor } from './MultiPageEditor';
+import { EditorPanel } from './EditorPanel';
 import { useAppStore } from '../store';
 import { GeneratedFiles } from '../types';
 import { Eye, Code, Download, ExternalLink, Globe, Loader2, Maximize2, PanelLeftClose, PanelLeft } from 'lucide-react';
@@ -35,28 +35,27 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
     setViewMode,
     setFullscreen,
     
-    // Multi-page state
+    // Site state
     siteMap,
-    multiPageFiles,
-    isMultiPageProject
+    siteFiles,
+    isSiteProject
   } = useAppStore();
 
   useEffect(() => {
-    if (generatedFiles && !isMultiPageProject()) {
+    if (generatedFiles && !isSiteProject()) {
       loadGeneratedFiles(generatedFiles);
     }
-  }, [generatedFiles, loadGeneratedFiles, isMultiPageProject]);
+  }, [generatedFiles, loadGeneratedFiles, isSiteProject]);
 
   const handleDownloadFiles = useCallback(async () => {
     try {
       await EnhancedPerformanceTracker.measureAsync('file-download', async () => {
-        if (isMultiPageProject() && multiPageFiles) {
-          // Handle multi-page download
-          // Create a simple ZIP with all files
+        if (isSiteProject() && siteFiles) {
+          // Handle site download
           const zipFiles = {
-            html: Object.values(multiPageFiles.pages)[0]?.html || '', // Use first page as main
-            css: multiPageFiles.globalStyles,
-            js: multiPageFiles.globalScripts
+            html: Object.values(siteFiles.pages)[0]?.html || '', // Use first page as main
+            css: siteFiles.globalStyles,
+            js: siteFiles.globalScripts
           };
           
           const zipBlob = await buildZip(zipFiles);
@@ -92,14 +91,14 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
     } catch (error) {
       console.error('Error creating zip file:', error);
     }
-  }, [generatedFiles, isMultiPageProject, multiPageFiles, siteMap]);
+  }, [generatedFiles, isSiteProject, siteFiles, siteMap]);
 
   const handlePopOutPreview = useCallback(() => {
-    if (isMultiPageProject() && multiPageFiles) {
-      // For multi-page, open the home page with proper styling
-      const homePage = Object.values(multiPageFiles.pages)[0];
+    if (isSiteProject() && siteFiles) {
+      // For sites, open the home page with proper styling
+      const homePage = Object.values(siteFiles.pages)[0];
       if (homePage) {
-        EnhancedPerformanceTracker.measureSync('multipage-preview-popout', () => {
+        EnhancedPerformanceTracker.measureSync('site-preview-popout', () => {
           const htmlContent = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -121,14 +120,14 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
         }
 
         /* Site-wide styles */
-        ${multiPageFiles.globalStyles || ''}
+        ${siteFiles.globalStyles || ''}
     </style>
 </head>
 <body>
     ${homePage.html}
     <script>
         // Global scripts
-        ${multiPageFiles.globalScripts || ''}
+        ${siteFiles.globalScripts || ''}
     </script>
 </body>
 </html>`;
@@ -192,7 +191,7 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
         }
       });
     }
-  }, [generatedFiles, files, isMultiPageProject, multiPageFiles, siteMap]);
+  }, [generatedFiles, files, isSiteProject, siteFiles, siteMap]);
 
   const handleDeployToNetlify = useCallback(() => {
     if (onDeploy) {
@@ -205,8 +204,8 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
   const handleCodeMode = useCallback(() => setViewMode('code'), [setViewMode]);
   const handleFullscreenToggle = useCallback(() => setFullscreen(!isFullscreen), [isFullscreen, setFullscreen]);
 
-  // Show multi-page editor if this is a multi-page project
-  if (isMultiPageProject() && siteMap) {
+  // Show site editor if this is a site project
+  if (isSiteProject() && siteMap) {
     return (
       <div className={`h-full flex flex-col ${isFullscreen ? 'fixed inset-0 z-50 bg-onyx-bg-primary' : ''}`}>
         {/* Header with controls */}
@@ -254,11 +253,21 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
             </div>
           </div>
           
+          <div className="flex items-center gap-1">
+            {/* Fullscreen Toggle */}
+            <button
+              onClick={handleFullscreenToggle}
+              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
+              title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            >
+              <Maximize2 className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
-        {/* Content Area - conditionally render based on view mode */}
+        {/* Content Area */}
         <div className="flex-1 min-h-0 overflow-hidden">
-          <MultiPageEditor 
+          <EditorPanel 
             siteMap={siteMap} 
             onPopOut={handlePopOutPreview}
             onDownload={handleDownloadFiles}

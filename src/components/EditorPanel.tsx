@@ -1,12 +1,12 @@
 import React, { useCallback, useMemo } from 'react';
 import { FileExplorer } from './FileExplorer';
-import { MultiPagePreview } from './MultiPagePreview';
+import { PreviewPanel } from './PreviewPanel';
 import { CodeEditor } from './CodeEditor';
 import { useAppStore } from '../store';
 import { SiteMap } from '../types';
 import { FileText, Palette, Code } from 'lucide-react';
 
-interface MultiPageEditorProps {
+interface EditorPanelProps {
   siteMap: SiteMap;
   onPopOut?: () => void;
   onDownload?: () => void;
@@ -26,13 +26,13 @@ const FILE_COLORS = {
   'html': 'text-orange-400'
 } as const;
 
-export function MultiPageEditor({ 
+export function EditorPanel({ 
   siteMap, 
   onPopOut, 
   onDownload, 
   onDeploy, 
   onFullscreen 
-}: MultiPageEditorProps) {
+}: EditorPanelProps) {
   const {
     selectedFile,
     viewMode,
@@ -48,7 +48,7 @@ export function MultiPageEditor({
 
     // For now, we'll handle updates through the store
     // In a full implementation, you'd want to update specific sections or page content
-    console.log('Code update for multi-page:', selectedFile, newCode);
+    console.log('Code update for site:', selectedFile, newCode);
   }, [selectedFile]);
 
   const editorContent = useMemo(() => {
@@ -126,7 +126,7 @@ export function MultiPageEditor({
     // Preview Mode - Only show the preview, no file explorer
     return (
       <div className="h-full">
-        <MultiPagePreview 
+        <PreviewPanel 
           siteMap={siteMap} 
           onPopOut={onPopOut}
           onDownload={onDownload}

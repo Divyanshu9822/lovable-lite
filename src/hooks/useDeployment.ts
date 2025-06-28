@@ -1,38 +1,37 @@
 import { useCallback } from 'react';
 import { useAppStore } from '../store';
 import { deployToNetlify } from '../services/netlifyApi';
-import { createMultiPageZipStructure } from '../utils/multiPageUtils';
 
 /**
  * Hook to handle deployment operations.
- * Manages Netlify deployment for both single-page and multi-page projects.
+ * Manages Netlify deployment for both single-page and site projects.
  * @returns Object containing deployment functions
  */
 export function useDeployment() {
   const {
     composedFiles,
-    multiPageFiles,
+    siteFiles,
     siteMap,
-    isMultiPageProject,
+    isSiteProject,
     setDeployment,
     showDeployModal,
   } = useAppStore();
 
   /**
    * Handles deployment of the current project to Netlify.
-   * Supports both single-page and multi-page projects.
+   * Supports both single-page and site projects.
    */
   const handleDeployToNetlify = useCallback(async () => {
-    const isMultiPage = isMultiPageProject();
+    const isSite = isSiteProject();
     
-    if (isMultiPage && multiPageFiles) {
-      // Handle multi-page deployment
+    if (isSite && siteFiles) {
+      // Handle site deployment
       setDeployment(true, null);
 
       try {
-        // For multi-page, we'll deploy the home page as index.html
+        // For sites, we'll deploy the home page as index.html
         // In a full implementation, you'd want to deploy all pages
-        const homePage = Object.values(multiPageFiles.pages)[0];
+        const homePage = Object.values(siteFiles.pages)[0];
         
         if (!homePage) {
           const errorResult = {
@@ -64,12 +63,12 @@ export function useDeployment() {
           },
           {
             name: 'style.css',
-            content: multiPageFiles.globalStyles,
+            content: siteFiles.globalStyles,
             language: 'css'
           },
           {
             name: 'script.js',
-            content: multiPageFiles.globalScripts,
+            content: siteFiles.globalScripts,
             language: 'javascript'
           }
         ];
@@ -128,7 +127,7 @@ export function useDeployment() {
       setDeployment(false, errorResult);
       showDeployModal(true);
     }
-  }, [composedFiles, multiPageFiles, siteMap, isMultiPageProject, setDeployment, showDeployModal]);
+  }, [composedFiles, siteFiles, siteMap, isSiteProject, setDeployment, showDeployModal]);
 
   return {
     handleDeployToNetlify,
