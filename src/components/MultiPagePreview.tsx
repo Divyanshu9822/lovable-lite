@@ -20,12 +20,6 @@ export function MultiPagePreview({ siteMap }: MultiPagePreviewProps) {
   const previewContent = useMemo(() => {
     if (!currentPage || !currentPage.sections) return '';
 
-    // Create navigation links for all pages
-    const navigationLinks = siteMap.pages.map(page => {
-      const isActive = page.url === currentUrl;
-      return `<a href="${page.url}" ${isActive ? 'class="active-nav"' : ''}>${page.title}</a>`;
-    }).join(' | ');
-
     const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -46,44 +40,6 @@ export function MultiPagePreview({ siteMap }: MultiPagePreviewProps) {
             color: #333;
         }
 
-        /* Navigation styles for preview */
-        .preview-nav {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            padding: 10px 20px;
-            border-bottom: 1px solid #e0e0e0;
-            z-index: 1000;
-            font-size: 14px;
-        }
-        
-        .preview-nav a {
-            color: #666;
-            text-decoration: none;
-            margin: 0 10px;
-            padding: 5px 10px;
-            border-radius: 4px;
-            transition: all 0.2s;
-        }
-        
-        .preview-nav a:hover {
-            background: #f0f0f0;
-            color: #333;
-        }
-        
-        .preview-nav a.active-nav {
-            background: #007acc;
-            color: white;
-        }
-        
-        /* Add top margin to body content to account for fixed nav */
-        body > *:first-child {
-            margin-top: 50px;
-        }
-
         /* Site-wide styles */
         ${siteMap.globalStyles || ''}
 
@@ -92,14 +48,10 @@ export function MultiPagePreview({ siteMap }: MultiPagePreviewProps) {
     </style>
 </head>
 <body>
-    <nav class="preview-nav">
-        ${navigationLinks}
-    </nav>
-    
     ${currentPage.sections.map(s => s.html).join('\n')}
     
     <script>
-        // Handle navigation clicks
+        // Handle navigation clicks for file-based routing
         document.addEventListener('click', function(e) {
             if (e.target.tagName === 'A' && e.target.href) {
                 e.preventDefault();
