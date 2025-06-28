@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback, memo, useMemo } from 'react';
 import { Send, Loader2 } from 'lucide-react';
 import { useAuthNavigation } from '../hooks/useAuthNavigation';
 
@@ -9,13 +9,13 @@ interface ChatInputProps {
   onAuthRequired?: () => void;
 }
 
-export function ChatInput({ onSendMessage, isLoading, hasGeneratedPage = false, onAuthRequired }: ChatInputProps) {
+export const ChatInput = memo(function ChatInput({ onSendMessage, isLoading, hasGeneratedPage = false, onAuthRequired }: ChatInputProps) {
   const [message, setMessage] = useState('');
   const { requireAuth } = useAuthNavigation({ 
     redirectOnUnauthenticated: false // Handle auth manually in this component
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = useCallback((e: React.FormEvent) => {
     e.preventDefault();
     if (message.trim() && !isLoading) {
       // Check if user is authenticated before proceeding
@@ -27,14 +27,26 @@ export function ChatInput({ onSendMessage, isLoading, hasGeneratedPage = false, 
       onSendMessage(message.trim());
       setMessage('');
     }
-  };
+  }, [message, isLoading, requireAuth, onAuthRequired, onSendMessage]);
 
-  const getPlaceholder = () => {
-    if (hasGeneratedPage) {
-      return "Describe the changes you'd like to make...";
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmit(e);
     }
-    return "Describe the landing page you want to create...";
-  };
+  }, [handleSubmit]);
+
+  const handleChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setMessage(e.target.value);
+  }, []);
+
+  const placeholder = useMemo(() => {
+    return hasGeneratedPage 
+      ? "Describe the changes you'd like to make..."
+      : "Describe the landing page you want to create...";
+  }, [hasGeneratedPage]);
+
+  const hasMessage = useMemo(() => message.trim().length > 0, [message]);
 
   return (
     <div className="p-6">
@@ -42,20 +54,15 @@ export function ChatInput({ onSendMessage, isLoading, hasGeneratedPage = false, 
         <div className="relative">
           <textarea
             value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder={getPlaceholder()}
+            onChange={handleChange}
+            placeholder={placeholder}
             className="w-full p-4 pr-16 min-h-40 border border-onyx-border rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-onyx-highlight focus:border-onyx-highlight transition-all text-sm bg-onyx-surface text-onyx-text-primary placeholder-onyx-text-disabled"
             disabled={isLoading}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                handleSubmit(e);
-              }
-            }}
+            onKeyDown={handleKeyDown}
           />
 
           {/* Conditionally render Send button only when there's a message */}
-          {message.trim().length > 0 && (
+          {hasMessage && (
             <button
               type="submit"
               disabled={isLoading}
@@ -73,4 +80,4 @@ export function ChatInput({ onSendMessage, isLoading, hasGeneratedPage = false, 
       </form>
     </div>
   );
-}
+});

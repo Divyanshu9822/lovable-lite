@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, memo, useCallback } from 'react';
 import { FileEditor } from './FileEditor';
 import { LivePreview } from './LivePreview';
 import { useAppStore } from '../store';
@@ -6,6 +6,7 @@ import { GeneratedFiles } from '../types';
 import { Eye, Code, Download, ExternalLink, Globe, Loader2, Maximize2, PanelLeftClose, PanelLeft } from 'lucide-react';
 import { buildZip } from '../utils/buildZip';
 import { prepareFilesForExport, prepareFilesForPreview } from '../utils/previewUtils';
+import { EnhancedPerformanceTracker } from './common/PerformanceTracker';
 
 interface EditorAndPreviewPanelProps {
   generatedFiles?: GeneratedFiles;
@@ -15,7 +16,7 @@ interface EditorAndPreviewPanelProps {
   isDeploying?: boolean;
 }
 
-export function EditorAndPreviewPanel({
+export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
   generatedFiles,
   isCodeEditorCollapsed = false,
   onToggleCodeEditor,
@@ -40,95 +41,104 @@ export function EditorAndPreviewPanel({
     }
   }, [generatedFiles, loadGeneratedFiles]);
 
-  const handleDownloadFiles = async () => {
+  const handleDownloadFiles = useCallback(async () => {
     if (generatedFiles) {
       try {
-        // Prepare files for export (remove placeholders)
-        const cleanFiles = prepareFilesForExport(generatedFiles);
-        
-        const zipBlob = await buildZip({
-          html: cleanFiles.html,
-          css: cleanFiles.css,
-          js: cleanFiles.js
+        await EnhancedPerformanceTracker.measureAsync('file-download', async () => {
+          // Prepare files for export (remove placeholders)
+          const cleanFiles = prepareFilesForExport(generatedFiles);
+          
+          const zipBlob = await buildZip({
+            html: cleanFiles.html,
+            css: cleanFiles.css,
+            js: cleanFiles.js
+          });
+          
+          const url = URL.createObjectURL(zipBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'onyx-landing-page.zip';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
         });
-        
-        const url = URL.createObjectURL(zipBlob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'onyx-landing-page.zip';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
       } catch (error) {
         console.error('Error creating zip file:', error);
       }
     }
-  };
+  }, [generatedFiles]);
 
-  const handlePopOutPreview = () => {
+  const handlePopOutPreview = useCallback(() => {
     if (!generatedFiles) return;
 
-    const htmlFile = files.find(f => f.name === 'index.html');
-    const cssFile = files.find(f => f.name === 'style.css');
-    const jsFile = files.find(f => f.name === 'script.js');
+    EnhancedPerformanceTracker.measureSync('preview-popout', () => {
+      const htmlFile = files.find(f => f.name === 'index.html');
+      const cssFile = files.find(f => f.name === 'style.css');
+      const jsFile = files.find(f => f.name === 'script.js');
 
-    if (htmlFile) {
-      // Prepare files for preview (remove placeholders)
-      const cleanFiles = prepareFilesForPreview({
-        html: htmlFile.content,
-        css: cssFile?.content || '',
-        js: jsFile?.content || ''
-      });
-      
-      // Start with the cleaned HTML content
-      let htmlContent = cleanFiles.html;
-      
-      // Remove any existing external CSS/JS references
-      htmlContent = htmlContent.replace(/<link[^>]*rel=["']stylesheet["'][^>]*>/gi, '');
-      htmlContent = htmlContent.replace(/<link[^>]*href=["']style\.css["'][^>]*>/gi, '');
-      htmlContent = htmlContent.replace(/<script[^>]*src=["']script\.js["'][^>]*><\/script>/gi, '');
-      
-      // Inject CSS directly into the head
-      if (cleanFiles.css && cleanFiles.css.trim()) {
-        const cssTag = `<style>${cleanFiles.css}</style>`;
-        if (htmlContent.includes('</head>')) {
-          htmlContent = htmlContent.replace('</head>', `  ${cssTag}\n</head>`);
-        } else if (htmlContent.includes('<head>')) {
-          htmlContent = htmlContent.replace('<head>', `<head>\n  ${cssTag}`);
-        } else {
-          // If no head tag, add one
-          htmlContent = htmlContent.replace('<html>', `<html>\n<head>\n  ${cssTag}\n</head>`);
+      if (htmlFile) {
+        // Prepare files for preview (remove placeholders)
+        const cleanFiles = prepareFilesForPreview({
+          html: htmlFile.content,
+          css: cssFile?.content || '',
+          js: jsFile?.content || ''
+        });
+        
+        // Start with the cleaned HTML content
+        let htmlContent = cleanFiles.html;
+        
+        // Remove any existing external CSS/JS references
+        htmlContent = htmlContent.replace(/<link[^>]*rel=["']stylesheet["'][^>]*>/gi, '');
+        htmlContent = htmlContent.replace(/<link[^>]*href=["']style\.css["'][^>]*>/gi, '');
+        htmlContent = htmlContent.replace(/<script[^>]*src=["']script\.js["'][^>]*><\/script>/gi, '');
+        
+        // Inject CSS directly into the head
+        if (cleanFiles.css && cleanFiles.css.trim()) {
+          const cssTag = `<style>${cleanFiles.css}</style>`;
+          if (htmlContent.includes('</head>')) {
+            htmlContent = htmlContent.replace('</head>', `  ${cssTag}\n</head>`);
+          } else if (htmlContent.includes('<head>')) {
+            htmlContent = htmlContent.replace('<head>', `<head>\n  ${cssTag}`);
+          } else {
+            // If no head tag, add one
+            htmlContent = htmlContent.replace('<html>', `<html>\n<head>\n  ${cssTag}\n</head>`);
+          }
+        }
+        
+        // Inject JavaScript directly before closing body tag
+        if (cleanFiles.js && cleanFiles.js.trim()) {
+          const jsTag = `<script>${cleanFiles.js}</script>`;
+          if (htmlContent.includes('</body>')) {
+            htmlContent = htmlContent.replace('</body>', `  ${jsTag}\n</body>`);
+          } else {
+            // If no body tag, add the script at the end
+            htmlContent = htmlContent + `\n${jsTag}`;
+          }
+        }
+
+        // Create a new window and write the HTML content
+        const newWindow = window.open('', '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+        if (newWindow) {
+          newWindow.document.open();
+          newWindow.document.write(htmlContent);
+          newWindow.document.close();
+          newWindow.document.title = 'Generated Website Preview';
         }
       }
-      
-      // Inject JavaScript directly before closing body tag
-      if (cleanFiles.js && cleanFiles.js.trim()) {
-        const jsTag = `<script>${cleanFiles.js}</script>`;
-        if (htmlContent.includes('</body>')) {
-          htmlContent = htmlContent.replace('</body>', `  ${jsTag}\n</body>`);
-        } else {
-          // If no body tag, add the script at the end
-          htmlContent = htmlContent + `\n${jsTag}`;
-        }
-      }
+    });
+  }, [generatedFiles, files]);
 
-      // Create a new window and write the HTML content
-      const newWindow = window.open('', '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
-      if (newWindow) {
-        newWindow.document.open();
-        newWindow.document.write(htmlContent);
-        newWindow.document.close();
-        newWindow.document.title = 'Generated Website Preview';
-      }
-    }
-  };
-
-  const handleDeployToNetlify = () => {
+  const handleDeployToNetlify = useCallback(() => {
     if (onDeploy) {
       onDeploy();
     }
-  };
+  }, [onDeploy]);
+
+  // Memoized view mode handlers
+  const handlePreviewMode = useCallback(() => setViewMode('preview'), [setViewMode]);
+  const handleCodeMode = useCallback(() => setViewMode('code'), [setViewMode]);
+  const handleFullscreenToggle = useCallback(() => setFullscreen(!isFullscreen), [isFullscreen, setFullscreen]);
 
 
   return (
@@ -139,7 +149,7 @@ export function EditorAndPreviewPanel({
           {/* View Mode Toggle */}
           <div className="flex items-center bg-onyx-bg-secondary rounded-md p-0.5">
             <button
-              onClick={() => setViewMode('preview')}
+              onClick={handlePreviewMode}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-all ${
                 viewMode === 'preview'
                   ? 'bg-onyx-surface text-onyx-text-primary shadow-sm'
@@ -150,7 +160,7 @@ export function EditorAndPreviewPanel({
               Preview
             </button>
             <button
-              onClick={() => setViewMode('code')}
+              onClick={handleCodeMode}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-all ${
                 viewMode === 'code'
                   ? 'bg-onyx-surface text-onyx-text-primary shadow-sm'
@@ -214,7 +224,7 @@ export function EditorAndPreviewPanel({
 
           {/* Fullscreen Toggle */}
           <button
-            onClick={() => setFullscreen(!isFullscreen)}
+            onClick={handleFullscreenToggle}
             className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
             title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
           >
@@ -243,4 +253,4 @@ export function EditorAndPreviewPanel({
       </div>
     </div>
   );
-}
+});

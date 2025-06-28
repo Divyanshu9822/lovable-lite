@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { memo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
 import { useAuthNavigation } from '../hooks/useAuthNavigation';
 import { ChatInput } from '../components/ChatInput';
+import { EnhancedPerformanceTracker } from '../components/common/PerformanceTracker';
 import biglogo from '../assets/biglogo.png';
 import bg from '../assets/bg.png';
 
@@ -10,7 +11,7 @@ interface LandingPageProps {
   onAuthRequired: () => void;
 }
 
-export function LandingPage({ onAuthRequired }: LandingPageProps) {
+export const LandingPage = memo(function LandingPage({ onAuthRequired }: LandingPageProps) {
   const navigate = useNavigate();
   const { requireAuth, authLoading } = useAuthNavigation({ 
     redirectOnUnauthenticated: false // Don't redirect on landing page
@@ -27,7 +28,7 @@ export function LandingPage({ onAuthRequired }: LandingPageProps) {
 
   const { isCreatingProject, setCreatingProject } = useAppStore();
 
-  const handleSendMessage = async (content: string) => {
+  const handleSendMessage = useCallback(async (content: string) => {
     if (!requireAuth(() => {})) {
       onAuthRequired();
       return;
@@ -39,14 +40,16 @@ export function LandingPage({ onAuthRequired }: LandingPageProps) {
       clearChat();
       clearProject();
       
-      // Create new project and navigate to it
-      const project = await createProject(content);
+      // Create new project and navigate to it with performance tracking
+      const project = await EnhancedPerformanceTracker.measureAsync('project-creation', () => 
+        createProject(content)
+      );
       navigate(`/project/${project.id}`);
     } catch (error) {
       console.error('Failed to create project:', error);
       setCreatingProject(false);
     }
-  };
+  }, [requireAuth, onAuthRequired, setCreatingProject, clearChat, clearProject, createProject, navigate]);
 
   return (
     <div
@@ -94,4 +97,4 @@ export function LandingPage({ onAuthRequired }: LandingPageProps) {
       )}
     </div>
   );
-}
+});

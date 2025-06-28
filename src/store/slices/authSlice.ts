@@ -11,7 +11,7 @@ export interface AuthState {
   // Actions
   signInWithGitHub: () => Promise<void>;
   signOut: () => Promise<void>;
-  initializeAuth: () => void;
+  initializeAuth: () => (() => void);
 }
 
 export const createAuthSlice: StateCreator<AuthState> = (set, get) => ({

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, memo } from 'react';
 import { useAppStore } from '../store';
 import { useChatFlow } from '../hooks/useChatFlow';
 import { useProjectInitializer } from '../hooks/useProjectInitializer';
@@ -10,6 +10,7 @@ import { ProjectLoader } from '../components/ProjectLoader';
 import { ChatPanel } from '../components/ChatPanel';
 import { WorkspacePanel } from '../components/WorkspacePanel';
 import { DeploymentModal } from '../components/DeploymentModal';
+import { EnhancedPerformanceTracker } from '../components/common/PerformanceTracker';
 import bg from '../assets/bg.png';
 
 interface ProjectPageProps {
@@ -17,7 +18,7 @@ interface ProjectPageProps {
   header?: React.ReactNode;
 }
 
-export function ProjectPage({ onAuthRequired, header }: ProjectPageProps) {
+export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }: ProjectPageProps) {
   // Custom hooks for business logic
   const { shouldShowLoader } = useAuthNavigation();
   const { projectProcessedRef, startGenerationWithPrompt } = useProjectInitializer();
@@ -57,15 +58,20 @@ export function ProjectPage({ onAuthRequired, header }: ProjectPageProps) {
 
   const { sendMessage } = useChatFlow();
 
-  // Compose pageState for components that still need it
-  const pageState = useMemo(() => ({
-    plan,
-    sections,
-    isPlanning,
-    isGenerating,
-    isEditing,
-    generationProgress
-  }), [plan, sections, isPlanning, isGenerating, isEditing, generationProgress]);
+  // Compose pageState for components that still need it - memoized for performance
+  const pageState = useMemo(() => {
+    EnhancedPerformanceTracker.startMeasure('pageState-composition');
+    const state = {
+      plan,
+      sections,
+      isPlanning,
+      isGenerating,
+      isEditing,
+      generationProgress
+    };
+    EnhancedPerformanceTracker.endMeasure('pageState-composition');
+    return state;
+  }, [plan, sections, isPlanning, isGenerating, isEditing, generationProgress]);
 
   // Handle project initialization after it's loaded
   useEffect(() => {
@@ -160,4 +166,4 @@ export function ProjectPage({ onAuthRequired, header }: ProjectPageProps) {
       />
     </div>
   );
-}
+});
