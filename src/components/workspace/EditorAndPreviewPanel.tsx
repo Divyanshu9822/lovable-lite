@@ -53,10 +53,20 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
 
   const handlePopOutPreview = useCallback(() => {
     if (siteFiles && siteMap) {
-      // For sites, open the home page with proper styling
+      // For sites, open the home page with complete styling
       const homePage = Object.values(siteFiles.pages)[0];
       if (homePage) {
         EnhancedPerformanceTracker.measureSync('site-preview-popout', () => {
+          // Collect all CSS from all pages for complete styling
+          const allPageStyles = Object.values(siteFiles.pages)
+            .map(page => page.css)
+            .join('\n\n');
+
+          // Collect all JS from all pages for complete functionality
+          const allPageScripts = Object.values(siteFiles.pages)
+            .map(page => page.js)
+            .join('\n\n');
+
           const htmlContent = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -79,13 +89,32 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
 
         /* Site-wide styles */
         ${siteFiles.globalStyles || ''}
+
+        /* All page styles for complete styling */
+        ${allPageStyles}
     </style>
 </head>
 <body>
     ${homePage.html}
     <script>
+        // Handle navigation for pop-out preview
+        document.addEventListener('click', function(e) {
+            if (e.target.tagName === 'A' && e.target.href) {
+                const url = new URL(e.target.href);
+                // For external links, open in new tab
+                if (url.origin !== window.location.origin) {
+                    e.preventDefault();
+                    window.open(e.target.href, '_blank');
+                }
+                // For internal links, allow normal navigation (will show 404 but that's expected for pop-out)
+            }
+        });
+
         // Global scripts
         ${siteFiles.globalScripts || ''}
+
+        // All page scripts for complete functionality
+        ${allPageScripts}
     </script>
 </body>
 </html>`;

@@ -26,9 +26,19 @@ export function PreviewPanel({
     return siteMap.pages.find(p => p.url === currentUrl) || siteMap.pages[0];
   }, [siteMap.pages, currentUrl]);
 
-  // Generate preview content for the current page
+  // Generate preview content for the current page with proper navigation
   const previewContent = useMemo(() => {
     if (!currentPage || !currentPage.sections) return '';
+
+    // Collect all CSS from all pages for complete styling
+    const allPageStyles = siteMap.pages
+      .flatMap(page => page.sections?.map(s => s.css || '') || [])
+      .join('\n');
+
+    // Collect all JS from all pages for complete functionality
+    const allPageScripts = siteMap.pages
+      .flatMap(page => page.sections?.map(s => s.js || '') || [])
+      .join('\n');
 
     const html = `<!DOCTYPE html>
 <html lang="en">
@@ -53,34 +63,50 @@ export function PreviewPanel({
         /* Site-wide styles */
         ${siteMap.globalStyles || ''}
 
-        /* Page-specific styles */
-        ${currentPage.sections.map(s => s.css || '').join('\n')}
+        /* All page styles for complete styling */
+        ${allPageStyles}
     </style>
 </head>
 <body>
     ${currentPage.sections.map(s => s.html).join('\n')}
     
     <script>
-        // Handle navigation clicks for file-based routing
+        // Handle navigation clicks for proper routing within preview
         document.addEventListener('click', function(e) {
             if (e.target.tagName === 'A' && e.target.href) {
                 e.preventDefault();
                 const url = new URL(e.target.href);
-                const pathname = url.pathname;
+                let pathname = url.pathname;
                 
-                // Post message to parent window to update URL
-                window.parent.postMessage({
-                    type: 'navigate',
-                    url: pathname
-                }, '*');
+                // Convert file-based URLs to route-based URLs
+                if (pathname.endsWith('.html')) {
+                    if (pathname === '/index.html') {
+                        pathname = '/';
+                    } else {
+                        pathname = '/' + pathname.replace('.html', '');
+                    }
+                }
+                
+                // Check if this is a valid page in our site
+                const validPages = ${JSON.stringify(siteMap.pages.map(p => p.url))};
+                if (validPages.includes(pathname)) {
+                    // Post message to parent window to update URL
+                    window.parent.postMessage({
+                        type: 'navigate',
+                        url: pathname
+                    }, '*');
+                } else {
+                    // For external links, open in new tab
+                    window.open(e.target.href, '_blank');
+                }
             }
         });
         
         // Global scripts
         ${siteMap.globalScripts || ''}
         
-        // Page-specific scripts
-        ${currentPage.sections.map(s => s.js || '').join('\n')}
+        // All page scripts for complete functionality
+        ${allPageScripts}
     </script>
 </body>
 </html>`;
@@ -128,7 +154,7 @@ export function PreviewPanel({
     }
   }, [previewContent]);
 
-  // Handle pop-out preview
+  // Handle pop-out preview with complete styling
   const handlePopOut = useCallback(() => {
     if (onPopOut) {
       onPopOut();

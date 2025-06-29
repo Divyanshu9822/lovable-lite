@@ -42,11 +42,18 @@ URL Structure:
 - Other pages: "/about", "/contact", "/services", etc.
 - Keep URLs simple and SEO-friendly
 
+Navigation Guidelines:
+- Ensure all internal links use proper relative URLs
+- For navigation menus, use href="/about" not href="about.html"
+- Make sure navigation is consistent across all pages
+- Include proper navigation structure in header/footer sections
+
 IMPORTANT:
 - Return ONLY the JSON object, no explanations or markdown
 - Include appropriate pages for the specific domain and business type
 - Ensure all pages have clear purposes and logical flow
-- Consider user journey and conversion goals`;
+- Consider user journey and conversion goals
+- Plan for proper internal linking and navigation`;
 
 /**
  * Generates the site planning prompt with user request
@@ -59,12 +66,13 @@ Consider:
 - What type of business/organization is this for?
 - What pages would be essential for this use case?
 - What would be the logical user journey?
+- How should internal navigation work between pages?
 
-Create an appropriate site structure with the right pages for this specific request.`;
+Create an appropriate site structure with the right pages for this specific request. Ensure all internal navigation uses proper relative URLs (e.g., "/about" not "about.html").`;
 };
 
 /**
- * Enhanced section generation prompt with site context
+ * Enhanced section generation prompt with site context and navigation awareness
  */
 export const getSiteAwareSectionPrompt = (
   sectionPlan: any,
@@ -74,7 +82,7 @@ export const getSiteAwareSectionPrompt = (
   siteContext: SiteMap
 ): string => {
   const pageLinks = siteContext.pages.map(page => 
-    `- ${page.title}: Link using "${page.url === '/' ? 'index.html' : page.url.replace('/', '') + '.html'}"`
+    `- ${page.title}: Use href="${page.url}" (e.g., href="/about" for About page)`
   ).join('\n');
   
   return `
@@ -107,11 +115,25 @@ ${pageLinks}
 Already Generated Sections on This Page:
 ${generatedSections.length > 0 ? generatedSections.map(s => `- ${s.name}`).join('\n') : 'None yet'}
 
-Generate the HTML, CSS, and JavaScript for this section. When creating navigation or links to other pages in the site, use the file names provided above (e.g., "about.html", "contact.html"). Ensure the section fits well with the overall site design and page purpose.
+Generate the HTML, CSS, and JavaScript for this section. When creating navigation or links to other pages in the site, use the proper relative URLs provided above (e.g., href="/about", href="/contact"). Ensure the section fits well with the overall site design and page purpose.
 
-IMPORTANT:
-- Use relative links to other pages (e.g., href="about.html")
-- Maintain consistent styling with the site's tone and domain
-- Consider this section's role in the page's conversion goals
-- Include appropriate calls-to-action that guide users through the site`;
+IMPORTANT NAVIGATION RULES:
+- Use relative URLs for internal links (e.g., href="/about" NOT href="about.html")
+- For external links, use full URLs with target="_blank"
+- Ensure navigation is consistent with the site's structure
+- Include proper hover states and active states for navigation elements
+- Make sure all internal links point to valid pages in the site structure
+
+IMPORTANT STYLING RULES:
+- Include comprehensive CSS that will work across all pages
+- Use consistent color schemes, typography, and spacing
+- Ensure responsive design works on all device sizes
+- Include proper hover effects and transitions
+- Make sure styles don't conflict with other sections
+
+IMPORTANT FUNCTIONALITY RULES:
+- Include any necessary JavaScript for interactivity
+- Ensure scripts work properly across different pages
+- Handle navigation events appropriately
+- Include proper error handling and fallbacks`;
 };
