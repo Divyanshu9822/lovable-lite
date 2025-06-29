@@ -1,7 +1,7 @@
 import React, { memo, useCallback } from 'react';
 import { EditorPanel } from './EditorPanel';
 import { useAppStore } from '../../store';
-import { Eye, Code, Maximize2, PanelLeftClose, PanelLeft } from 'lucide-react';
+import { Eye, Code, PanelLeftClose, PanelLeft } from 'lucide-react';
 import { buildZip } from '../../utils/buildZip';
 import { EnhancedPerformanceTracker } from '../common/PerformanceTracker';
 
@@ -175,17 +175,6 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
               Code
             </button>
           </div>
-        </div>
-        
-        <div className="flex items-center gap-1">
-          {/* Fullscreen Toggle */}
-          <button
-            onClick={handleFullscreenToggle}
-            className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
-            title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-          >
-            <Maximize2 className="w-4 h-4" />
-          </button>
         </div>
       </div>
 
