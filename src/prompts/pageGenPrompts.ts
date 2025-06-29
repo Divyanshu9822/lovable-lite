@@ -150,12 +150,52 @@ IMPORTANT:
 - Adapt design complexity to match the section's visual priority and content density`;
 
 /**
- * Generates the planning prompt with the user's request
+ * Generates the planning prompt with the user's request and site context
  * @param prompt The user's request for a landing page
+ * @param siteContext Site context for multi-page site generation
  * @returns The complete prompt for the planning model
  */
-export const getPagePlanningPrompt = (prompt: string): string => {
-  return `Create a structural plan for this landing page: ${prompt}`;
+export const getPagePlanningPrompt = (
+  prompt: string, 
+  siteContext: {
+    siteName: string;
+    siteDescription: string;
+    domain: string;
+    audience: string;
+    tone: string;
+    pages: Array<{
+      title: string;
+      url: string;
+      description: string;
+      pageType: string;
+    }>;
+    id: string;
+    title: string;
+    description: string;
+    url: string;
+    priority: string;
+    pageType: string;
+  }
+): string => {
+  return `
+Original Request: ${prompt}
+
+Site Context:
+- Site Name: ${siteContext.siteName}
+- Site Description: ${siteContext.siteDescription}
+- Domain: ${siteContext.domain}
+- Audience: ${siteContext.audience}
+- Tone: ${siteContext.tone}
+- Pages in Site: ${siteContext.pages.map(p => `${p.title} (${p.url}) - ${p.description} [${p.pageType}]`).join(', ')}
+
+Page to Plan:
+- Title: ${siteContext.title}
+- Description: ${siteContext.description}
+- Type: ${siteContext.pageType}
+- URL: ${siteContext.url}
+- Priority: ${siteContext.priority}
+
+Create a detailed page plan with appropriate sections for this ${siteContext.pageType} page. Consider how this page fits into the overall site structure and user journey.`;
 };
 
 /**

@@ -1,7 +1,7 @@
 import { StateCreator } from 'zustand';
 import { PagePlan, Section, SectionPlan, SiteMap, MultiPageGenerationProgress, MultiPageFiles } from '../../types';
 import { generatePagePlan, generateSection } from '../../services/pageGenService';
-import { generateSitePlan, generatePagePlanForSite, shouldGenerateSite } from '../../services/sitePlanner';
+import { generateSitePlan } from '../../services/sitePlanner';
 import { composePage } from '../../services/pageComposer';
 import { composeSite } from '../../services/siteComposer';
 import { identifyEditTargets, executeEditPlan } from '../../services/pageEditService';
@@ -46,12 +46,13 @@ export interface GenerationState {
   setSelectedFile: (type: string, pageId?: string) => void;
   hasGeneratedPage: () => boolean;
   isSiteProject: () => boolean;
-  shouldUseSiteFlow: (prompt: string) => boolean;
   restorePageStateFromFiles: (files: { html: string; css: string; js: string }, pagePlan?: PagePlan | SiteMap) => void;
   resetGenerationState: () => void;
   
-  // Internal helper (not exposed publicly)
+  // Internal helpers (not exposed publicly)
   generateSectionsInParallel: (sectionPlans: SectionPlan[], plan: PagePlan, originalPrompt: string) => Promise<{ results: { [key: string]: { html: string; css: string; js: string } }; errors: { [key: string]: Error } }>;
+  planAllPages: (siteMap: SiteMap, prompt: string) => Promise<Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: PagePlan }>>;
+  generateAllPageSections: (pagesWithPlans: Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: PagePlan }>, prompt: string) => Promise<Array<{ id: string; title: string; description: string; url: string; priority: 'primary' | 'secondary' | 'tertiary'; pageType: 'home' | 'about' | 'services' | 'products' | 'contact' | 'blog' | 'pricing' | 'faq' | 'team' | 'portfolio' | 'careers'; sections: Section[] }>>;
 }
 
 export const createGenerationSlice: StateCreator<GenerationState> = (set, get) => ({
@@ -177,60 +178,8 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
   },
 
   generatePage: async (prompt: string) => {
-    try {
-      // Step 1: Generate plan
-      set({
-        isPlanning: true,
-        sections: [],
-        generationProgress: { current: 0, total: 0 }
-      });
-
-      const plan = await generatePagePlan(prompt);
-      
-      // Step 2: Initialize sections and save plan immediately
-      const initialSections: Section[] = plan.sections.map(sectionPlan => ({
-        id: sectionPlan.id,
-        type: sectionPlan.type,
-        name: sectionPlan.name,
-        html: '',
-        css: '',
-        js: '',
-        isGenerated: false,
-        isGenerating: false
-      }));
-
-      set({
-        plan,
-        sections: initialSections,
-        isPlanning: false,
-        isGenerating: true,
-        generationProgress: {
-          current: 0,
-          total: plan.sections.length
-        }
-      });
-
-      // Step 3: Generate all sections in parallel with concurrency control
-      await get().generateSectionsInParallel(plan.sections, plan, prompt);
-
-      // Step 4: Complete generation
-      set({
-        isGenerating: false,
-        generationProgress: {
-          current: plan.sections.length,
-          total: plan.sections.length
-        }
-      });
-
-    } catch (error) {
-      console.error('Error in page generation:', error);
-      set({
-        isPlanning: false,
-        isGenerating: false,
-        generationProgress: { current: 0, total: 0 }
-      });
-      throw error;
-    }
+    // Direct page generation is no longer supported. All generation goes through site planning.
+    throw new Error('Direct page generation is no longer supported. All generation goes through site planning.');
   },
 
   generateSite: async (prompt: string) => {
@@ -273,98 +222,13 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         }
       });
 
-      // Step 2: Generate each page with sections
-      const pagesWithContent = [];
-      
-      for (const pageInfo of siteMap.pages) {
-        set(state => ({
-          siteProgress: {
-            ...state.siteProgress,
-            stage: 'sections',
-            currentPage: pageInfo.title,
-            currentSection: null,
-            currentPageProgress: { current: 0, total: 0 }
-          }
-        }));
+      // Step 2: Plan all pages first (sequential, no race conditions)
+      const pagesWithPlans = await get().planAllPages(siteMap, prompt);
 
-        // Generate page plan for this specific page
-        const pagePlan = await generatePagePlanForSite(pageInfo, siteMap, prompt);
-        
-        // Initialize sections for this page
-        const pageSections: Section[] = [];
-        
-        set(state => ({
-          siteProgress: {
-            ...state.siteProgress,
-            currentPageProgress: { current: 0, total: pagePlan.sections.length }
-          }
-        }));
+      // Step 3: Generate sections for each planned page
+      const pagesWithContent = await get().generateAllPageSections(pagesWithPlans, prompt);
 
-        // Generate each section for this page
-        for (let i = 0; i < pagePlan.sections.length; i++) {
-          const sectionPlan = pagePlan.sections[i];
-          
-          set(state => ({
-            siteProgress: {
-              ...state.siteProgress,
-              currentSection: sectionPlan.name,
-              currentPageProgress: { current: i, total: pagePlan.sections.length }
-            }
-          }));
-
-          try {
-            const sectionContent = await generateSection(sectionPlan, pagePlan, prompt, pageSections);
-            
-            const section: Section = {
-              id: sectionPlan.id,
-              type: sectionPlan.type,
-              name: sectionPlan.name,
-              html: sectionContent.html,
-              css: sectionContent.css,
-              js: sectionContent.js,
-              isGenerated: true,
-              isGenerating: false
-            };
-            
-            pageSections.push(section);
-          } catch (error) {
-            console.error(`Error generating section ${sectionPlan.name}:`, error);
-            
-            // Add error section
-            const errorSection: Section = {
-              id: sectionPlan.id,
-              type: sectionPlan.type,
-              name: sectionPlan.name,
-              html: `<section class="error-section"><h2>Failed to generate ${sectionPlan.name}</h2></section>`,
-              css: '.error-section { padding: 2rem; text-align: center; color: #e53e3e; }',
-              js: '',
-              isGenerated: false,
-              isGenerating: false
-            };
-            
-            pageSections.push(errorSection);
-          }
-        }
-        
-        // Add completed page
-        const pageWithSections = {
-          ...pageInfo,
-          sections: pageSections
-        };
-        
-        pagesWithContent.push(pageWithSections);
-        
-        // Update completed pages
-        set(state => ({
-          siteProgress: {
-            ...state.siteProgress,
-            completedPages: [...state.siteProgress.completedPages, pageInfo.id],
-            currentPageProgress: { current: pagePlan.sections.length, total: pagePlan.sections.length }
-          }
-        }));
-      }
-
-      // Step 3: Update site map with generated content
+      // Step 4: Update site map with generated content
       const completedSiteMap = {
         ...siteMap,
         pages: pagesWithContent
@@ -656,9 +520,6 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     return siteMap !== null;
   },
 
-  shouldUseSiteFlow: (prompt: string) => {
-    return shouldGenerateSite(prompt);
-  },
 
   restorePageStateFromFiles: (files: { html: string; css: string; js: string }, pagePlan?: PagePlan | SiteMap) => {
     const currentState = get();
@@ -817,5 +678,137 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         currentPageProgress: { current: 0, total: 0 }
       }
     });
+  },
+
+  // Modular function to plan all pages sequentially
+  planAllPages: async (siteMap: SiteMap, prompt: string) => {
+    set({
+      siteProgress: {
+        stage: 'pages',
+        currentPage: null,
+        currentSection: null,
+        completedPages: [],
+        totalPages: siteMap.pages.length,
+        currentPageProgress: { current: 0, total: 0 }
+      }
+    });
+
+    const pagesWithPlans = [];
+    
+    for (let i = 0; i < siteMap.pages.length; i++) {
+      const pageInfo = siteMap.pages[i];
+      
+      set(state => ({
+        siteProgress: {
+          ...state.siteProgress,
+          currentPage: `Planning ${pageInfo.title} (${i + 1}/${siteMap.pages.length})`,
+          currentSection: null,
+          currentPageProgress: { current: i, total: siteMap.pages.length }
+        }
+      }));
+
+      // Generate page plan for this specific page
+      const pagePlan = await generatePagePlan(prompt, {
+        siteName: siteMap.siteName,
+        siteDescription: siteMap.siteDescription,
+        domain: siteMap.domain,
+        audience: siteMap.audience,
+        tone: siteMap.tone,
+        pages: siteMap.pages.map(p => ({
+          title: p.title,
+          url: p.url,
+          description: p.description,
+          pageType: p.pageType
+        })),
+        id: pageInfo.id,
+        title: pageInfo.title,
+        description: pageInfo.description,
+        url: pageInfo.url,
+        priority: pageInfo.priority,
+        pageType: pageInfo.pageType
+      });
+      
+      pagesWithPlans.push({ 
+        id: pageInfo.id,
+        title: pageInfo.title,
+        description: pageInfo.description,
+        url: pageInfo.url,
+        priority: pageInfo.priority,
+        pageType: pageInfo.pageType,
+        plan: pagePlan 
+      });
+    }
+
+    return pagesWithPlans;
+  },
+
+  // Modular function to generate sections for all planned pages
+  generateAllPageSections: async (pagesWithPlans: Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: PagePlan }>, prompt: string) => {
+    const pagesWithContent = [];
+    
+    for (let i = 0; i < pagesWithPlans.length; i++) {
+      const pageWithPlan = pagesWithPlans[i];
+      
+      set(state => ({
+        siteProgress: {
+          ...state.siteProgress,
+          stage: 'sections',
+          currentPage: pageWithPlan.title,
+          currentSection: null,
+          currentPageProgress: { current: 0, total: pageWithPlan.plan.sections.length }
+        }
+      }));
+
+      // Initialize sections for this page
+      const initialSections: Section[] = pageWithPlan.plan.sections.map(sectionPlan => ({
+        id: sectionPlan.id,
+        type: sectionPlan.type,
+        name: sectionPlan.name,
+        html: '',
+        css: '',
+        js: '',
+        isGenerated: false,
+        isGenerating: false
+      }));
+
+      // Temporarily set sections for this page to track progress
+      set(state => ({
+        sections: initialSections
+      }));
+      
+      // Generate all sections for this page in parallel
+      await get().generateSectionsInParallel(pageWithPlan.plan.sections, pageWithPlan.plan, prompt);
+      
+      // Get the generated sections
+      const currentState = get();
+      const pageSections = currentState.sections;
+      
+      // Add completed page
+      const pageWithSections = {
+        id: pageWithPlan.id,
+        title: pageWithPlan.title,
+        description: pageWithPlan.description,
+        url: pageWithPlan.url,
+        priority: pageWithPlan.priority as 'primary' | 'secondary' | 'tertiary',
+        pageType: pageWithPlan.pageType as 'home' | 'about' | 'services' | 'products' | 'contact' | 'blog' | 'pricing' | 'faq' | 'team' | 'portfolio' | 'careers',
+        sections: pageSections
+      };
+      
+      pagesWithContent.push(pageWithSections);
+      
+      // Update completed pages
+      set(state => ({
+        siteProgress: {
+          ...state.siteProgress,
+          completedPages: [...state.siteProgress.completedPages, pageWithPlan.id],
+          currentPageProgress: { current: pageWithPlan.plan.sections.length, total: pageWithPlan.plan.sections.length }
+        }
+      }));
+    }
+
+    // Clear temporary sections
+    set({ sections: [] });
+
+    return pagesWithContent;
   }
 });

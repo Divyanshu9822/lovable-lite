@@ -1,4 +1,4 @@
-import { SiteMap, SitePage } from '../types';
+import { SiteMap } from '../types';
 
 /**
  * System prompt for site planning - determines overall site structure
@@ -115,51 +115,3 @@ IMPORTANT:
 - Consider this section's role in the page's conversion goals
 - Include appropriate calls-to-action that guide users through the site`;
 };
-
-/**
- * Determines if a prompt should generate a multi-page site
- */
-export function shouldGenerateMultiPageSite(prompt: string): boolean {
-  const multiPageKeywords = [
-    'website', 'site', 'pages', 'navigation', 'menu',
-    'about page', 'contact page', 'services page',
-    'portfolio', 'blog', 'company website',
-    'business website', 'complete site',
-    'multiple pages', 'full website'
-  ];
-  
-  const singlePageKeywords = [
-    'landing page', 'single page', 'one page',
-    'promotional page', 'campaign page',
-    'product launch', 'event page'
-  ];
-  
-  const promptLower = prompt.toLowerCase();
-  
-  // Check for explicit single-page indicators
-  const hasSinglePageKeywords = singlePageKeywords.some(keyword => 
-    promptLower.includes(keyword)
-  );
-  
-  if (hasSinglePageKeywords) {
-    return false;
-  }
-  
-  // Check for multi-page indicators
-  const hasMultiPageKeywords = multiPageKeywords.some(keyword => 
-    promptLower.includes(keyword)
-  );
-  
-  // Also check for business types that typically need multiple pages
-  const businessTypes = [
-    'company', 'business', 'agency', 'startup',
-    'saas', 'software', 'service', 'consulting',
-    'portfolio', 'freelancer', 'studio'
-  ];
-  
-  const hasBusinessKeywords = businessTypes.some(keyword => 
-    promptLower.includes(keyword)
-  );
-  
-  return hasMultiPageKeywords || hasBusinessKeywords;
-}

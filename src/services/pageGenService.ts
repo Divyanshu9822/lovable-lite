@@ -8,14 +8,36 @@ import { SECTION_GENERATION_SYSTEM_PROMPT, getSectionGenerationPrompt } from '..
  * Analyzes user requirements and generates a structured page plan with sections.
  * Uses AI to create a comprehensive plan including sections, metadata, and styling guidance.
  * @param prompt - The user's requirements for the page
+ * @param siteContext - Site context for multi-page site generation
  * @returns Promise resolving to a structured page plan
  */
-export async function generatePagePlan(prompt: string): Promise<PagePlan> {
+export async function generatePagePlan(
+  prompt: string,
+  siteContext: {
+    siteName: string;
+    siteDescription: string;
+    domain: string;
+    audience: string;
+    tone: string;
+    pages: Array<{
+      title: string;
+      url: string;
+      description: string;
+      pageType: string;
+    }>;
+    id: string;
+    title: string;
+    description: string;
+    url: string;
+    priority: string;
+    pageType: string;
+  }
+): Promise<PagePlan> {
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(PAGE_PLANNING_SYSTEM_PROMPT);
       
-      const responseText = await generateContent(getPagePlanningPrompt(prompt));
+      const responseText = await generateContent(getPagePlanningPrompt(prompt, siteContext));
       
       const parsedResponse = JSON.parse(responseText);
 
@@ -31,7 +53,7 @@ export async function generatePagePlan(prompt: string): Promise<PagePlan> {
         visualPriority?: string;
         contentDensity?: string;
       }, index: number) => ({
-        id: `section-${Date.now()}-${index}`,
+        id: `${siteContext.title.toLowerCase().replace(/\s+/g, '-')}-section-${Date.now()}-${index}`,
         type: section.type as SectionType,
         name: section.name,
         description: section.description,
@@ -42,13 +64,15 @@ export async function generatePagePlan(prompt: string): Promise<PagePlan> {
       }));
 
       return {
-        id: `plan-${Date.now()}`,
+        id: `${siteContext.title.toLowerCase().replace(/\s+/g, '-')}-plan-${Date.now()}`,
         title: parsedResponse.title,
         description: parsedResponse.description,
-        domain: parsedResponse.domain || 'Other',
-        audience: parsedResponse.audience || 'Mixed',
-        tone: parsedResponse.tone || 'Professional',
-        sections: sectionsWithIds
+        domain: siteContext.domain as 'B2B' | 'SaaS' | 'eCommerce' | 'Portfolio' | 'Event' | 'Product' | 'Agency' | 'Other',
+        audience: siteContext.audience as 'Technical' | 'Business' | 'Consumer' | 'Creative' | 'Mixed',
+        tone: siteContext.tone as 'Professional' | 'Friendly' | 'Bold' | 'Minimalist' | 'Luxurious' | 'Playful',
+        sections: sectionsWithIds,
+        pageType: siteContext.pageType as 'home' | 'about' | 'services' | 'products' | 'contact' | 'blog' | 'pricing' | 'faq' | 'team' | 'portfolio' | 'careers',
+        url: siteContext.url
       };
     },
     {

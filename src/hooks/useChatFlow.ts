@@ -42,7 +42,6 @@ export function useChatFlow() {
     isGeneratingSite,
     siteProgress,
     generateSite,
-    shouldUseSiteFlow,
     isSiteProject
   } = useAppStore();
 
@@ -61,12 +60,6 @@ export function useChatFlow() {
     siteProgress
   }), [siteMap, isGeneratingSite, siteProgress]);
 
-  /**
-   * Determines if a prompt should use site generation
-   */
-  const shouldGenerateSite = useCallback((prompt: string) => {
-    return shouldUseSiteFlow(prompt);
-  }, [shouldUseSiteFlow]);
 
   /**
    * Starts site generation
@@ -150,7 +143,7 @@ export function useChatFlow() {
   ]);
 
   /**
-   * Sends a message and processes it through the appropriate flow (single-page, site, or edit).
+   * Sends a message and processes it through the appropriate flow (site generation or edit).
    * Handles project creation for home page interactions and routing.
    * @param content - The message content to send and process
    */
@@ -160,9 +153,6 @@ export function useChatFlow() {
     }
 
     const isOnHomePage = window.location.pathname === '/';
-    
-    // Determine if this should be a site generation
-    const useSite = shouldGenerateSite(content);
     
     if (isOnHomePage) {
       // For home page, always create project first then navigate
@@ -188,14 +178,14 @@ export function useChatFlow() {
       }
     }
 
-    // For project pages, determine the appropriate flow
-    if (useSite && !hasGeneratedPage() && !isSiteProject()) {
-      // Start site generation
+    // For project pages, use site generation for initial generation or edits for existing projects
+    if (!hasGeneratedPage() && !isSiteProject()) {
+      // Start site generation for new projects
       await startSiteGeneration(content);
       return;
     }
 
-    // Use existing single-page flow for edits or single-page generation
+    // Use edit flow for existing projects
     const userMessage: Message = {
       id: Date.now().toString(),
       type: 'user',
@@ -208,25 +198,13 @@ export function useChatFlow() {
     setError(null);
 
     try {
-      const isInitialGeneration = !hasGeneratedPage() && !isSiteProject();
+      const editResult = await ChatFlowService.executeEditFlow(content);
       
-      if (isInitialGeneration) {
-        await ChatFlowService.executeGenerationFlow(content);
-        
-        const composedPage = await getComposedPage();
-        const successMessage = ChatFlowService.createGenerationSuccessMessage(composedPage);
-        
-        addMessage(successMessage);
-        setLoading(false);
-      } else {
-        const editResult = await ChatFlowService.executeEditFlow(content);
-        
-        const composedPage = await getComposedPage();
-        const successMessage = ChatFlowService.createEditSuccessMessage(editResult, composedPage);
-        
-        addMessage(successMessage);
-        setLoading(false);
-      }
+      const composedPage = await getComposedPage();
+      const successMessage = ChatFlowService.createEditSuccessMessage(editResult, composedPage);
+      
+      addMessage(successMessage);
+      setLoading(false);
       
     } catch (error) {
       const errorMessage = ChatFlowService.createErrorMessage(
@@ -239,7 +217,6 @@ export function useChatFlow() {
     }
   }, [
     requireAuth,
-    shouldGenerateSite,
     startSiteGeneration,
     createProject,
     currentProject,
@@ -254,7 +231,7 @@ export function useChatFlow() {
 
   /**
    * Starts the generation process with a given prompt for new projects.
-   * Handles duplicate prevention and message management throughout the generation flow.
+   * Always uses site generation flow.
    * @param prompt - The initial prompt to start generation with
    */
   const startGenerationWithPrompt = useCallback(async (prompt: string) => {
@@ -264,60 +241,9 @@ export function useChatFlow() {
       return;
     }
 
-    // Determine if this should be site generation
-    const useSite = shouldGenerateSite(prompt);
-    
-    if (useSite) {
-      await startSiteGeneration(prompt);
-      return;
-    }
-
-    // Use existing single-page generation logic
-    const existingUserMessage = currentState.messages.find(
-      msg => msg.type === 'user' && msg.content === prompt
-    );
-
-    if (!existingUserMessage) {
-      const userMessage: Message = {
-        id: Date.now().toString(),
-        type: 'user',
-        content: prompt,
-        timestamp: new Date(),
-      };
-
-      addMessage(userMessage);
-    }
-
-    const processingMessageId = 'processing-' + Date.now().toString();
-    const processingMessage: Message = {
-      id: processingMessageId,
-      type: 'assistant',
-      content: 'Planning your page...',
-      timestamp: new Date(),
-    };
-
-    addMessage(processingMessage);
-    setLoading(true, processingMessageId);
-
-    try {
-      await ChatFlowService.executeGenerationFlowWithUpdates(prompt, processingMessageId);
-      
-      setLoading(false);
-    } catch (error) {
-      const errorMessage = ChatFlowService.createErrorMessage(
-        error instanceof Error ? error : new Error('An error occurred while processing your request.')
-      );
-
-      const { updateMessage } = useAppStore.getState();
-      updateMessage(processingMessageId, {
-        content: errorMessage.content,
-        timestamp: new Date()
-      });
-      
-      setLoading(false);
-      setError(error instanceof Error ? error.message : 'An error occurred');
-    }
-  }, [addMessage, setLoading, setError, getComposedPage, shouldGenerateSite, startSiteGeneration]);
+    // Always use site generation
+    await startSiteGeneration(prompt);
+  }, [startSiteGeneration]);
 
   return {
     sendMessage,
@@ -328,7 +254,6 @@ export function useChatFlow() {
     getComposedPage,
     
     // Site specific
-    isSiteProject: isSiteProject(),
-    shouldGenerateSite
+    isSiteProject: isSiteProject()
   };
 }

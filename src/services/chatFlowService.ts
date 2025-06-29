@@ -3,73 +3,59 @@ import { Message, GeneratedFiles } from '../types';
 
 export class ChatFlowService {
   /**
-   * Orchestrates the complete page generation flow.
-   * Manages planning, generation, and completion phases with proper state management.
-   * @param prompt - The user prompt to generate the page from
+   * Orchestrates the complete site generation flow.
+   * Manages site planning, page planning, and section generation phases with proper state management.
+   * @param prompt - The user prompt to generate the site from
    */
   static async executeGenerationFlow(prompt: string): Promise<void> {
     const store = useAppStore.getState();
     
     try {
-      await store.generatePage(prompt);
+      await store.generateSite(prompt);
       
-      await this.waitForPlanningCompletion();
+      await this.waitForSiteGenerationCompletion();
       
-      const planCompleteMessage: Message = {
-        id: 'plan-complete-' + Date.now().toString(),
+      const successMessage: Message = {
+        id: 'site-complete-' + Date.now().toString(),
         type: 'assistant',
-        content: 'Plan created! Generating sections...',
+        content: 'Site generated successfully!',
         timestamp: new Date(),
       };
-      store.addMessage(planCompleteMessage);
+      store.addMessage(successMessage);
       
-      await this.savePlanToDatabase();
-      
-      await this.waitForGenerationCompletion();
-      
-      await this.handleGenerationCompletion();
+      await this.saveSiteToDatabase();
       
     } catch (error) {
-      console.error('Generation flow error:', error);
+      console.error('Site generation flow error:', error);
       throw error;
     }
   }
 
   /**
-   * Orchestrates the complete page generation flow with single message updates.
+   * Orchestrates the complete site generation flow with single message updates.
    * Similar to executeGenerationFlow but updates a single message throughout the process.
-   * @param prompt - The user prompt to generate the page from
+   * @param prompt - The user prompt to generate the site from
    * @param messageId - The ID of the message to update with progress
    */
   static async executeGenerationFlowWithUpdates(prompt: string, messageId: string): Promise<void> {
     const store = useAppStore.getState();
     
     try {
-      await store.generatePage(prompt);
+      await store.generateSite(prompt);
       
-      await this.waitForPlanningCompletion();
+      await this.waitForSiteGenerationCompletion();
       
-      store.updateMessage(messageId, {
-        content: 'Plan created! Generating sections...',
-        timestamp: new Date()
-      });
-      
-      await this.savePlanToDatabase();
-      
-      await this.waitForGenerationCompletion();
-      
-      const composedPage = await this.handleGenerationCompletion();
-      const successMessage = this.createGenerationSuccessMessage(composedPage);
+      const composedSiteFiles = await this.handleSiteGenerationCompletion();
+      const successMessage = this.createSiteGenerationSuccessMessage(composedSiteFiles);
       
       store.updateMessage(messageId, {
         content: successMessage.content,
-        generatedFiles: successMessage.generatedFiles,
-        pagePlan: successMessage.pagePlan,
+        siteMap: successMessage.siteMap,
         timestamp: new Date()
       });
       
     } catch (error) {
-      console.error('Generation flow error:', error);
+      console.error('Site generation flow error:', error);
       throw error;
     }
   }
@@ -151,6 +137,34 @@ export class ChatFlowService {
   }
 
   /**
+   * Wait for site generation to complete.
+   * Polls the store state until site generation is finished or times out.
+   * @returns Promise that resolves when site generation completes
+   */
+  private static waitForSiteGenerationCompletion(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        reject(new Error('Site generation timeout'));
+      }, 600000); // 10 minutes for site generation
+
+      const checkSiteGeneration = () => {
+        const state = useAppStore.getState();
+        if (!state.isGeneratingSite && state.siteProgress.stage === 'complete') {
+          clearTimeout(timeout);
+          resolve();
+        } else if (!state.isGeneratingSite && state.siteProgress.stage !== 'complete') {
+          clearTimeout(timeout);
+          reject(new Error('Site generation failed'));
+        } else {
+          setTimeout(checkSiteGeneration, 1000);
+        }
+      };
+      
+      checkSiteGeneration();
+    });
+  }
+
+  /**
    * Wait for edit to complete.
    * Polls the store state until editing is finished or times out.
    * @returns Promise that resolves when edit completes
@@ -193,6 +207,29 @@ export class ChatFlowService {
   }
 
   /**
+   * Save site to database after site generation completes.
+   * Updates the current project with the generated site map.
+   */
+  private static async saveSiteToDatabase(): Promise<void> {
+    const state = useAppStore.getState();
+    
+    if (state.currentProject && state.siteMap) {
+      try {
+        const composedFiles = await state.getComposedSiteFiles();
+        // For now, save the first page as the main project file
+        const firstPageFiles = composedFiles.pages[Object.keys(composedFiles.pages)[0]];
+        if (firstPageFiles) {
+          // Pass siteMap as the plan parameter since updateProject can handle both PagePlan and SiteMap
+          await state.updateProject(firstPageFiles, state.siteMap as any);
+          console.log('Site saved to database after generation');
+        }
+      } catch (error) {
+        console.warn('Failed to save site after generation:', error);
+      }
+    }
+  }
+
+  /**
    * Handle generation completion - compose page and save to database.
    * Composes the final page from generated sections and updates the project.
    * @returns The composed page files
@@ -207,6 +244,27 @@ export class ChatFlowService {
     }
     
     return composedPage;
+  }
+
+  /**
+   * Handle site generation completion - compose site files and save to database.
+   * Composes the final site from generated pages and updates the project.
+   * @returns The composed site files
+   */
+  private static async handleSiteGenerationCompletion(): Promise<any> {
+    const state = useAppStore.getState();
+    
+    const composedSiteFiles = await state.getComposedSiteFiles();
+    
+    if (state.currentProject && state.siteMap) {
+      // Save the first page as the main project file
+      const firstPageFiles = composedSiteFiles.pages[Object.keys(composedSiteFiles.pages)[0]];
+      if (firstPageFiles) {
+        await state.updateProject(firstPageFiles, state.siteMap);
+      }
+    }
+    
+    return composedSiteFiles;
   }
 
   /**
@@ -290,6 +348,34 @@ export class ChatFlowService {
         ...editResult,
         updatedSections: updatedSections
       },
+    };
+  }
+
+  /**
+   * Create success message for site generation.
+   * Builds a formatted success message with site details.
+   * @param composedSiteFiles - The generated site files
+   * @returns Formatted success message object
+   */
+  static createSiteGenerationSuccessMessage(composedSiteFiles: any): Message {
+    const state = useAppStore.getState();
+    const siteMap = state.siteMap;
+    
+    if (!siteMap) {
+      throw new Error('No site map available');
+    }
+    
+    let successMessage = `✅ Site generated successfully!\n`;
+    successMessage += `Site: ${siteMap.siteName}\n`;
+    successMessage += `Pages created: ${siteMap.pages.map(p => p.title).join(', ')}.\n`;
+    successMessage += `Domain: ${siteMap.domain} | Audience: ${siteMap.audience} | Tone: ${siteMap.tone}`;
+    
+    return {
+      id: (Date.now() + 1).toString(),
+      type: 'assistant',
+      content: successMessage,
+      timestamp: new Date(),
+      siteMap: siteMap,
     };
   }
 
