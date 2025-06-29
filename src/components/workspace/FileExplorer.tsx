@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Folder, FileText, Palette, Code } from 'lucide-react';
+import React from 'react';
+import { FileText, Palette, Code } from 'lucide-react';
 import { SiteMap } from '../../types';
 
 interface FileExplorerProps {
@@ -21,18 +21,6 @@ const FILE_COLORS = {
 } as const;
 
 export function FileExplorer({ siteMap, onFileSelect, selectedFile }: FileExplorerProps) {
-  const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({
-    pages: true,
-    styles: false,
-    scripts: false
-  });
-
-  const toggleFolder = (folderName: string) => {
-    setExpandedFolders(prev => ({
-      ...prev,
-      [folderName]: !prev[folderName]
-    }));
-  };
 
   const isFileSelected = (type: string, pageId?: string) => {
     return selectedFile?.type === type && selectedFile?.pageId === pageId;
@@ -66,47 +54,29 @@ export function FileExplorer({ siteMap, onFileSelect, selectedFile }: FileExplor
       </div>
       
       <div className="py-2">
-        {/* Pages Folder */}
-        <div className="mb-1">
-          <button
-            onClick={() => toggleFolder('pages')}
-            className="flex items-center gap-2 w-full px-4 py-1 text-left hover:bg-[#2a2d2e] text-[#cccccc] transition-colors duration-150"
-          >
-            {expandedFolders.pages ? (
-              <ChevronDown className="w-3 h-3 text-[#cccccc]" />
-            ) : (
-              <ChevronRight className="w-3 h-3 text-[#cccccc]" />
-            )}
-            <Folder className="w-4 h-4 text-[#dcb67a]" />
-            <span className="text-[13px]">pages</span>
-          </button>
+        {/* HTML Files - Now in root */}
+        {siteMap.pages.map(page => {
+          const fileName = getPageFileName(page.url);
+          const Icon = getFileIcon(fileName);
+          const colorClass = getFileColor(fileName);
+          const isSelected = isFileSelected('html', page.id);
           
-          {expandedFolders.pages && (
-            <div className="ml-6 space-y-0">
-              {siteMap.pages.map(page => {
-                const fileName = getPageFileName(page.url);
-                const Icon = getFileIcon(fileName);
-                const colorClass = getFileColor(fileName);
-                const isSelected = isFileSelected('html', page.id);
-                
-                return (
-                  <button
-                    key={page.id}
-                    onClick={() => onFileSelect('html', page.id)}
-                    className={`flex items-center gap-2 w-full px-4 py-1 text-left transition-colors duration-150 ${
-                      isSelected
-                        ? 'bg-[#094771] text-white'
-                        : 'hover:bg-[#2a2d2e] text-[#cccccc]'
-                    }`}
-                  >
-                    <Icon className={`w-4 h-4 ${isSelected ? 'text-white' : colorClass}`} />
-                    <span className="text-[13px]">{fileName}</span>
-                  </button>
-                );
-              })}
+          return (
+            <div key={page.id} className="mb-1">
+              <button
+                onClick={() => onFileSelect('html', page.id)}
+                className={`flex items-center gap-2 w-full px-4 py-1 text-left transition-colors duration-150 ${
+                  isSelected
+                    ? 'bg-[#094771] text-white'
+                    : 'hover:bg-[#2a2d2e] text-[#cccccc]'
+                }`}
+              >
+                <Icon className={`w-4 h-4 ${isSelected ? 'text-white' : colorClass}`} />
+                <span className="text-[13px]">{fileName}</span>
+              </button>
             </div>
-          )}
-        </div>
+          );
+        })}
 
         {/* Global Styles */}
         <div className="mb-1">
