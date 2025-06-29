@@ -19,7 +19,6 @@ export function useChatFlow() {
   const {
     // Project
     createProject,
-    currentProject,
     
     // Chat
     addMessage,
@@ -165,6 +164,7 @@ export function useChatFlow() {
       updateMessage(editMessageId, {
         content: successMessage.content,
         siteMap: successMessage.siteMap,
+        editResult: successMessage.editResult,
         timestamp: new Date()
       });
       

@@ -138,18 +138,23 @@ export const MessageBubble = memo(function MessageBubble({
               affectedPages={editProgress.affectedPages}
             />
           ) : message.editResult ? (
-            // Show edit result message - this is the key fix
+            // Show edit result message - prioritize this over siteMap
             <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
               <div className="space-y-3">
                 <div className="flex items-center gap-2 mb-3">
                   <div className="w-2 h-2 bg-onyx-accent rounded-full"></div>
                   <span className="text-sm font-medium text-onyx-text-primary">
                     Edits applied successfully
+                    {/* {message.editResult.updatedSections && message.editResult.updatedSections.length > 0 && (
+                      <span className="text-onyx-text-secondary ml-1">
+                        ({message.editResult.updatedSections.length} section{message.editResult.updatedSections.length !== 1 ? 's' : ''} updated)
+                      </span>
+                    )} */}
                   </span>
                 </div>
                 
-                {/* Edit Result Summary - Show updated sections */}
-                <EditResultSummary editResult={message.editResult} />
+                {/* Edit Result Summary - Commented out to simplify the message */}
+                {/* <EditResultSummary editResult={message.editResult} /> */}
 
                 <div className="mt-3 p-3 bg-onyx-accent/10 border border-onyx-accent/30 rounded-lg">
                   <p className="text-xs text-onyx-text-primary">
@@ -158,7 +163,7 @@ export const MessageBubble = memo(function MessageBubble({
                 </div>
               </div>
             </div>
-          ) : message.generatedFiles || message.siteMap ? (
+          ) : (message.generatedFiles || message.siteMap) && !message.editResult ? (
             <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
               <div className="space-y-3">
                 <div className="flex items-center gap-2 mb-3">
