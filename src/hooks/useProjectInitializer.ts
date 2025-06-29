@@ -17,7 +17,6 @@ export function useProjectInitializer() {
     hasInitialized,
     initializeProject,
     resetProjectState,
-    setComposedFiles,
   } = useAppStore();
 
   const { startGenerationWithPrompt } = useChatFlow();
@@ -63,11 +62,10 @@ export function useProjectInitializer() {
 
   useEffect(() => {
     resetProjectState();
-    setComposedFiles(null);
     loadingProjectRef.current = null;
     initializationRef.current = false;
     projectProcessedRef.current = null;
-  }, [projectId, resetProjectState, setComposedFiles]);
+  }, [projectId, resetProjectState]);
 
   return {
     projectProcessedRef,

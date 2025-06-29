@@ -1,6 +1,5 @@
 import { StateCreator } from 'zustand';
-import { EditorFile, GeneratedFiles } from '../../types';
-import { prepareFilesForPreview } from '../../utils/previewUtils';
+import { EditorFile } from '../../types';
 
 const DEFAULT_FILES: EditorFile[] = [
   {
@@ -74,7 +73,6 @@ export interface EditorState {
   // Actions
   updateFileContent: (fileName: string, content: string) => void;
   setActiveFile: (fileName: string) => void;
-  loadGeneratedFiles: (generatedFiles: GeneratedFiles) => void;
   getFileContent: (fileName: string) => string;
   setViewMode: (mode: 'preview' | 'code') => void;
   setFullscreen: (fullscreen: boolean) => void;
@@ -98,19 +96,6 @@ export const createEditorSlice: StateCreator<EditorState> = (set, get) => ({
 
   setActiveFile: (fileName: string) => {
     set({ activeFile: fileName });
-  },
-
-  loadGeneratedFiles: (generatedFiles: GeneratedFiles) => {
-    // Prepare files for editing (remove placeholders for clean editing experience)
-    const cleanFiles = prepareFilesForPreview(generatedFiles);
-    
-    set({
-      files: [
-        { name: 'index.html', content: cleanFiles.html, language: 'html' },
-        { name: 'style.css', content: cleanFiles.css, language: 'css' },
-        { name: 'script.js', content: cleanFiles.js, language: 'javascript' }
-      ]
-    });
   },
 
   getFileContent: (fileName: string) => {

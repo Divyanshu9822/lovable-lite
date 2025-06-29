@@ -6,6 +6,10 @@ export interface ProjectFiles {
   js: string;
 }
 
+export interface SiteFiles {
+  [fileName: string]: string;
+}
+
 /**
  * Creates a ZIP file from project files (HTML, CSS, JS).
  * Processes HTML to ensure proper external file references and creates a downloadable ZIP.
@@ -48,6 +52,22 @@ export async function buildZip(project: ProjectFiles): Promise<Blob> {
   zip.file('index.html', htmlContent);
   zip.file('style.css', project.css);
   zip.file('script.js', project.js);
+  
+  return await zip.generateAsync({ type: 'blob' });
+}
+
+/**
+ * Creates a ZIP file from site files (multiple HTML pages, CSS, JS).
+ * @param siteFiles - Object containing all site files by name
+ * @returns Promise resolving to ZIP file blob ready for download or upload
+ */
+export async function buildSiteZip(siteFiles: SiteFiles): Promise<Blob> {
+  const zip = new JSZip();
+  
+  // Add all files to the ZIP
+  Object.entries(siteFiles).forEach(([fileName, content]) => {
+    zip.file(fileName, content);
+  });
   
   return await zip.generateAsync({ type: 'blob' });
 }

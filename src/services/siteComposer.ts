@@ -109,11 +109,10 @@ export function createSiteZipStructure(siteFiles: MultiPageFiles): { [fileName: 
   zipFiles['style.css'] = siteFiles.globalStyles;
   zipFiles['script.js'] = siteFiles.globalScripts;
 
-  // Add page files - use the first page as index.html for now
-  const pageIds = Object.keys(siteFiles.pages);
-  pageIds.forEach((pageId, index) => {
-    const pageFiles = siteFiles.pages[pageId];
-    const fileName = index === 0 ? 'index.html' : `${pageId}.html`;
+  // Add page files
+  Object.entries(siteFiles.pages).forEach(([pageId, pageFiles], index) => {
+    // Use index.html for the first page, otherwise use page-specific names
+    const fileName = index === 0 ? 'index.html' : `page-${pageId}.html`;
     zipFiles[fileName] = pageFiles.html;
   });
 

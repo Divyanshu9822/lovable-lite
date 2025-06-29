@@ -3,7 +3,7 @@ import { EditorPanel } from './EditorPanel';
 import { useAppStore } from '../../store';
 import { Eye, Code, PanelLeftClose, PanelLeft } from 'lucide-react';
 import { createSiteZipStructure } from '../../services/siteComposer';
-import { buildZip } from '../../utils/buildZip';
+import { buildSiteZip } from '../../utils/buildZip';
 import { EnhancedPerformanceTracker } from '../common/PerformanceTracker';
 
 interface EditorAndPreviewPanelProps {
@@ -33,14 +33,8 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
           // Create ZIP structure for the entire site
           const zipFiles = createSiteZipStructure(siteFiles);
           
-          // Convert to the format expected by buildZip
-          const projectFiles = {
-            html: zipFiles['index.html'] || '',
-            css: zipFiles['style.css'] || '',
-            js: zipFiles['script.js'] || ''
-          };
-          
-          const zipBlob = await buildZip(projectFiles);
+          // Create ZIP blob
+          const zipBlob = await buildSiteZip(zipFiles);
           
           const url = URL.createObjectURL(zipBlob);
           const a = document.createElement('a');
