@@ -12,6 +12,15 @@ interface ChatPanelProps {
     current: number;
     total: number;
     currentSection?: string;
+    affectedPages?: Array<{
+      id: string;
+      title: string;
+      sections: Array<{
+        id: string;
+        name: string;
+        status: 'pending' | 'editing' | 'completed';
+      }>;
+    }>;
   };
   isEditing?: boolean;
   isCodeEditorCollapsed: boolean;

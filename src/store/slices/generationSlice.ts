@@ -22,6 +22,15 @@ export interface GenerationState {
     current: number;
     total: number;
     currentSection?: string;
+    affectedPages?: Array<{
+      id: string;
+      title: string;
+      sections: Array<{
+        id: string;
+        name: string;
+        status: 'pending' | 'editing' | 'completed';
+      }>;
+    }>;
   };
   
   // Actions
@@ -61,7 +70,8 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
   isEditing: false,
   editProgress: {
     current: 0,
-    total: 0
+    total: 0,
+    affectedPages: []
   },
 
   // Helper function to process sections in parallel with concurrency limit
@@ -283,7 +293,8 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         editProgress: {
           current: 0,
           total: 0,
-          currentSection: 'Planning site edits...'
+          currentSection: 'Planning site edits...',
+          affectedPages: []
         }
       });
 
@@ -294,9 +305,41 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         throw new Error('Could not identify any sections to edit. Please be more specific.');
       }
 
-      // Step 2: Mark sections that are part of the edit plan across all pages
-      const affectedPageIds = new Set<string>();
-      
+      // Step 2: Build affected pages structure for progress tracking
+      const affectedPagesMap = new Map<string, {
+        id: string;
+        title: string;
+        sections: Array<{
+          id: string;
+          name: string;
+          status: 'pending' | 'editing' | 'completed';
+        }>;
+      }>();
+
+      siteEditPlan.sections.forEach(planSection => {
+        for (const page of siteMap.pages) {
+          const section = page.sections?.find(s => s.id === planSection.sectionId);
+          if (section) {
+            if (!affectedPagesMap.has(page.id)) {
+              affectedPagesMap.set(page.id, {
+                id: page.id,
+                title: page.title,
+                sections: []
+              });
+            }
+            affectedPagesMap.get(page.id)!.sections.push({
+              id: section.id,
+              name: section.name,
+              status: 'pending'
+            });
+            break;
+          }
+        }
+      });
+
+      const affectedPages = Array.from(affectedPagesMap.values());
+
+      // Step 3: Mark sections that are part of the edit plan across all pages
       set(state => {
         if (!state.siteMap) return state;
         
@@ -306,9 +349,6 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
             pages: state.siteMap.pages.map(page => {
               const updatedSections = page.sections?.map(section => {
                 const isInEditPlan = siteEditPlan.sections.some(es => es.sectionId === section.id);
-                if (isInEditPlan) {
-                  affectedPageIds.add(page.id);
-                }
                 return {
                   ...section,
                   isInEditPlan: isInEditPlan,
@@ -326,12 +366,13 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
           editProgress: {
             current: 0,
             total: siteEditPlan.sections.length,
-            currentSection: 'Planning complete'
+            currentSection: 'Planning complete',
+            affectedPages: affectedPages
           }
         };
       });
 
-      // Step 3: Create a progress update function
+      // Step 4: Create a progress update function
       const updateProgress = (sectionId: string, status: 'editing' | 'updated' | 'failed') => {
         set(state => {
           if (!state.siteMap) return state;
@@ -357,6 +398,21 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
           if (status === 'updated') {
             completedCount++;
           }
+
+          // Update affected pages status
+          const updatedAffectedPages = state.editProgress.affectedPages?.map(page => ({
+            ...page,
+            sections: page.sections.map(section => {
+              if (section.id === sectionId) {
+                return {
+                  ...section,
+                  status: status === 'editing' ? 'editing' as const : 
+                          status === 'updated' ? 'completed' as const : 'pending' as const
+                };
+              }
+              return section;
+            })
+          })) || [];
           
           return {
             siteMap: {
@@ -368,16 +424,17 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
               total: siteEditPlan.sections.length,
               currentSection: status === 'editing' ?
                 `Editing section...` :
-                undefined
+                undefined,
+              affectedPages: updatedAffectedPages
             }
           };
         });
       };
 
-      // Step 4: Execute edits across all affected pages
+      // Step 5: Execute edits across all affected pages
       const editResults = await executeEditPlan(userPrompt, siteMap, updateProgress);
       
-      // Step 5: Update all sections with edited code
+      // Step 6: Update all sections with edited code
       set(state => {
         if (!state.siteMap) return state;
         
@@ -409,7 +466,14 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
           isEditing: false,
           editProgress: {
             current: siteEditPlan.sections.length,
-            total: siteEditPlan.sections.length
+            total: siteEditPlan.sections.length,
+            affectedPages: affectedPages.map(page => ({
+              ...page,
+              sections: page.sections.map(section => ({
+                ...section,
+                status: 'completed' as const
+              }))
+            }))
           }
         };
       });
@@ -420,7 +484,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
 
       // Return information about the edited sections
       return {
-        affectedPages: Array.from(affectedPageIds),
+        affectedPages: Array.from(affectedPagesMap.keys()),
         changeDescription: siteEditPlan.summary
       };
 
@@ -441,7 +505,8 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         } : null,
         editProgress: {
           current: 0,
-          total: 0
+          total: 0,
+          affectedPages: []
         }
       }));
       throw error;
@@ -505,7 +570,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       selectedFile: { type: 'html', pageId: siteMap.pages[0]?.id },
       isEditing: false,
       isGeneratingSite: false,
-      editProgress: { current: 0, total: 0 },
+      editProgress: { current: 0, total: 0, affectedPages: [] },
       siteProgress: {
         stage: 'complete',
         currentPage: null,
@@ -529,7 +594,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       selectedFile: null,
       isEditing: false,
       isGeneratingSite: false,
-      editProgress: { current: 0, total: 0 },
+      editProgress: { current: 0, total: 0, affectedPages: [] },
       siteProgress: {
         stage: 'planning',
         currentPage: null,

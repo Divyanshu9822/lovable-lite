@@ -11,6 +11,15 @@ interface MessageBubbleProps {
     current: number;
     total: number;
     currentSection?: string;
+    affectedPages?: Array<{
+      id: string;
+      title: string;
+      sections: Array<{
+        id: string;
+        name: string;
+        status: 'pending' | 'editing' | 'completed';
+      }>;
+    }>;
   };
   isEditing?: boolean;
   onRegenerateSection?: (sectionId: string) => void;
@@ -126,8 +135,9 @@ export const MessageBubble = memo(function MessageBubble({
             <EditProgress 
               progress={editProgress}
               siteName={message.siteMap?.siteName}
+              affectedPages={editProgress.affectedPages}
             />
-          ) : message.generatedFiles || message.siteMap ? (
+          ) : message.generatedFiles || message.siteMap || message.editResult ? (
             <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
               <div className="space-y-3">
                 <div className="flex items-center gap-2 mb-3">
@@ -136,14 +146,14 @@ export const MessageBubble = memo(function MessageBubble({
                     {message.siteMap 
                       ? `Generated ${message.siteMap.pages.length}-page site successfully`
                       : message.editResult 
-                        ? `Updated relevant section(s) successfully` 
+                        ? `Edits applied successfully` 
                         : 'Generated Landing successfully'
                     }
                   </span>
                 </div>
                 
                 {/* Site Map Summary - Show for site generation */}
-                {message.siteMap && (
+                {message.siteMap && !message.editResult && (
                   <SiteMapSummary siteMap={message.siteMap} />
                 )}
                 
@@ -159,7 +169,7 @@ export const MessageBubble = memo(function MessageBubble({
 
                 <div className="mt-3 p-3 bg-onyx-accent/10 border border-onyx-accent/30 rounded-lg">
                   <p className="text-xs text-onyx-text-primary">
-                    {message.siteMap
+                    {message.siteMap && !message.editResult
                       ? '🎉 Your site is ready! Use the file explorer to navigate between pages and edit content. Switch to preview mode to see your site in action.'
                       : message.editResult
                         ? '✨ Your changes have been applied! You can continue making edits by describing what you\'d like to change.'
