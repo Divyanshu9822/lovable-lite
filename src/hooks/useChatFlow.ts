@@ -7,7 +7,7 @@ import { ChatFlowService } from '../services/chatFlowService';
 
 /**
  * Hook that manages chat flow functionality including message sending and generation workflows.
- * Handles both single-page and site generation flows with proper authentication checks.
+ * Handles site generation flows with proper authentication checks.
  * @returns Object containing chat flow functions and state
  */
 export function useChatFlow() {
@@ -27,39 +27,19 @@ export function useChatFlow() {
     setError,
     currentLoadingMessageId,
     
-    // Generation
-    plan,
-    sections,
-    isPlanning,
-    isGenerating,
-    isEditing,
-    generationProgress,
-    getComposedPage,
-    hasGeneratedPage,
-    
     // Site
     siteMap,
     isGeneratingSite,
     siteProgress,
     generateSite,
-    isSiteProject
+    hasGeneratedSite
   } = useAppStore();
-
-  const pageState = useMemo(() => ({
-    plan,
-    sections,
-    isPlanning,
-    isGenerating,
-    isEditing,
-    generationProgress
-  }), [plan, sections, isPlanning, isGenerating, isEditing, generationProgress]);
 
   const siteState = useMemo(() => ({
     siteMap,
     isGeneratingSite,
     siteProgress
   }), [siteMap, isGeneratingSite, siteProgress]);
-
 
   /**
    * Starts site generation
@@ -179,7 +159,7 @@ export function useChatFlow() {
     }
 
     // For project pages, use site generation for initial generation or edits for existing projects
-    if (!hasGeneratedPage() && !isSiteProject()) {
+    if (!hasGeneratedSite()) {
       // Start site generation for new projects
       await startSiteGeneration(content);
       return;
@@ -198,10 +178,9 @@ export function useChatFlow() {
     setError(null);
 
     try {
-      const editResult = await ChatFlowService.executeEditFlow(content);
+      const editResult = await ChatFlowService.executeSiteEditFlow(content);
       
-      const composedPage = await getComposedPage();
-      const successMessage = ChatFlowService.createEditSuccessMessage(editResult, composedPage);
+      const successMessage = ChatFlowService.createSiteEditSuccessMessage(editResult);
       
       addMessage(successMessage);
       setLoading(false);
@@ -224,9 +203,7 @@ export function useChatFlow() {
     setLoading,
     setError,
     navigate,
-    getComposedPage,
-    hasGeneratedPage,
-    isSiteProject
+    hasGeneratedSite
   ]);
 
   /**
@@ -236,7 +213,7 @@ export function useChatFlow() {
    */
   const startGenerationWithPrompt = useCallback(async (prompt: string) => {
     const currentState = useAppStore.getState();
-    if (currentState.isLoading || currentState.isPlanning || currentState.isGenerating || currentState.isGeneratingSite) {
+    if (currentState.isLoading || currentState.isGeneratingSite) {
       console.log('Generation already in progress, skipping duplicate call');
       return;
     }
@@ -248,12 +225,10 @@ export function useChatFlow() {
   return {
     sendMessage,
     startGenerationWithPrompt,
-    pageState,
     siteState,
     currentLoadingMessageId,
-    getComposedPage,
     
     // Site specific
-    isSiteProject: isSiteProject()
+    hasGeneratedSite: hasGeneratedSite()
   };
 }

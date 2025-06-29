@@ -34,10 +34,11 @@ export const CodeEditor = memo(function CodeEditor({ language, value, onChange }
       verticalScrollbarSize: 14,
       horizontalScrollbarSize: 14,
     },
+    theme: 'vs-dark'
   };
 
   return (
-    <div className="h-full bg-[#1e1e1e]">
+    <div className="h-full bg-[#0e0e0e]">
       <Editor
         height="100%"
         language={language}

@@ -2,40 +2,40 @@ import { useEffect } from 'react';
 import { useAppStore } from '../store';
 
 /**
- * Hook to handle workspace synchronization.
- * Manages composed files fetching and project state restoration.
+ * Hook to handle workspace synchronization for multi-page sites.
+ * Manages site files fetching and project state restoration.
  * @returns Object containing workspace synchronization state
  */
 export function useWorkspaceSync() {
   const {
     messages,
-    sections,
-    getComposedPage,
-    setComposedFiles,
+    siteMap,
+    getComposedSiteFiles,
+    setSiteFiles,
   } = useAppStore();
 
   const hasMessages = messages.length > 0;
   const latestMessage = messages[messages.length - 1];
-  const hasGeneratedFiles = latestMessage?.type === 'assistant' && latestMessage.generatedFiles;
-
+  const hasSiteMap = latestMessage?.type === 'assistant' && latestMessage.siteMap;
+  const hasGeneratedSite = siteMap !== null;
 
   useEffect(() => {
-    if ((hasGeneratedFiles || (sections.length > 0 && sections.some(s => s.isGenerated))) && getComposedPage) {
-      const fetchComposedPage = async () => {
+    if ((hasSiteMap || hasGeneratedSite) && getComposedSiteFiles) {
+      const fetchComposedSiteFiles = async () => {
         try {
-          const files = await getComposedPage();
-          setComposedFiles(files);
+          const files = await getComposedSiteFiles();
+          setSiteFiles(files);
         } catch (error) {
-          console.error('Error fetching composed page:', error);
+          console.error('Error fetching composed site files:', error);
         }
       };
 
-      fetchComposedPage();
+      fetchComposedSiteFiles();
     }
-  }, [hasGeneratedFiles, sections, getComposedPage, setComposedFiles]);
+  }, [hasSiteMap, hasGeneratedSite, getComposedSiteFiles, setSiteFiles]);
 
   return {
-    hasGeneratedFiles,
+    hasGeneratedSite,
     hasMessages,
   };
 }

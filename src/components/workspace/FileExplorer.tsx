@@ -45,9 +45,9 @@ export function FileExplorer({ siteMap, onFileSelect, selectedFile }: FileExplor
   };
 
   return (
-    <div className="w-64 bg-[#1e1e1e] border-r border-[#2d2d30] h-full overflow-y-auto font-mono text-[13px] leading-[18px]">
+    <div className="w-64 bg-[#0e0e0e] border-r border-[#1a1a1a] h-full overflow-y-auto font-mono text-[13px] leading-[18px]">
       {/* Header */}
-      <div className="px-4 py-2.5 border-b border-[#2d2d30] bg-[#252526]">
+      <div className="px-4 py-2.5 border-b border-[#1a1a1a] bg-[#1a1a1a]">
         <h3 className="text-[11px] font-medium text-[#cccccc] uppercase tracking-[0.5px]">
           Explorer
         </h3>
@@ -68,7 +68,7 @@ export function FileExplorer({ siteMap, onFileSelect, selectedFile }: FileExplor
                 className={`flex items-center gap-2 w-full px-4 py-1 text-left transition-colors duration-150 ${
                   isSelected
                     ? 'bg-[#094771] text-white'
-                    : 'hover:bg-[#2a2d2e] text-[#cccccc]'
+                    : 'hover:bg-[#1a1a1a] text-[#cccccc]'
                 }`}
               >
                 <Icon className={`w-4 h-4 ${isSelected ? 'text-white' : colorClass}`} />
@@ -85,7 +85,7 @@ export function FileExplorer({ siteMap, onFileSelect, selectedFile }: FileExplor
             className={`flex items-center gap-2 w-full px-4 py-1 text-left transition-colors duration-150 ${
               isFileSelected('global-css')
                 ? 'bg-[#094771] text-white'
-                : 'hover:bg-[#2a2d2e] text-[#cccccc]'
+                : 'hover:bg-[#1a1a1a] text-[#cccccc]'
             }`}
           >
             <Palette className={`w-4 h-4 ${isFileSelected('global-css') ? 'text-white' : 'text-blue-400'}`} />
@@ -100,7 +100,7 @@ export function FileExplorer({ siteMap, onFileSelect, selectedFile }: FileExplor
             className={`flex items-center gap-2 w-full px-4 py-1 text-left transition-colors duration-150 ${
               isFileSelected('global-js')
                 ? 'bg-[#094771] text-white'
-                : 'hover:bg-[#2a2d2e] text-[#cccccc]'
+                : 'hover:bg-[#1a1a1a] text-[#cccccc]'
             }`}
           >
             <Code className={`w-4 h-4 ${isFileSelected('global-js') ? 'text-white' : 'text-yellow-400'}`} />

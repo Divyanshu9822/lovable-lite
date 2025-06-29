@@ -21,7 +21,7 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
   // Custom hooks for business logic
   const { shouldShowLoader } = useAuthNavigation();
   const { projectProcessedRef, startGenerationWithPrompt } = useProjectInitializer();
-  const { hasGeneratedFiles, hasMessages } = useWorkspaceSync();
+  const { hasGeneratedSite, hasMessages } = useWorkspaceSync();
   const { handleRegenerateSection } = useSectionUpdateHandler();
   const { handleDeployToNetlify } = useDeployment();
 
@@ -30,10 +30,6 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
     messages,
     isLoading,
     currentLoadingMessageId,
-
-    // Generation
-    sections,
-    composedFiles,
 
     // Site
     siteProgress,
@@ -53,7 +49,7 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
     showDeployModal,
 
     // Helper functions
-    isSiteProject
+    hasGeneratedSite: hasGeneratedSiteFromStore
   } = useAppStore();
 
   const { sendMessage } = useChatFlow();
@@ -64,29 +60,39 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
       projectProcessedRef.current = currentProject.id;
       
       const {
-        restorePageStateFromFiles,
+        restoreSiteStateFromPlan,
         loadProjectIntoChat,
       } = useAppStore.getState();
 
-      // Check if this is a new project (no HTML content yet)
-      const isNewProject = !currentProject.html && !currentProject.css && !currentProject.js;
+      // Check if this is a site project (has SiteMap in plan)
+      const isSiteProject = currentProject.plan && 'siteName' in currentProject.plan;
 
-      if (isNewProject) {
-        // For new projects, start generation immediately
-        startGenerationWithPrompt(currentProject.prompt);
+      if (isSiteProject) {
+        // Restore site state from plan
+        restoreSiteStateFromPlan(currentProject.plan as any);
+        
+        // Load into chat with site context
+        const userMessage = {
+          id: `user-${Date.now()}`,
+          type: 'user' as const,
+          content: currentProject.prompt,
+          timestamp: new Date(),
+        };
+
+        const assistantMessage = {
+          id: `assistant-${Date.now()}`,
+          type: 'assistant' as const,
+          content: '✅ Site loaded successfully! You can continue editing or make changes to your website.',
+          timestamp: new Date(),
+          siteMap: currentProject.plan,
+        };
+
+        const { addMessage } = useAppStore.getState();
+        addMessage(userMessage);
+        addMessage(assistantMessage);
       } else {
-        // For existing projects, restore page state and load into chat
-        restorePageStateFromFiles({
-          html: currentProject.html,
-          css: currentProject.css,
-          js: currentProject.js
-        }, currentProject.plan && 'sections' in currentProject.plan ? currentProject.plan : undefined);
-
-        loadProjectIntoChat(currentProject.prompt, {
-          html: currentProject.html,
-          css: currentProject.css,
-          js: currentProject.js
-        }, currentProject.plan && 'sections' in currentProject.plan ? currentProject.plan : undefined);
+        // For new projects or projects without site plans, start generation
+        startGenerationWithPrompt(currentProject.prompt);
       }
     }
   }, [currentProject, hasInitialized, startGenerationWithPrompt]);
@@ -133,12 +139,9 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
           />
 
           <WorkspacePanel
-            composedFiles={composedFiles}
-            sections={sections}
             isCodeEditorCollapsed={isCodeEditorCollapsed}
             isDeploying={isDeploying}
-            hasGeneratedFiles={!!hasGeneratedFiles}
-            isSiteProject={isSiteProject()}
+            hasGeneratedSite={!!hasGeneratedSite}
             onToggleCodeEditor={handleToggleCodeEditor}
             onDeploy={handleDeployToNetlify}
           />

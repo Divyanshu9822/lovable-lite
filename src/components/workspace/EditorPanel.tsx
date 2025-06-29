@@ -36,7 +36,8 @@ export function EditorPanel({
   const {
     selectedFile,
     viewMode,
-    setSelectedFile
+    setSelectedFile,
+    siteFiles
   } = useAppStore();
 
   const handleFileSelect = useCallback((fileType: string, pageId?: string) => {
@@ -52,26 +53,18 @@ export function EditorPanel({
   }, [selectedFile]);
 
   const editorContent = useMemo(() => {
-    if (!selectedFile) return '';
+    if (!selectedFile || !siteFiles) return '';
 
     if (selectedFile.type === 'global-css') {
-      return siteMap.globalStyles || '';
+      return siteFiles.globalStyles || '';
     } else if (selectedFile.type === 'global-js') {
-      return siteMap.globalScripts || '';
-    } else if (selectedFile.pageId) {
-      const page = siteMap.pages.find(p => p.id === selectedFile.pageId);
-      if (page && page.sections) {
-        if (selectedFile.type === 'html') {
-          return page.sections.map(s => s.html).join('\n\n');
-        } else if (selectedFile.type === 'css') {
-          return page.sections.map(s => s.css || '').join('\n\n');
-        } else if (selectedFile.type === 'js') {
-          return page.sections.map(s => s.js || '').join('\n\n');
-        }
-      }
+      return siteFiles.globalScripts || '';
+    } else if (selectedFile.pageId && selectedFile.type === 'html') {
+      const pageFiles = siteFiles.pages[selectedFile.pageId];
+      return pageFiles?.html || '';
     }
     return '';
-  }, [selectedFile, siteMap]);
+  }, [selectedFile, siteFiles]);
 
   const editorLanguage = useMemo(() => {
     if (!selectedFile) return 'text';
@@ -93,8 +86,6 @@ export function EditorPanel({
       if (page) {
         const baseName = page.url === '/' ? 'index' : page.url.replace('/', '');
         if (selectedFile.type === 'html') return `${baseName}.html`;
-        if (selectedFile.type === 'css') return `${baseName}.css`;
-        if (selectedFile.type === 'js') return `${baseName}.js`;
       }
     }
     
@@ -139,7 +130,7 @@ export function EditorPanel({
 
   // Code Mode - Show file explorer and code editor side by side
   return (
-    <div className="h-full flex bg-[#1e1e1e]">
+    <div className="h-full flex bg-[#0e0e0e]">
       {/* File Explorer */}
       <FileExplorer
         siteMap={siteMap}
@@ -148,11 +139,11 @@ export function EditorPanel({
       />
 
       {/* Code Editor Area */}
-      <div className="flex-1 flex flex-col bg-[#1e1e1e]">
+      <div className="flex-1 flex flex-col bg-[#0e0e0e]">
         {/* File Tab */}
         {selectedFile && (
-          <div className="bg-[#2d2d30] border-b border-[#2d2d30] flex">
-            <div className="flex items-center gap-2 px-4 py-2 bg-[#1e1e1e] border-t-2 border-t-[#007acc] text-[13px] font-mono text-[#cccccc]">
+          <div className="bg-[#1a1a1a] border-b border-[#2d2d30] flex">
+            <div className="flex items-center gap-2 px-4 py-2 bg-[#0e0e0e] border-t-2 border-t-[#007acc] text-[13px] font-mono text-[#cccccc]">
               {React.createElement(getFileIcon(), { 
                 className: `w-4 h-4 ${getFileColor()}` 
               })}
@@ -163,7 +154,7 @@ export function EditorPanel({
         )}
 
         {/* Code Editor */}
-        <div className="flex-1 bg-[#1e1e1e]">
+        <div className="flex-1 bg-[#0e0e0e]">
           {selectedFile ? (
             <CodeEditor
               language={editorLanguage}

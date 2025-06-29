@@ -1,4 +1,4 @@
-import { PagePlan, Section, EditPlan } from '../types';
+import { SiteMap, Section, EditPlan } from '../types';
 import { formatCode } from './formatterService';
 import { createContentGenerator } from '../api/llm/geminiClient';
 import { runWithRetries } from '../utils/retryWithLimit';
@@ -6,27 +6,27 @@ import { MAX_PARALLEL_LLM_REQUESTS } from '../config/constants';
 import {
   EDIT_PLANNING_SYSTEM_PROMPT,
   SECTION_EDIT_SYSTEM_PROMPT,
-  getEditPlanningPrompt,
-  getEditSectionPrompt
+  getSiteEditPlanningPrompt,
+  getSiteEditSectionPrompt
 } from '../prompts/pageEditPrompts';
 import { wrapSectionCode } from '../utils/sectionPlaceholders';
 
 /**
- * Analyzes user edit request and identifies which sections need to be modified.
- * Uses AI to determine which sections should be updated based on the user's request.
+ * Analyzes user edit request and identifies which sections need to be modified across the entire site.
+ * Uses AI to determine which pages and sections should be updated based on the user's request.
  * @param userPrompt - The user's edit request
- * @param pagePlan - The current page plan for context
- * @returns Promise resolving to an edit plan with target sections
+ * @param siteMap - The current site map for context
+ * @returns Promise resolving to an edit plan with target sections across pages
  */
 export async function identifyEditTargets(
   userPrompt: string,
-  pagePlan: PagePlan
+  siteMap: SiteMap
 ): Promise<EditPlan> {
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(EDIT_PLANNING_SYSTEM_PROMPT);
       
-      const contextPrompt = getEditPlanningPrompt(userPrompt, pagePlan);
+      const contextPrompt = getSiteEditPlanningPrompt(userPrompt, siteMap);
 
       const responseText = await generateContent(contextPrompt);
       
@@ -39,11 +39,13 @@ export async function identifyEditTargets(
       return {
         sections: parsedResponse.sections.map((section: {
           sectionId: string;
+          pageId?: string;
           confidence?: number;
           changeScope?: string;
           reasoning?: string;
         }) => ({
           sectionId: section.sectionId,
+          pageId: section.pageId,
           confidence: section.confidence || 0.5,
           changeScope: section.changeScope || 'content',
           reasoning: section.reasoning || 'Section identified based on user request'
@@ -53,34 +55,34 @@ export async function identifyEditTargets(
     },
     {
       onRetry: (error, attempt, maxAttempts) => {
-        console.warn(`Error planning edits (attempt ${attempt}/${maxAttempts}):`, error);
+        console.warn(`Error planning site edits (attempt ${attempt}/${maxAttempts}):`, error);
       }
     }
   );
 }
 
 /**
- * Regenerates a single section based on user edit requirements.
- * Uses AI to modify section content while maintaining consistency with the overall page.
+ * Regenerates a single section based on user edit requirements with site context.
+ * Uses AI to modify section content while maintaining consistency with the overall site.
  * @param userPrompt - The user's edit request
  * @param section - The section to regenerate
- * @param pagePlan - The page plan for context
- * @param allSections - All sections for consistency
+ * @param siteMap - The site map for context
+ * @param pageId - The ID of the page containing this section
  * @param editPlan - The edit plan containing change details
  * @returns Promise resolving to updated section code and change log
  */
 export async function regenerateSection(
   userPrompt: string,
   section: Section,
-  pagePlan: PagePlan,
-  allSections: Section[],
+  siteMap: SiteMap,
+  pageId: string,
   editPlan: EditPlan
 ): Promise<{ html: string; css: string; js: string; changeLog: string[] }> {
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(SECTION_EDIT_SYSTEM_PROMPT);
       
-      const contextPrompt = getEditSectionPrompt(userPrompt, section, pagePlan, allSections, editPlan);
+      const contextPrompt = getSiteEditSectionPrompt(userPrompt, section, siteMap, pageId, editPlan);
 
       const responseText = await generateContent(contextPrompt);
       
@@ -132,43 +134,50 @@ export async function regenerateSection(
 }
 
 /**
- * Orchestrates editing of multiple sections in parallel batches.
+ * Orchestrates editing of multiple sections across pages in parallel batches.
  * Manages the complete edit workflow including planning, execution, and progress tracking.
  * @param userPrompt - The user's edit request
- * @param pagePlan - The page plan for context
- * @param sections - All current sections
+ * @param siteMap - The site map for context
  * @param updateProgress - Callback to update progress for each section
  * @returns Promise resolving to a map of updated section content by section ID
  */
 export async function executeEditPlan(
   userPrompt: string,
-  pagePlan: PagePlan,
-  sections: Section[],
+  siteMap: SiteMap,
   updateProgress: (sectionId: string, status: 'editing' | 'updated' | 'failed') => void
 ): Promise<Map<string, { html: string; css: string; js: string }>> {
   const results = new Map<string, { html: string; css: string; js: string }>();
   
-  const editPlan = await identifyEditTargets(userPrompt, pagePlan);
+  const editPlan = await identifyEditTargets(userPrompt, siteMap);
   
-  const sectionsToEdit = editPlan.sections.map(planSection => {
-    const section = sections.find(s => s.id === planSection.sectionId);
-    if (!section) {
-      throw new Error(`Section with ID ${planSection.sectionId} not found`);
+  // Collect all sections to edit from across all pages
+  const sectionsToEdit: Array<{ section: Section; pageId: string }> = [];
+  
+  editPlan.sections.forEach(planSection => {
+    for (const page of siteMap.pages) {
+      const section = page.sections?.find(s => s.id === planSection.sectionId);
+      if (section) {
+        sectionsToEdit.push({ section, pageId: page.id });
+        break; // Found the section, move to next plan section
+      }
     }
-    return section;
   });
   
-  sectionsToEdit.forEach(section => {
+  if (sectionsToEdit.length === 0) {
+    throw new Error('No sections found matching the edit plan');
+  }
+  
+  sectionsToEdit.forEach(({ section }) => {
     updateProgress(section.id, 'editing');
   });
   
-  const processSectionsInBatches = async (sections: Section[]) => {
-    for (let i = 0; i < sections.length; i += MAX_PARALLEL_LLM_REQUESTS) {
-      const batch = sections.slice(i, i + MAX_PARALLEL_LLM_REQUESTS);
+  const processSectionsInBatches = async (sectionsToEdit: Array<{ section: Section; pageId: string }>) => {
+    for (let i = 0; i < sectionsToEdit.length; i += MAX_PARALLEL_LLM_REQUESTS) {
+      const batch = sectionsToEdit.slice(i, i + MAX_PARALLEL_LLM_REQUESTS);
       
-      const batchPromises = batch.map(async (section) => {
+      const batchPromises = batch.map(async ({ section, pageId }) => {
         try {
-          const result = await regenerateSection(userPrompt, section, pagePlan, sections, editPlan);
+          const result = await regenerateSection(userPrompt, section, siteMap, pageId, editPlan);
           results.set(section.id, {
             html: result.html,
             css: result.css,

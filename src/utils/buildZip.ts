@@ -17,10 +17,12 @@ export async function buildZip(project: ProjectFiles): Promise<Blob> {
   
   let htmlContent = project.html;
   
+  // Remove existing stylesheet and script references
   htmlContent = htmlContent.replace(/<link[^>]*rel=["']stylesheet["'][^>]*>/gi, '');
   htmlContent = htmlContent.replace(/<link[^>]*href=["']style\.css["'][^>]*>/gi, '');
   htmlContent = htmlContent.replace(/<script[^>]*src=["']script\.js["'][^>]*><\/script>/gi, '');
   
+  // Add CSS link if CSS content exists
   if (project.css && project.css.trim()) {
     const cssLink = '<link rel="stylesheet" href="style.css">';
     if (htmlContent.includes('</head>')) {
@@ -32,6 +34,7 @@ export async function buildZip(project: ProjectFiles): Promise<Blob> {
     }
   }
   
+  // Add JS script if JS content exists
   if (project.js && project.js.trim()) {
     const jsScript = '<script src="script.js"></script>';
     if (htmlContent.includes('</body>')) {
@@ -41,6 +44,7 @@ export async function buildZip(project: ProjectFiles): Promise<Blob> {
     }
   }
   
+  // Add files to ZIP
   zip.file('index.html', htmlContent);
   zip.file('style.css', project.css);
   zip.file('script.js', project.js);

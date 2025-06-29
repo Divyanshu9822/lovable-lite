@@ -1,14 +1,10 @@
 import React, { memo } from 'react';
 import { EditorAndPreviewPanel } from './EditorAndPreviewPanel';
-import { GeneratedFiles, Section } from '../../types';
 
 interface WorkspacePanelProps {
-  composedFiles: GeneratedFiles | null;
-  sections: Section[];
   isCodeEditorCollapsed: boolean;
   isDeploying: boolean;
-  hasGeneratedFiles: boolean;
-  isSiteProject: boolean;
+  hasGeneratedSite: boolean;
   onToggleCodeEditor: () => void;
   onDeploy: () => void;
 }
@@ -28,25 +24,17 @@ const EmptyState = memo(() => (
 EmptyState.displayName = 'WorkspacePanelEmptyState';
 
 export const WorkspacePanel = memo(function WorkspacePanel({
-  composedFiles,
-  sections,
   isCodeEditorCollapsed,
-  hasGeneratedFiles,
-  isSiteProject,
+  hasGeneratedSite,
   onToggleCodeEditor,
   onDeploy
 }: WorkspacePanelProps) {
-  // Show content if we have either:
-  // 1. Single-page project with generated files/sections
-  // 2. Site project (regardless of composedFiles)
-  const shouldShowContent = isSiteProject || (hasGeneratedFiles && composedFiles) || (composedFiles && sections.length > 0);
-
   return (
     <div
       className={`${isCodeEditorCollapsed ? 'w-full' : 'w-3/5'
         } transition-all duration-300 ease-in-out overflow-hidden bg-onyx-bg-secondary absolute right-0 top-0 bottom-0`}
     >
-      {shouldShowContent ? (
+      {hasGeneratedSite ? (
         <EditorAndPreviewPanel
           isCodeEditorCollapsed={isCodeEditorCollapsed}
           onToggleCodeEditor={onToggleCodeEditor}

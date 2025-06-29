@@ -3,16 +3,7 @@ export interface Message {
   type: 'user' | 'assistant';
   content: string;
   timestamp: Date;
-  generatedFiles?: GeneratedFiles;
-  pagePlan?: PagePlan;
-  editResult?: EditResult;
   siteMap?: SiteMap; // For multi-page results
-}
-
-export interface GeneratedFiles {
-  html: string;
-  css: string;
-  js: string;
 }
 
 export interface ChatState {
@@ -33,7 +24,48 @@ export interface EditorState {
   activeFile: string;
 }
 
-// Updated types for improved agentic system
+// Multi-page site types
+export interface SiteMap {
+  id: string;
+  siteName: string;
+  siteDescription: string;
+  domain: 'B2B' | 'SaaS' | 'eCommerce' | 'Portfolio' | 'Event' | 'Product' | 'Agency' | 'Other';
+  audience: 'Technical' | 'Business' | 'Consumer' | 'Creative' | 'Mixed';
+  tone: 'Professional' | 'Friendly' | 'Bold' | 'Minimalist' | 'Luxurious' | 'Playful';
+  pages: SitePage[];
+  globalStyles?: string;
+  globalScripts?: string;
+}
+
+export interface SitePage {
+  id: string;
+  title: string;
+  description: string;
+  url: string;
+  priority: 'primary' | 'secondary' | 'tertiary';
+  pageType: 'home' | 'about' | 'services' | 'products' | 'contact' | 'blog' | 'pricing' | 'faq' | 'team' | 'portfolio' | 'careers';
+  sections?: Section[];
+}
+
+export interface MultiPageGenerationProgress {
+  stage: 'planning' | 'pages' | 'sections' | 'complete';
+  currentPage: string | null;
+  currentSection: string | null;
+  completedPages: string[];
+  totalPages: number;
+  currentPageProgress: {
+    current: number;
+    total: number;
+  };
+}
+
+export interface MultiPageFiles {
+  pages: { [pageId: string]: { html: string; css: string; js: string } };
+  globalStyles: string;
+  globalScripts: string;
+}
+
+// Page planning types (used for individual pages within sites)
 export interface PagePlan {
   id: string;
   title: string;
@@ -44,7 +76,6 @@ export interface PagePlan {
   sections: SectionPlan[];
   globalStyles?: string;
   globalScripts?: string;
-  // Multi-page specific fields
   pageType?: 'home' | 'about' | 'services' | 'products' | 'contact' | 'blog' | 'pricing' | 'faq' | 'team' | 'portfolio' | 'careers';
   url?: string;
 }
@@ -93,49 +124,16 @@ export interface Section {
   isInEditPlan?: boolean;
 }
 
-export interface PageState {
-  plan?: PagePlan;
-  sections: Section[];
-  isPlanning: boolean;
-  isGenerating: boolean;
-  isEditing: boolean;
-  generationProgress: {
-    current: number;
-    total: number;
-    currentSection?: string;
-  };
-}
-
-// Updated types for improved edit functionality
-export interface EditResult {
-  sectionId: string;
-  sectionName: string;
-  changeDescription: string;
-  updatedSections?: Array<{
-    id: string;
-    name: string;
-  }>;
-}
-
+// Edit functionality types
 export interface EditPlan {
   summary: string;
   sections: Array<{
     sectionId: string;
+    pageId?: string;
     confidence: number;
     changeScope: 'content' | 'style' | 'structure' | 'interaction' | 'complete_redesign';
     reasoning: string;
   }>;
-}
-
-export interface EditRequest {
-  userPrompt: string;
-  targetSectionId: string;
-  sectionName: string;
-  originalContent: {
-    html: string;
-    css: string;
-    js: string;
-  };
 }
 
 // Project management types
@@ -146,7 +144,7 @@ export interface Project {
   html: string;
   css: string;
   js: string;
-  plan?: PagePlan | SiteMap; // Can now store either single page plan or site map
+  plan?: SiteMap; // Now stores SiteMap for multi-page projects
   created_at: string;
   updated_at: string;
 }
@@ -155,45 +153,4 @@ export interface ProjectSummary {
   id: string;
   prompt: string;
   created_at: string;
-}
-
-// Multi-page types
-export interface SiteMap {
-  id: string;
-  siteName: string;
-  siteDescription: string;
-  domain: 'B2B' | 'SaaS' | 'eCommerce' | 'Portfolio' | 'Event' | 'Product' | 'Agency' | 'Other';
-  audience: 'Technical' | 'Business' | 'Consumer' | 'Creative' | 'Mixed';
-  tone: 'Professional' | 'Friendly' | 'Bold' | 'Minimalist' | 'Luxurious' | 'Playful';
-  pages: SitePage[];
-  globalStyles?: string;
-  globalScripts?: string;
-}
-
-export interface SitePage {
-  id: string;
-  title: string;
-  description: string;
-  url: string;
-  priority: 'primary' | 'secondary' | 'tertiary';
-  pageType: 'home' | 'about' | 'services' | 'products' | 'contact' | 'blog' | 'pricing' | 'faq' | 'team' | 'portfolio' | 'careers';
-  sections?: Section[];
-}
-
-export interface MultiPageGenerationProgress {
-  stage: 'planning' | 'pages' | 'sections' | 'complete';
-  currentPage: string | null;
-  currentSection: string | null;
-  completedPages: string[];
-  totalPages: number;
-  currentPageProgress: {
-    current: number;
-    total: number;
-  };
-}
-
-export interface MultiPageFiles {
-  pages: { [pageId: string]: { html: string; css: string; js: string } };
-  globalStyles: string;
-  globalScripts: string;
 }

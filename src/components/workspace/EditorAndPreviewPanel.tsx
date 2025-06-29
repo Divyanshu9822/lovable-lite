@@ -2,6 +2,7 @@ import React, { memo, useCallback } from 'react';
 import { EditorPanel } from './EditorPanel';
 import { useAppStore } from '../../store';
 import { Eye, Code, PanelLeftClose, PanelLeft } from 'lucide-react';
+import { createSiteZipStructure } from '../../services/siteComposer';
 import { buildZip } from '../../utils/buildZip';
 import { EnhancedPerformanceTracker } from '../common/PerformanceTracker';
 
@@ -27,21 +28,24 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
 
   const handleDownloadFiles = useCallback(async () => {
     try {
-      await EnhancedPerformanceTracker.measureAsync('file-download', async () => {
-        if (siteFiles) {
-          // Handle site download
-          const zipFiles = {
-            html: Object.values(siteFiles.pages)[0]?.html || '', // Use first page as main
-            css: siteFiles.globalStyles,
-            js: siteFiles.globalScripts
+      await EnhancedPerformanceTracker.measureAsync('site-download', async () => {
+        if (siteFiles && siteMap) {
+          // Create ZIP structure for the entire site
+          const zipFiles = createSiteZipStructure(siteFiles);
+          
+          // Convert to the format expected by buildZip
+          const projectFiles = {
+            html: zipFiles['index.html'] || '',
+            css: zipFiles['style.css'] || '',
+            js: zipFiles['script.js'] || ''
           };
           
-          const zipBlob = await buildZip(zipFiles);
+          const zipBlob = await buildZip(projectFiles);
           
           const url = URL.createObjectURL(zipBlob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `${siteMap?.siteName?.toLowerCase().replace(/\s+/g, '-') || 'onyx-website'}.zip`;
+          a.download = `${siteMap.siteName?.toLowerCase().replace(/\s+/g, '-') || 'onyx-website'}.zip`;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
@@ -49,12 +53,12 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
         }
       });
     } catch (error) {
-      console.error('Error creating zip file:', error);
+      console.error('Error creating site zip file:', error);
     }
   }, [siteFiles, siteMap]);
 
   const handlePopOutPreview = useCallback(() => {
-    if (siteFiles) {
+    if (siteFiles && siteMap) {
       // For sites, open the home page with proper styling
       const homePage = Object.values(siteFiles.pages)[0];
       if (homePage) {
@@ -64,7 +68,7 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${siteMap?.siteName || 'Generated Website'}</title>
+    <title>${siteMap.siteName || 'Generated Website'}</title>
     <style>
         /* Global Styles */
         * {
@@ -97,7 +101,7 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
             newWindow.document.open();
             newWindow.document.write(htmlContent);
             newWindow.document.close();
-            newWindow.document.title = siteMap?.siteName || 'Generated Website';
+            newWindow.document.title = siteMap.siteName || 'Generated Website';
           }
         });
       }
@@ -115,7 +119,7 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
   const handleCodeMode = useCallback(() => setViewMode('code'), [setViewMode]);
   const handleFullscreenToggle = useCallback(() => setFullscreen(!isFullscreen), [isFullscreen, setFullscreen]);
 
-  // Only show if we have a site map (multi-page project)
+  // Only show if we have a site map
   if (!siteMap) {
     return (
       <div className="h-full flex items-center justify-center">

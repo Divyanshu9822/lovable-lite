@@ -1,19 +1,12 @@
 import { StateCreator } from 'zustand';
-import { PagePlan, Section, SectionPlan, SiteMap, MultiPageGenerationProgress, MultiPageFiles } from '../../types';
+import { SiteMap, MultiPageGenerationProgress, MultiPageFiles, Section, SectionPlan } from '../../types';
 import { generatePagePlan, generateSection } from '../../services/pageGenService';
 import { generateSitePlan } from '../../services/sitePlanner';
-import { composePage } from '../../services/pageComposer';
 import { composeSite } from '../../services/siteComposer';
 import { identifyEditTargets, executeEditPlan } from '../../services/pageEditService';
-import { parseSectionsFromFiles, hasPlaceholders, unwrapSectionCode } from '../../utils/sectionPlaceholders';
 import { MAX_PARALLEL_LLM_REQUESTS } from '../../config/constants';
 
 export interface GenerationState {
-  // Single-page state (legacy support)
-  plan?: PagePlan;
-  sections: Section[];
-  composedFiles: { html: string; css: string; js: string } | null;
-  
   // Site state (unified approach)
   siteMap: SiteMap | null;
   siteFiles: MultiPageFiles | null;
@@ -22,43 +15,34 @@ export interface GenerationState {
   selectedFile: { type: 'html' | 'css' | 'js' | 'global-css' | 'global-js'; pageId?: string } | null;
   
   // Status flags
-  isPlanning: boolean;
-  isGenerating: boolean;
   isEditing: boolean;
   
   // Progress tracking
-  generationProgress: {
+  editProgress: {
     current: number;
     total: number;
     currentSection?: string;
   };
   
   // Actions
-  generatePage: (prompt: string) => Promise<void>;
   generateSite: (prompt: string) => Promise<void>;
-  regenerateSection: (sectionId: string, originalPrompt: string) => Promise<void>;
-  editSectionByPrompt: (userPrompt: string) => Promise<{ sectionId: string; sectionName: string; changeDescription: string }>;
-  updateSection: (sectionId: string, updates: Partial<Section>) => void;
-  getComposedPage: () => Promise<{ html: string; css: string; js: string }>;
+  editSiteByPrompt: (userPrompt: string) => Promise<{ affectedPages: string[]; changeDescription: string }>;
+  updateSiteSection: (pageId: string, sectionId: string, updates: Partial<Section>) => void;
   getComposedSiteFiles: () => Promise<MultiPageFiles>;
-  setComposedFiles: (files: { html: string; css: string; js: string } | null) => void;
   setSiteFiles: (files: MultiPageFiles | null) => void;
   setSelectedFile: (type: string, pageId?: string) => void;
-  hasGeneratedPage: () => boolean;
-  isSiteProject: () => boolean;
-  restorePageStateFromFiles: (files: { html: string; css: string; js: string }, pagePlan?: PagePlan | SiteMap) => void;
+  hasGeneratedSite: () => boolean;
+  restoreSiteStateFromPlan: (siteMap: SiteMap) => void;
   resetGenerationState: () => void;
   
-  // Internal helpers (not exposed publicly)
-  generateSectionsInParallel: (sectionPlans: SectionPlan[], plan: PagePlan, originalPrompt: string) => Promise<{ results: { [key: string]: { html: string; css: string; js: string } }; errors: { [key: string]: Error } }>;
-  planAllPages: (siteMap: SiteMap, prompt: string) => Promise<Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: PagePlan }>>;
-  generateAllPageSections: (pagesWithPlans: Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: PagePlan }>, prompt: string) => Promise<Array<{ id: string; title: string; description: string; url: string; priority: 'primary' | 'secondary' | 'tertiary'; pageType: 'home' | 'about' | 'services' | 'products' | 'contact' | 'blog' | 'pricing' | 'faq' | 'team' | 'portfolio' | 'careers'; sections: Section[] }>>;
+  // Internal helpers
+  generateSectionsInParallel: (sectionPlans: SectionPlan[], plan: any, originalPrompt: string, pageId: string) => Promise<{ results: { [key: string]: { html: string; css: string; js: string } }; errors: { [key: string]: Error } }>;
+  planAllPages: (siteMap: SiteMap, prompt: string) => Promise<Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: any }>>;
+  generateAllPageSections: (pagesWithPlans: Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: any }>, prompt: string) => Promise<Array<{ id: string; title: string; description: string; url: string; priority: 'primary' | 'secondary' | 'tertiary'; pageType: 'home' | 'about' | 'services' | 'products' | 'contact' | 'blog' | 'pricing' | 'faq' | 'team' | 'portfolio' | 'careers'; sections: Section[] }>>;
 }
 
 export const createGenerationSlice: StateCreator<GenerationState> = (set, get) => ({
   // Initial state
-  sections: [],
-  composedFiles: null,
   siteMap: null,
   siteFiles: null,
   isGeneratingSite: false,
@@ -74,10 +58,8 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     }
   },
   selectedFile: null,
-  isPlanning: false,
-  isGenerating: false,
   isEditing: false,
-  generationProgress: {
+  editProgress: {
     current: 0,
     total: 0
   },
@@ -85,8 +67,9 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
   // Helper function to process sections in parallel with concurrency limit
   generateSectionsInParallel: async (
     sectionPlans: SectionPlan[],
-    plan: PagePlan,
-    originalPrompt: string
+    plan: any,
+    originalPrompt: string,
+    pageId: string
   ) => {
     const results: { [key: string]: { html: string; css: string; js: string } } = {};
     const errors: { [key: string]: Error } = {};
@@ -96,48 +79,67 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     const processSectionBatch = async (batch: SectionPlan[]) => {
       const batchPromises = batch.map(async (sectionPlan) => {
         try {
-          // Mark section as generating
+          // Update progress
           set(state => ({
-            sections: state.sections.map(section => 
-              section.id === sectionPlan.id 
-                ? { ...section, isGenerating: true }
-                : section
-            ),
-            generationProgress: {
-              ...state.generationProgress,
-              currentSection: sectionPlan.name
+            siteProgress: {
+              ...state.siteProgress,
+              currentSection: sectionPlan.name,
+              currentPageProgress: {
+                current: completedCount,
+                total: sectionPlans.length
+              }
             }
           }));
 
-          // Get already generated sections for context
+          // Get current site map for context
           const currentState = get();
-          const generatedSections = currentState.sections.filter(s => s.isGenerated);
+          const siteMap = currentState.siteMap;
+          
+          // Get already generated sections for context
+          const currentPage = siteMap?.pages.find(p => p.id === pageId);
+          const generatedSections = currentPage?.sections?.filter(s => s.isGenerated) || [];
 
           const sectionCode = await generateSection(sectionPlan, plan, originalPrompt, generatedSections);
           results[sectionPlan.id] = sectionCode;
           
           completedCount++;
           
-          // Update section with generated code
-          set(state => ({
-            sections: state.sections.map(section => 
-              section.id === sectionPlan.id 
-                ? { 
-                    ...section, 
-                    html: sectionCode.html,
-                    css: sectionCode.css,
-                    js: sectionCode.js,
-                    isGenerated: true,
-                    isGenerating: false
-                  }
-                : section
-            ),
-            generationProgress: {
-              current: completedCount,
-              total: sectionPlans.length,
-              currentSection: completedCount < sectionPlans.length ? 'Generating...' : undefined
-            }
-          }));
+          // Update section in site map
+          set(state => {
+            if (!state.siteMap) return state;
+            
+            return {
+              siteMap: {
+                ...state.siteMap,
+                pages: state.siteMap.pages.map(page => 
+                  page.id === pageId 
+                    ? {
+                        ...page,
+                        sections: page.sections?.map(section => 
+                          section.id === sectionPlan.id 
+                            ? { 
+                                ...section, 
+                                html: sectionCode.html,
+                                css: sectionCode.css,
+                                js: sectionCode.js,
+                                isGenerated: true,
+                                isGenerating: false
+                              }
+                            : section
+                        ) || []
+                      }
+                    : page
+                )
+              },
+              siteProgress: {
+                ...state.siteProgress,
+                currentPageProgress: {
+                  current: completedCount,
+                  total: sectionPlans.length
+                }
+              }
+            };
+          });
           
         } catch (error) {
           console.error(`Error generating section ${sectionPlan.name}:`, error);
@@ -145,23 +147,39 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
           completedCount++;
           
           // Mark section as failed but continue with others
-          set(state => ({
-            sections: state.sections.map(section => 
-              section.id === sectionPlan.id 
-                ? { 
-                    ...section, 
-                    html: `<section class="error-section"><h2>Failed to generate ${sectionPlan.name}</h2><p>Please try regenerating this section.</p></section>`,
-                    isGenerated: false,
-                    isGenerating: false
-                  }
-                : section
-            ),
-            generationProgress: {
-              current: completedCount,
-              total: sectionPlans.length,
-              currentSection: completedCount < sectionPlans.length ? 'Generating...' : undefined
-            }
-          }));
+          set(state => {
+            if (!state.siteMap) return state;
+            
+            return {
+              siteMap: {
+                ...state.siteMap,
+                pages: state.siteMap.pages.map(page => 
+                  page.id === pageId 
+                    ? {
+                        ...page,
+                        sections: page.sections?.map(section => 
+                          section.id === sectionPlan.id 
+                            ? { 
+                                ...section, 
+                                html: `<section class="error-section"><h2>Failed to generate ${sectionPlan.name}</h2><p>Please try regenerating this section.</p></section>`,
+                                isGenerated: false,
+                                isGenerating: false
+                              }
+                            : section
+                        ) || []
+                      }
+                    : page
+                )
+              },
+              siteProgress: {
+                ...state.siteProgress,
+                currentPageProgress: {
+                  current: completedCount,
+                  total: sectionPlans.length
+                }
+              }
+            };
+          });
         }
       });
 
@@ -175,11 +193,6 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     }
 
     return { results, errors };
-  },
-
-  generatePage: async (prompt: string) => {
-    // Direct page generation is no longer supported. All generation goes through site planning.
-    throw new Error('Direct page generation is no longer supported. All generation goes through site planning.');
   },
 
   generateSite: async (prompt: string) => {
@@ -197,17 +210,6 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
 
     try {
       // Step 1: Generate site plan
-      set({
-        siteProgress: {
-          stage: 'planning',
-          currentPage: null,
-          currentSection: null,
-          completedPages: [],
-          totalPages: 0,
-          currentPageProgress: { current: 0, total: 0 }
-        }
-      });
-
       const siteMap = await generateSitePlan(prompt);
       
       set({
@@ -222,7 +224,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         }
       });
 
-      // Step 2: Plan all pages first (sequential, no race conditions)
+      // Step 2: Plan all pages first
       const pagesWithPlans = await get().planAllPages(siteMap, prompt);
 
       // Step 3: Generate sections for each planned page
@@ -248,7 +250,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         isGeneratingSite: false
       });
 
-      // Step 4: Compose files for editor and preview
+      // Step 5: Compose files for editor and preview
       const composedFiles = await get().getComposedSiteFiles();
       set({ siteFiles: composedFiles });
 
@@ -269,175 +271,175 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     }
   },
 
-  regenerateSection: async (sectionId: string, originalPrompt: string) => {
-    const { plan } = get();
-    if (!plan) return;
-
-    const sectionPlan = plan.sections.find(s => s.id === sectionId);
-    if (!sectionPlan) return;
-
-    try {
-      // Mark section as generating
-      set(state => ({
-        sections: state.sections.map(section => 
-          section.id === sectionId 
-            ? { ...section, isGenerating: true }
-            : section
-        )
-      }));
-
-      // Get already generated sections for context
-      const currentState = get();
-      const generatedSections = currentState.sections.filter(s => s.isGenerated && s.id !== sectionId);
-
-      const sectionCode = await generateSection(sectionPlan, plan, originalPrompt, generatedSections);
-      
-      // Update section with new code
-      set(state => ({
-        sections: state.sections.map(section => 
-          section.id === sectionId 
-            ? { 
-                ...section, 
-                html: sectionCode.html,
-                css: sectionCode.css,
-                js: sectionCode.js,
-                isGenerated: true,
-                isGenerating: false
-              }
-            : section
-        )
-      }));
-    } catch (error) {
-      console.error(`Error regenerating section:`, error);
-      set(state => ({
-        sections: state.sections.map(section => 
-          section.id === sectionId 
-            ? { ...section, isGenerating: false }
-            : section
-        )
-      }));
-      throw error;
-    }
-  },
-
-  editSectionByPrompt: async (userPrompt: string) => {
-    const { plan, sections } = get();
-    if (!plan || sections.length === 0) {
-      throw new Error('No page generated yet. Please generate a page first.');
+  editSiteByPrompt: async (userPrompt: string) => {
+    const { siteMap } = get();
+    if (!siteMap || siteMap.pages.length === 0) {
+      throw new Error('No site generated yet. Please generate a site first.');
     }
 
     try {
       set({
         isEditing: true,
-        generationProgress: {
+        editProgress: {
           current: 0,
           total: 0,
-          currentSection: 'Planning edits...'
+          currentSection: 'Planning site edits...'
         }
       });
 
-      // Step 1: Plan which sections to edit
-      const editPlan = await identifyEditTargets(userPrompt, plan);
+      // Step 1: Plan which pages and sections to edit across the entire site
+      const siteEditPlan = await identifyEditTargets(userPrompt, siteMap);
       
-      if (editPlan.sections.length === 0) {
+      if (siteEditPlan.sections.length === 0) {
         throw new Error('Could not identify any sections to edit. Please be more specific.');
       }
 
-      // Step 2: Mark sections that are part of the edit plan
-      set(state => ({
-        sections: state.sections.map(section => {
-          const isInEditPlan = editPlan.sections.some(es => es.sectionId === section.id);
-          return {
-            ...section,
-            isInEditPlan: isInEditPlan,
-            isGenerating: false,
-            isGenerated: isInEditPlan ? false : section.isGenerated
-          };
-        }),
-        generationProgress: {
-          current: 0,
-          total: editPlan.sections.length,
-          currentSection: 'Planning complete'
-        }
-      }));
+      // Step 2: Mark sections that are part of the edit plan across all pages
+      const affectedPageIds = new Set<string>();
+      
+      set(state => {
+        if (!state.siteMap) return state;
+        
+        return {
+          siteMap: {
+            ...state.siteMap,
+            pages: state.siteMap.pages.map(page => {
+              const updatedSections = page.sections?.map(section => {
+                const isInEditPlan = siteEditPlan.sections.some(es => es.sectionId === section.id);
+                if (isInEditPlan) {
+                  affectedPageIds.add(page.id);
+                }
+                return {
+                  ...section,
+                  isInEditPlan: isInEditPlan,
+                  isGenerating: false,
+                  isGenerated: isInEditPlan ? false : section.isGenerated
+                };
+              }) || [];
+              
+              return {
+                ...page,
+                sections: updatedSections
+              };
+            })
+          },
+          editProgress: {
+            current: 0,
+            total: siteEditPlan.sections.length,
+            currentSection: 'Planning complete'
+          }
+        };
+      });
 
       // Step 3: Create a progress update function
       const updateProgress = (sectionId: string, status: 'editing' | 'updated' | 'failed') => {
         set(state => {
-          const completedCount = state.sections.filter(s =>
-            s.isInEditPlan && (s.isGenerated || status === 'updated' && s.id === sectionId)
-          ).length;
+          if (!state.siteMap) return state;
+          
+          let completedCount = 0;
+          const updatedPages = state.siteMap.pages.map(page => ({
+            ...page,
+            sections: page.sections?.map(section => {
+              if (section.id === sectionId) {
+                return {
+                  ...section,
+                  isGenerating: status === 'editing',
+                  isGenerated: status === 'updated'
+                };
+              }
+              if (section.isInEditPlan && section.isGenerated) {
+                completedCount++;
+              }
+              return section;
+            }) || []
+          }));
+          
+          if (status === 'updated') {
+            completedCount++;
+          }
           
           return {
-            sections: state.sections.map(section =>
-              section.id === sectionId
-                ? {
-                    ...section,
-                    isGenerating: status === 'editing',
-                    isGenerated: status === 'updated'
-                  }
-                : section
-            ),
-            generationProgress: {
+            siteMap: {
+              ...state.siteMap,
+              pages: updatedPages
+            },
+            editProgress: {
               current: completedCount,
-              total: editPlan.sections.length,
+              total: siteEditPlan.sections.length,
               currentSection: status === 'editing' ?
-                state.sections.find(s => s.id === sectionId)?.name || 'Editing...' :
+                `Editing section...` :
                 undefined
             }
           };
         });
       };
 
-      // Step 4: Edit all sections in parallel
-      const editResults = await executeEditPlan(userPrompt, plan, sections, updateProgress);
+      // Step 4: Execute edits across all affected pages
+      const editResults = await executeEditPlan(userPrompt, siteMap, updateProgress);
       
-      // Step 5: Update all sections with edited code (unwrap from placeholders)
-      set(state => ({
-        sections: state.sections.map(section => {
-          const editedSection = editResults.get(section.id);
-          if (editedSection) {
-            // Unwrap the section code from placeholders for storage in state
-            const unwrappedHtml = unwrapSectionCode(editedSection.html, section.id, 'html');
-            const unwrappedCss = unwrapSectionCode(editedSection.css, section.id, 'css');
-            const unwrappedJs = unwrapSectionCode(editedSection.js, section.id, 'js');
-            
-            return {
-              ...section,
-              html: unwrappedHtml || editedSection.html,
-              css: unwrappedCss || editedSection.css,
-              js: unwrappedJs || editedSection.js,
-              isGenerating: false,
-              isGenerated: true
-            };
+      // Step 5: Update all sections with edited code
+      set(state => {
+        if (!state.siteMap) return state;
+        
+        return {
+          siteMap: {
+            ...state.siteMap,
+            pages: state.siteMap.pages.map(page => ({
+              ...page,
+              sections: page.sections?.map(section => {
+                const editedSection = editResults.get(section.id);
+                if (editedSection) {
+                  return {
+                    ...section,
+                    html: editedSection.html,
+                    css: editedSection.css,
+                    js: editedSection.js,
+                    isGenerating: false,
+                    isGenerated: true,
+                    isInEditPlan: false
+                  };
+                }
+                return {
+                  ...section,
+                  isInEditPlan: false
+                };
+              }) || []
+            }))
+          },
+          isEditing: false,
+          editProgress: {
+            current: siteEditPlan.sections.length,
+            total: siteEditPlan.sections.length
           }
-          return {
-            ...section,
-            isInEditPlan: false
-          };
-        }),
-        isEditing: false,
-        generationProgress: {
-          current: editPlan.sections.length,
-          total: editPlan.sections.length
-        }
-      }));
+        };
+      });
+
+      // Recompose site files after edits
+      const composedFiles = await get().getComposedSiteFiles();
+      set({ siteFiles: composedFiles });
 
       // Return information about the edited sections
       return {
-        sectionId: editPlan.sections[0].sectionId,
-        sectionName: sections.find(s => s.id === editPlan.sections[0].sectionId)?.name || '',
-        changeDescription: editPlan.summary
+        affectedPages: Array.from(affectedPageIds),
+        changeDescription: siteEditPlan.summary
       };
 
     } catch (error) {
-      console.error('Error editing sections:', error);
+      console.error('Error editing site:', error);
       set(state => ({
         isEditing: false,
-        sections: state.sections.map(section =>
-          ({ ...section, isGenerating: false })
-        ),
-        generationProgress: {
+        siteMap: state.siteMap ? {
+          ...state.siteMap,
+          pages: state.siteMap.pages.map(page => ({
+            ...page,
+            sections: page.sections?.map(section => ({
+              ...section,
+              isGenerating: false,
+              isInEditPlan: false
+            })) || []
+          }))
+        } : null,
+        editProgress: {
           current: 0,
           total: 0
         }
@@ -446,42 +448,28 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     }
   },
 
-  updateSection: (sectionId: string, updates: Partial<Section>) => {
-    set(state => ({
-      sections: state.sections.map(section => 
-        section.id === sectionId 
-          ? { ...section, ...updates }
-          : section
-      )
-    }));
-  },
-
-  getComposedPage: async () => {
-    const { sections, plan } = get();
-    
-    // Check if we have a restored project with actual files stored
-    const restoredFilesSection = sections.find(s => s.id === 'restored-files');
-    if (restoredFilesSection) {
+  updateSiteSection: (pageId: string, sectionId: string, updates: Partial<Section>) => {
+    set(state => {
+      if (!state.siteMap) return state;
+      
       return {
-        html: restoredFilesSection.html,
-        css: restoredFilesSection.css || '',
-        js: restoredFilesSection.js || ''
+        siteMap: {
+          ...state.siteMap,
+          pages: state.siteMap.pages.map(page => 
+            page.id === pageId 
+              ? {
+                  ...page,
+                  sections: page.sections?.map(section => 
+                    section.id === sectionId 
+                      ? { ...section, ...updates }
+                      : section
+                  ) || []
+                }
+              : page
+          )
+        }
       };
-    }
-    
-    // Check if we have a restored project with a single fallback section containing actual files
-    if (sections.length === 1 && sections[0].id === 'restored-section') {
-      const restoredSection = sections[0];
-      return {
-        html: restoredSection.html,
-        css: restoredSection.css || '',
-        js: restoredSection.js || ''
-      };
-    }
-    
-    // Filter out the restored-files section for composition
-    const sectionsForComposition = sections.filter(s => s.id !== 'restored-files');
-    return await composePage(sectionsForComposition, plan);
+    });
   },
 
   getComposedSiteFiles: async () => {
@@ -491,10 +479,6 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     }
 
     return composeSite(siteMap);
-  },
-
-  setComposedFiles: (files: { html: string; css: string; js: string } | null) => {
-    set({ composedFiles: files });
   },
 
   setSiteFiles: (files: MultiPageFiles | null) => {
@@ -510,165 +494,42 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     });
   },
 
-  hasGeneratedPage: () => {
-    const { sections, siteMap } = get();
-    return (sections.length > 0 && sections.some(s => s.isGenerated)) || (siteMap !== null);
-  },
-
-  isSiteProject: () => {
+  hasGeneratedSite: () => {
     const { siteMap } = get();
-    return siteMap !== null;
+    return siteMap !== null && siteMap.pages.length > 0;
   },
 
-
-  restorePageStateFromFiles: (files: { html: string; css: string; js: string }, pagePlan?: PagePlan | SiteMap) => {
-    const currentState = get();
-    
-    // Check if this is a SiteMap (site project)
-    const isSiteMap = pagePlan && 'siteName' in pagePlan;
-    
-    if (isSiteMap) {
-      // Restore as site project
-      set({
-        siteMap: pagePlan as SiteMap,
-        sections: [],
-        plan: undefined,
-        selectedFile: { type: 'html', pageId: (pagePlan as SiteMap).pages[0]?.id },
-        isPlanning: false,
-        isGenerating: false,
-        isEditing: false,
-        isGeneratingSite: false,
-        generationProgress: { current: 0, total: 0 },
-        siteProgress: {
-          stage: 'complete',
-          currentPage: null,
-          currentSection: null,
-          completedPages: [],
-          totalPages: (pagePlan as SiteMap).pages.length,
-          currentPageProgress: { current: 0, total: 0 }
-        }
-      });
-      
-      // Compose site files
-      get().getComposedSiteFiles().then(composedFiles => {
-        set({ siteFiles: composedFiles });
-      });
-      
-      console.log('Page state restored as site project');
-      return;
-    }
-    
-    // Prevent unnecessary restoration if we already have the same plan
-    if (currentState.plan?.id === (pagePlan as PagePlan)?.id && currentState.sections.length > 0) {
-      console.log('Skipping restoration - same plan already loaded');
-      return;
-    }
-    
-    console.log('Restoring page state from files:', {
-      hasFiles: !!(files.html || files.css || files.js),
-      pagePlan: !!pagePlan,
-      hasPlaceholders: hasPlaceholders(files)
+  restoreSiteStateFromPlan: (siteMap: SiteMap) => {
+    set({
+      siteMap,
+      selectedFile: { type: 'html', pageId: siteMap.pages[0]?.id },
+      isEditing: false,
+      isGeneratingSite: false,
+      editProgress: { current: 0, total: 0 },
+      siteProgress: {
+        stage: 'complete',
+        currentPage: null,
+        currentSection: null,
+        completedPages: siteMap.pages.map(p => p.id),
+        totalPages: siteMap.pages.length,
+        currentPageProgress: { current: 0, total: 0 }
+      }
     });
     
-    if (files.html || files.css || files.js) {
-      let restoredSections: Section[] = [];
-      
-      // Check if files contain section placeholders
-      if (hasPlaceholders(files)) {
-        // Parse sections from placeholders
-        restoredSections = parseSectionsFromFiles(files, pagePlan as PagePlan);
-        console.log('Page state restored from placeholders:', restoredSections.length, 'sections');
-      } else if (pagePlan && (pagePlan as PagePlan).sections && (pagePlan as PagePlan).sections.length > 0) {
-        // Legacy: When we have a plan but no placeholders, create mock sections
-        // But also store the actual files in a special way for getComposedPage to use
-        restoredSections = (pagePlan as PagePlan).sections.map(sectionPlan => ({
-          id: sectionPlan.id,
-          type: sectionPlan.type,
-          name: sectionPlan.name,
-          html: `<!-- ${sectionPlan.name} section content -->`,
-          css: `/* ${sectionPlan.name} styles */`,
-          js: `// ${sectionPlan.name} functionality`,
-          isGenerated: true,
-          isGenerating: false
-        }));
-        
-        // Add a special section to store the actual composed files
-        restoredSections.push({
-          id: 'restored-files',
-          type: 'hero',
-          name: 'Restored Files',
-          html: files.html || '',
-          css: files.css || '',
-          js: files.js || '',
-          isGenerated: true,
-          isGenerating: false
-        });
-        
-        console.log('Page state restored with legacy plan-based sections:', restoredSections.length - 1);
-      } else {
-        // Fallback: create a single section representing the entire page
-        restoredSections = [{
-          id: 'restored-section',
-          type: 'hero',
-          name: 'Restored Content',
-          html: files.html || '',
-          css: files.css || '',
-          js: files.js || '',
-          isGenerated: true,
-          isGenerating: false
-        }];
-        
-        console.log('Page state restored with fallback mock section');
-      }
-      
-      set({
-        sections: restoredSections,
-        plan: pagePlan as PagePlan,
-        siteMap: null, // Clear site state
-        selectedFile: null,
-        isPlanning: false,
-        isGenerating: false,
-        isEditing: false,
-        isGeneratingSite: false,
-        generationProgress: {
-          current: restoredSections.length,
-          total: restoredSections.length
-        }
-      });
-    } else {
-      // If no files, reset to empty state
-      set({
-        sections: [],
-        plan: pagePlan as PagePlan,
-        siteMap: null,
-        selectedFile: null,
-        isPlanning: false,
-        isGenerating: false,
-        isEditing: false,
-        isGeneratingSite: false,
-        generationProgress: {
-          current: 0,
-          total: 0
-        }
-      });
-    }
+    // Compose site files
+    get().getComposedSiteFiles().then(composedFiles => {
+      set({ siteFiles: composedFiles });
+    });
   },
 
   resetGenerationState: () => {
     set({
-      plan: undefined,
-      sections: [],
       siteMap: null,
       siteFiles: null,
       selectedFile: null,
-      isPlanning: false,
-      isGenerating: false,
       isEditing: false,
       isGeneratingSite: false,
-      generationProgress: {
-        current: 0,
-        total: 0
-      },
+      editProgress: { current: 0, total: 0 },
       siteProgress: {
         stage: 'planning',
         currentPage: null,
@@ -743,7 +604,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
   },
 
   // Modular function to generate sections for all planned pages
-  generateAllPageSections: async (pagesWithPlans: Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: PagePlan }>, prompt: string) => {
+  generateAllPageSections: async (pagesWithPlans: Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: any }>, prompt: string) => {
     const pagesWithContent = [];
     
     for (let i = 0; i < pagesWithPlans.length; i++) {
@@ -759,29 +620,40 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         }
       }));
 
-      // Initialize sections for this page
-      const initialSections: Section[] = pageWithPlan.plan.sections.map(sectionPlan => ({
-        id: sectionPlan.id,
-        type: sectionPlan.type,
-        name: sectionPlan.name,
-        html: '',
-        css: '',
-        js: '',
-        isGenerated: false,
-        isGenerating: false
-      }));
+      // Initialize sections for this page in the site map
+      set(state => {
+        if (!state.siteMap) return state;
+        
+        const initialSections: Section[] = pageWithPlan.plan.sections.map((sectionPlan: any) => ({
+          id: sectionPlan.id,
+          type: sectionPlan.type,
+          name: sectionPlan.name,
+          html: '',
+          css: '',
+          js: '',
+          isGenerated: false,
+          isGenerating: false
+        }));
 
-      // Temporarily set sections for this page to track progress
-      set(state => ({
-        sections: initialSections
-      }));
+        return {
+          siteMap: {
+            ...state.siteMap,
+            pages: state.siteMap.pages.map(page => 
+              page.id === pageWithPlan.id 
+                ? { ...page, sections: initialSections }
+                : page
+            )
+          }
+        };
+      });
       
       // Generate all sections for this page in parallel
-      await get().generateSectionsInParallel(pageWithPlan.plan.sections, pageWithPlan.plan, prompt);
+      await get().generateSectionsInParallel(pageWithPlan.plan.sections, pageWithPlan.plan, prompt, pageWithPlan.id);
       
-      // Get the generated sections
+      // Get the generated sections from the site map
       const currentState = get();
-      const pageSections = currentState.sections;
+      const currentPage = currentState.siteMap?.pages.find(p => p.id === pageWithPlan.id);
+      const pageSections = currentPage?.sections || [];
       
       // Add completed page
       const pageWithSections = {
@@ -805,9 +677,6 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         }
       }));
     }
-
-    // Clear temporary sections
-    set({ sections: [] });
 
     return pagesWithContent;
   }
