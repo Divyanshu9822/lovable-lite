@@ -262,10 +262,44 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       // Step 2: Plan all pages first
       const pagesWithPlans = await get().planAllPages(siteMap, prompt);
 
-      // Step 3: Generate sections for each planned page
+      // Step 3: Initialize all pages with their planned sections immediately
+      set(state => {
+        if (!state.siteMap) return state;
+        
+        const updatedPages = state.siteMap.pages.map(page => {
+          const pageWithPlan = pagesWithPlans.find(p => p.id === page.id);
+          if (pageWithPlan && pageWithPlan.plan.sections) {
+            const initialSections: Section[] = pageWithPlan.plan.sections.map((sectionPlan: any) => ({
+              id: sectionPlan.id,
+              type: sectionPlan.type,
+              name: sectionPlan.name,
+              html: '',
+              css: '',
+              js: '',
+              isGenerated: false,
+              isGenerating: false
+            }));
+            
+            return {
+              ...page,
+              sections: initialSections
+            };
+          }
+          return page;
+        });
+        
+        return {
+          siteMap: {
+            ...state.siteMap,
+            pages: updatedPages
+          }
+        };
+      });
+
+      // Step 4: Generate sections for each planned page
       const pagesWithContent = await get().generateAllPageSections(pagesWithPlans, prompt);
 
-      // Step 4: Update site map with generated content
+      // Step 5: Update site map with generated content
       const completedSiteMap = {
         ...siteMap,
         pages: pagesWithContent
@@ -285,7 +319,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         isGeneratingSite: false
       });
 
-      // Step 5: Compose files for editor and preview
+      // Step 6: Compose files for editor and preview
       const composedFiles = await get().getComposedSiteFiles();
       set({ siteFiles: composedFiles });
 
@@ -709,33 +743,6 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
           currentPageProgress: { current: 0, total: pageWithPlan.plan.sections.length }
         }
       }));
-
-      // Initialize sections for this page in the site map
-      set(state => {
-        if (!state.siteMap) return state;
-        
-        const initialSections: Section[] = pageWithPlan.plan.sections.map((sectionPlan: any) => ({
-          id: sectionPlan.id,
-          type: sectionPlan.type,
-          name: sectionPlan.name,
-          html: '',
-          css: '',
-          js: '',
-          isGenerated: false,
-          isGenerating: false
-        }));
-
-        return {
-          siteMap: {
-            ...state.siteMap,
-            pages: state.siteMap.pages.map(page => 
-              page.id === pageWithPlan.id 
-                ? { ...page, sections: initialSections }
-                : page
-            )
-          }
-        };
-      });
       
       // Generate all sections for this page in parallel
       await get().generateSectionsInParallel(pageWithPlan.plan.sections, pageWithPlan.plan, prompt, pageWithPlan.id);
