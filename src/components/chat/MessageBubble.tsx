@@ -137,7 +137,28 @@ export const MessageBubble = memo(function MessageBubble({
               siteName={message.siteMap?.siteName}
               affectedPages={editProgress.affectedPages}
             />
-          ) : message.generatedFiles || message.siteMap || message.editResult ? (
+          ) : message.editResult ? (
+            // Show edit result message - this is the key fix
+            <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 mb-3">
+                  <div className="w-2 h-2 bg-onyx-accent rounded-full"></div>
+                  <span className="text-sm font-medium text-onyx-text-primary">
+                    Edits applied successfully
+                  </span>
+                </div>
+                
+                {/* Edit Result Summary - Show updated sections */}
+                <EditResultSummary editResult={message.editResult} />
+
+                <div className="mt-3 p-3 bg-onyx-accent/10 border border-onyx-accent/30 rounded-lg">
+                  <p className="text-xs text-onyx-text-primary">
+                    ✨ Your changes have been applied! You can continue making edits by describing what you'd like to change.
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : message.generatedFiles || message.siteMap ? (
             <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
               <div className="space-y-3">
                 <div className="flex items-center gap-2 mb-3">
@@ -145,35 +166,26 @@ export const MessageBubble = memo(function MessageBubble({
                   <span className="text-sm font-medium text-onyx-text-primary">
                     {message.siteMap 
                       ? `Generated ${message.siteMap.pages.length}-page site successfully`
-                      : message.editResult 
-                        ? `Edits applied successfully` 
-                        : 'Generated Landing successfully'
+                      : 'Generated Landing successfully'
                     }
                   </span>
                 </div>
                 
                 {/* Site Map Summary - Show for site generation */}
-                {message.siteMap && !message.editResult && (
+                {message.siteMap && (
                   <SiteMapSummary siteMap={message.siteMap} />
                 )}
                 
                 {/* Page Plan Summary - Show for single-page generation */}
-                {message.pagePlan && !message.editResult && !message.siteMap && (
+                {message.pagePlan && !message.siteMap && (
                   <PagePlanSummary pagePlan={message.pagePlan} />
-                )}
-
-                {/* Edit Result Summary - Show updated sections */}
-                {message.editResult && (
-                  <EditResultSummary editResult={message.editResult} />
                 )}
 
                 <div className="mt-3 p-3 bg-onyx-accent/10 border border-onyx-accent/30 rounded-lg">
                   <p className="text-xs text-onyx-text-primary">
-                    {message.siteMap && !message.editResult
+                    {message.siteMap
                       ? '🎉 Your site is ready! Use the file explorer to navigate between pages and edit content. Switch to preview mode to see your site in action.'
-                      : message.editResult
-                        ? '✨ Your changes have been applied! You can continue making edits by describing what you\'d like to change.'
-                        : '🎉 Your landing page is ready! Each section was generated individually for maximum customization. Switch to the preview or code view to see and edit your files.'
+                      : '🎉 Your landing page is ready! Each section was generated individually for maximum customization. Switch to the preview or code view to see and edit your files.'
                     }
                   </p>
                 </div>
