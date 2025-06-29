@@ -182,8 +182,8 @@ export function SiteGenerationProgress({ progress, siteName }: SiteGenerationPro
                   {isExpanded && (
                     <div className="px-3 pb-3 bg-onyx-surface">
                       <div className="space-y-1 pt-2">
-                        {sections.map((section, sectionIndex) => {
-                          // Use the actual section status from the site map
+                        {sections.map((section) => {
+                          // Determine section status based on actual section state
                           const sectionCompleted = section.isGenerated;
                           const sectionCurrent = section.isGenerating;
                           

@@ -85,8 +85,33 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     const errors: { [key: string]: Error } = {};
     let completedCount = 0;
 
-    // Function to process a single section
+    // Function to process a single section batch
     const processSectionBatch = async (batch: SectionPlan[]) => {
+      // Mark all sections in this batch as generating
+      batch.forEach(sectionPlan => {
+        set(state => {
+          if (!state.siteMap) return state;
+          
+          return {
+            siteMap: {
+              ...state.siteMap,
+              pages: state.siteMap.pages.map(page => 
+                page.id === pageId 
+                  ? {
+                      ...page,
+                      sections: page.sections?.map(section => 
+                        section.id === sectionPlan.id 
+                          ? { ...section, isGenerating: true }
+                          : section
+                      ) || []
+                    }
+                  : page
+              )
+            }
+          };
+        });
+      });
+
       const batchPromises = batch.map(async (sectionPlan) => {
         try {
           // Update progress
