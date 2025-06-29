@@ -170,41 +170,6 @@ export function EditProgress({ progress, siteName, affectedPages = [] }: EditPro
             })}
           </div>
         )}
-
-        {/* Stage Timeline */}
-        <div className="flex items-center justify-between pt-2 border-t border-onyx-border">
-          {['planning', 'editing', 'complete'].map((stage, index) => {
-            let isCompleted = false;
-            let isCurrent = false;
-            
-            if (progress.total === 0) {
-              // Planning stage
-              isCurrent = stage === 'planning';
-            } else if (progress.current < progress.total) {
-              // Editing stage
-              isCompleted = stage === 'planning';
-              isCurrent = stage === 'editing';
-            } else {
-              // Complete stage
-              isCompleted = index < 2;
-              isCurrent = stage === 'complete';
-            }
-            
-            return (
-              <div key={stage} className="flex items-center">
-                <div className={`w-3 h-3 rounded-full ${
-                  isCompleted ? 'bg-onyx-accent' : 
-                  isCurrent ? 'bg-onyx-primary' : 'bg-onyx-text-disabled'
-                }`} />
-                {index < 2 && (
-                  <div className={`w-8 h-0.5 ${
-                    isCompleted ? 'bg-onyx-accent' : 'bg-onyx-text-disabled'
-                  }`} />
-                )}
-              </div>
-            );
-          })}
-        </div>
       </div>
     </div>
   );

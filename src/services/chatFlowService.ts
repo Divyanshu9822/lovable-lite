@@ -68,8 +68,8 @@ export class ChatFlowService {
       return page?.title || pageId;
     });
     
-    let editSuccessMessage = `✅ Edits applied successfully!\n\n`;
-    editSuccessMessage += `Updated content across ${editResult.affectedPages.length} page(s): ${affectedPageNames.join(', ')}.\n\n`;
+    let editSuccessMessage = `✅ Site updated successfully!\n\n`;
+    editSuccessMessage += `Applied changes across ${editResult.affectedPages.length} page(s): ${affectedPageNames.join(', ')}.\n\n`;
     editSuccessMessage += `Changes made: ${editResult.changeDescription}`;
     
     return {

@@ -12,13 +12,6 @@ export function SiteGenerationProgress({ progress, siteName }: SiteGenerationPro
 
   // Auto-expand the currently processing page
   useEffect(() => {
-    if (progress.currentPage && progress.stage === 'sections') {
-      setExpandedPages(prev => new Set([...prev, progress.currentPage!]));
-    }
-  }, [progress.currentPage, progress.stage]);
-
-  // Auto-expand current page during sections stage
-  useEffect(() => {
     if (progress.stage === 'sections' && progress.totalPages > 0) {
       // Find the current page index based on completed pages
       const currentPageIndex = progress.completedPages.length;
@@ -88,14 +81,24 @@ export function SiteGenerationProgress({ progress, siteName }: SiteGenerationPro
     });
   };
 
-  // Mock page data based on progress - in real implementation, this would come from the site map
+  // Get page titles from site map if available
+  const getPageTitle = (pageIndex: number) => {
+    // This would ideally come from the actual site map data
+    // For now, using generic titles
+    const pageTitles = ['Home', 'About', 'Contact', 'Services', 'Portfolio'];
+    return pageTitles[pageIndex] || `Page ${pageIndex + 1}`;
+  };
+
+  // Mock section data - in real implementation, this would come from the actual site map
   const getPageSections = (pageIndex: number) => {
-    const sectionNames = [
+    const sectionsByPage = [
       ['Header', 'Hero', 'Features', 'CTA', 'Footer'],
       ['Header', 'About', 'Team', 'Contact', 'Footer'],
-      ['Header', 'Contact Form', 'Location', 'Footer']
+      ['Header', 'Contact Form', 'Location', 'Footer'],
+      ['Header', 'Services', 'Pricing', 'Footer'],
+      ['Header', 'Portfolio', 'Gallery', 'Footer']
     ];
-    return sectionNames[pageIndex] || ['Header', 'Content', 'Footer'];
+    return sectionsByPage[pageIndex] || ['Header', 'Content', 'Footer'];
   };
 
   return (
@@ -145,6 +148,7 @@ export function SiteGenerationProgress({ progress, siteName }: SiteGenerationPro
               const isCurrent = index === progress.completedPages.length && !isCompleted;
               const isExpanded = expandedPages.has(pageId);
               const sections = getPageSections(index);
+              const pageTitle = getPageTitle(index);
 
               return (
                 <div key={pageId} className="border border-onyx-border rounded-lg overflow-hidden">
@@ -164,7 +168,7 @@ export function SiteGenerationProgress({ progress, siteName }: SiteGenerationPro
                         isCompleted ? 'text-onyx-text-primary' :
                         isCurrent ? 'text-onyx-primary' : 'text-onyx-text-disabled'
                       }`}>
-                        Page {index + 1} {isCurrent && '(Current)'}
+                        {pageTitle} {isCurrent && '(Current)'}
                       </span>
                     </div>
                     {isExpanded ? (
@@ -207,28 +211,6 @@ export function SiteGenerationProgress({ progress, siteName }: SiteGenerationPro
             })}
           </div>
         )}
-
-        {/* Stage Timeline */}
-        <div className="flex items-center justify-between pt-2 border-t border-onyx-border">
-          {['planning', 'pages', 'sections', 'complete'].map((stage, index) => {
-            const isCompleted = ['planning', 'pages', 'sections', 'complete'].indexOf(progress.stage) > index;
-            const isCurrent = progress.stage === stage;
-            
-            return (
-              <div key={stage} className="flex items-center">
-                <div className={`w-3 h-3 rounded-full ${
-                  isCompleted ? 'bg-onyx-accent' : 
-                  isCurrent ? 'bg-onyx-primary' : 'bg-onyx-text-disabled'
-                }`} />
-                {index < 3 && (
-                  <div className={`w-8 h-0.5 ${
-                    isCompleted ? 'bg-onyx-accent' : 'bg-onyx-text-disabled'
-                  }`} />
-                )}
-              </div>
-            );
-          })}
-        </div>
       </div>
     </div>
   );
