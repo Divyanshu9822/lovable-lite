@@ -17,6 +17,18 @@ export function SiteGenerationProgress({ progress, siteName }: SiteGenerationPro
     }
   }, [progress.currentPage, progress.stage]);
 
+  // Auto-expand current page during sections stage
+  useEffect(() => {
+    if (progress.stage === 'sections' && progress.totalPages > 0) {
+      // Find the current page index based on completed pages
+      const currentPageIndex = progress.completedPages.length;
+      if (currentPageIndex < progress.totalPages) {
+        const currentPageId = `page-${currentPageIndex}`;
+        setExpandedPages(prev => new Set([...prev, currentPageId]));
+      }
+    }
+  }, [progress.stage, progress.completedPages.length, progress.totalPages]);
+
   const getStageIcon = (stage: string, isActive: boolean) => {
     const iconClass = `w-5 h-5 ${isActive ? 'text-onyx-primary animate-spin' : 'text-onyx-text-disabled'}`;
     
@@ -130,16 +142,9 @@ export function SiteGenerationProgress({ progress, siteName }: SiteGenerationPro
             {Array.from({ length: progress.totalPages }, (_, index) => {
               const pageId = `page-${index}`;
               const isCompleted = progress.completedPages.includes(pageId);
-              const isCurrent = progress.currentPage === `Page ${index + 1}`;
+              const isCurrent = index === progress.completedPages.length && !isCompleted;
               const isExpanded = expandedPages.has(pageId);
               const sections = getPageSections(index);
-              
-              // Auto-expand current page
-              useEffect(() => {
-                if (isCurrent && !isExpanded) {
-                  setExpandedPages(prev => new Set([...prev, pageId]));
-                }
-              }, [isCurrent, isExpanded, pageId]);
 
               return (
                 <div key={pageId} className="border border-onyx-border rounded-lg overflow-hidden">
