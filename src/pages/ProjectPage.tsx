@@ -48,6 +48,10 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
     toggleCodeEditor,
     showDeployModal,
 
+    // Edit state
+    isEditing,
+    editProgress,
+
     // Helper functions
     hasGeneratedSite: hasGeneratedSiteFromStore
   } = useAppStore();
@@ -131,6 +135,8 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
             isLoading={isLoading}
             currentLoadingMessageId={currentLoadingMessageId}
             siteProgress={siteProgress}
+            editProgress={editProgress}
+            isEditing={isEditing}
             isCodeEditorCollapsed={isCodeEditorCollapsed}
             hasMessages={hasMessages}
             onSendMessage={sendMessage}

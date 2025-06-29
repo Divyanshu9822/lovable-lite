@@ -8,6 +8,12 @@ interface ChatPanelProps {
   isLoading: boolean;
   currentLoadingMessageId: string | null;
   siteProgress?: MultiPageGenerationProgress;
+  editProgress?: {
+    current: number;
+    total: number;
+    currentSection?: string;
+  };
+  isEditing?: boolean;
   isCodeEditorCollapsed: boolean;
   hasMessages: boolean;
   onSendMessage: (message: string) => void;
@@ -20,6 +26,8 @@ export const ChatPanel = memo(function ChatPanel({
   isLoading,
   currentLoadingMessageId,
   siteProgress,
+  editProgress,
+  isEditing = false,
   isCodeEditorCollapsed,
   hasMessages,
   onSendMessage,
@@ -45,12 +53,16 @@ export const ChatPanel = memo(function ChatPanel({
             {messages.map((message) => {
               const shouldShowSiteProgress = 
                 message.id === currentLoadingMessageId && siteProgress;
+              const shouldShowEditProgress = 
+                message.id === currentLoadingMessageId && isEditing && editProgress;
 
               return (
                 <MessageBubble
                   key={message.id}
                   message={message}
                   siteProgress={shouldShowSiteProgress ? siteProgress : undefined}
+                  editProgress={shouldShowEditProgress ? editProgress : undefined}
+                  isEditing={shouldShowEditProgress}
                   onRegenerateSection={onRegenerateSection}
                 />
               );
@@ -95,6 +107,8 @@ export const ChatPanel = memo(function ChatPanel({
                         timestamp: new Date(),
                       }}
                       siteProgress={siteProgress}
+                      editProgress={editProgress}
+                      isEditing={isEditing}
                     />
                   </div>
                 </div>

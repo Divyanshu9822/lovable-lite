@@ -2,10 +2,17 @@ import React, { memo } from 'react';
 import { User, Bot } from 'lucide-react';
 import { Message, MultiPageGenerationProgress as ProgressType } from '../../types';
 import { SiteGenerationProgress } from '../progress/SiteGenerationProgress';
+import { EditProgress } from '../progress/EditProgress';
 
 interface MessageBubbleProps {
   message: Message;
   siteProgress?: ProgressType;
+  editProgress?: {
+    current: number;
+    total: number;
+    currentSection?: string;
+  };
+  isEditing?: boolean;
   onRegenerateSection?: (sectionId: string) => void;
 }
 
@@ -93,7 +100,9 @@ EditResultSummary.displayName = 'EditResultSummary';
 
 export const MessageBubble = memo(function MessageBubble({ 
   message, 
-  siteProgress 
+  siteProgress,
+  editProgress,
+  isEditing = false
 }: MessageBubbleProps) {
 
   if (message.type === 'user') {
@@ -107,10 +116,15 @@ export const MessageBubble = memo(function MessageBubble({
           <Bot className="w-3.5 h-3.5 text-white" />
         </div>
         <div className="flex-1 min-w-0 w-full">
-          {/* Show generation progress for current loading message */}
+          {/* Show site generation progress for current loading message */}
           {siteProgress && (siteProgress.stage !== 'complete') ? (
             <SiteGenerationProgress 
               progress={siteProgress} 
+              siteName={message.siteMap?.siteName}
+            />
+          ) : isEditing && editProgress ? (
+            <EditProgress 
+              progress={editProgress}
               siteName={message.siteMap?.siteName}
             />
           ) : message.generatedFiles || message.siteMap ? (

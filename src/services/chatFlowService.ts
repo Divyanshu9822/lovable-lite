@@ -4,7 +4,7 @@ import { Message } from '../types';
 export class ChatFlowService {
   /**
    * Orchestrates the complete site edit flow.
-   * Manages site-wide editing with proper state management.
+   * Manages site-wide editing with proper state management and progress tracking.
    * @param prompt - The user prompt to edit the site
    */
   static async executeSiteEditFlow(prompt: string): Promise<{ affectedPages: string[]; changeDescription: string }> {
@@ -68,9 +68,9 @@ export class ChatFlowService {
       return page?.title || pageId;
     });
     
-    let editSuccessMessage = `✅ Site changes applied successfully!\n`;
-    editSuccessMessage += `Updated content across ${editResult.affectedPages.length} page(s): ${affectedPageNames.join(', ')}.\n`;
-    editSuccessMessage += `Changes: ${editResult.changeDescription}`;
+    let editSuccessMessage = `✅ Edits applied successfully!\n\n`;
+    editSuccessMessage += `Updated content across ${editResult.affectedPages.length} page(s): ${affectedPageNames.join(', ')}.\n\n`;
+    editSuccessMessage += `Changes made: ${editResult.changeDescription}`;
     
     return {
       id: (Date.now() + 1).toString(),
@@ -78,7 +78,33 @@ export class ChatFlowService {
       content: editSuccessMessage,
       timestamp: new Date(),
       siteMap: siteMap,
+      editResult: {
+        updatedSections: this.getUpdatedSectionsFromPages(editResult.affectedPages, siteMap)
+      }
     };
+  }
+
+  /**
+   * Extract updated sections information from affected pages
+   */
+  private static getUpdatedSectionsFromPages(affectedPageIds: string[], siteMap: any) {
+    const updatedSections: Array<{ id: string; name: string }> = [];
+    
+    affectedPageIds.forEach(pageId => {
+      const page = siteMap.pages.find((p: any) => p.id === pageId);
+      if (page && page.sections) {
+        page.sections.forEach((section: any) => {
+          if (section.isGenerated) {
+            updatedSections.push({
+              id: section.id,
+              name: section.name
+            });
+          }
+        });
+      }
+    });
+    
+    return updatedSections;
   }
 
   /**

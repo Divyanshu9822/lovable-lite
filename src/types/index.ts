@@ -4,6 +4,17 @@ export interface Message {
   content: string;
   timestamp: Date;
   siteMap?: SiteMap; // For multi-page results
+  editResult?: {
+    updatedSections?: Array<{ id: string; name: string }>;
+  };
+  generatedFiles?: GeneratedFiles;
+  pagePlan?: PagePlan;
+}
+
+export interface GeneratedFiles {
+  html: string;
+  css: string;
+  js: string;
 }
 
 export interface ChatState {

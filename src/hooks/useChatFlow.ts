@@ -23,6 +23,7 @@ export function useChatFlow() {
     
     // Chat
     addMessage,
+    updateMessage,
     setLoading,
     setError,
     currentLoadingMessageId,
@@ -32,7 +33,9 @@ export function useChatFlow() {
     isGeneratingSite,
     siteProgress,
     generateSite,
-    hasGeneratedSite
+    hasGeneratedSite,
+    isEditing,
+    editProgress
   } = useAppStore();
 
   const siteState = useMemo(() => ({
@@ -123,6 +126,72 @@ export function useChatFlow() {
   ]);
 
   /**
+   * Handles site editing with proper messaging flow
+   */
+  const handleSiteEdit = useCallback(async (content: string) => {
+    if (!requireAuth()) {
+      return;
+    }
+
+    // Add user message
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      type: 'user',
+      content,
+      timestamp: new Date(),
+    };
+    addMessage(userMessage);
+
+    // Create initial edit message
+    const editMessageId = 'edit-' + Date.now().toString();
+    const editMessage: Message = {
+      id: editMessageId,
+      type: 'assistant',
+      content: 'Planning your edits...',
+      timestamp: new Date(),
+    };
+    addMessage(editMessage);
+    setLoading(true, editMessageId);
+    setError(null);
+
+    try {
+      // Start the edit process
+      const editResult = await ChatFlowService.executeSiteEditFlow(content);
+      
+      // Create success message with edit details
+      const successMessage = ChatFlowService.createSiteEditSuccessMessage(editResult);
+      
+      // Update the edit message with success content
+      updateMessage(editMessageId, {
+        content: successMessage.content,
+        siteMap: successMessage.siteMap,
+        timestamp: new Date()
+      });
+      
+      setLoading(false);
+      
+    } catch (error) {
+      const errorMessage = ChatFlowService.createErrorMessage(
+        error instanceof Error ? error : new Error('An error occurred while processing your edits.')
+      );
+
+      updateMessage(editMessageId, {
+        content: errorMessage.content,
+        timestamp: new Date()
+      });
+      
+      setLoading(false);
+      setError(error instanceof Error ? error.message : 'An error occurred');
+    }
+  }, [
+    requireAuth,
+    addMessage,
+    updateMessage,
+    setLoading,
+    setError
+  ]);
+
+  /**
    * Sends a message and processes it through the appropriate flow (site generation or edit).
    * Handles project creation for home page interactions and routing.
    * @param content - The message content to send and process
@@ -166,39 +235,12 @@ export function useChatFlow() {
     }
 
     // Use edit flow for existing projects
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      type: 'user',
-      content,
-      timestamp: new Date(),
-    };
-
-    addMessage(userMessage);
-    setLoading(true, 'loading-' + Date.now().toString());
-    setError(null);
-
-    try {
-      const editResult = await ChatFlowService.executeSiteEditFlow(content);
-      
-      const successMessage = ChatFlowService.createSiteEditSuccessMessage(editResult);
-      
-      addMessage(successMessage);
-      setLoading(false);
-      
-    } catch (error) {
-      const errorMessage = ChatFlowService.createErrorMessage(
-        error instanceof Error ? error : new Error('An error occurred while processing your request.')
-      );
-
-      addMessage(errorMessage);
-      setLoading(false);
-      setError(error instanceof Error ? error.message : 'An error occurred');
-    }
+    await handleSiteEdit(content);
   }, [
     requireAuth,
     startSiteGeneration,
+    handleSiteEdit,
     createProject,
-    currentProject,
     addMessage,
     setLoading,
     setError,
@@ -229,6 +271,10 @@ export function useChatFlow() {
     currentLoadingMessageId,
     
     // Site specific
-    hasGeneratedSite: hasGeneratedSite()
+    hasGeneratedSite: hasGeneratedSite(),
+    
+    // Edit specific
+    isEditing,
+    editProgress
   };
 }
