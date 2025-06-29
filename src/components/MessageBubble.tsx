@@ -1,12 +1,10 @@
 import React, { memo } from 'react';
 import { User, Bot } from 'lucide-react';
-import { Message, PageState, MultiPageGenerationProgress as ProgressType } from '../types';
-import { GenerationProgress } from './GenerationProgress';
+import { Message, MultiPageGenerationProgress as ProgressType } from '../types';
 import { SiteGenerationProgress } from './SiteGenerationProgress';
 
 interface MessageBubbleProps {
   message: Message;
-  pageState?: PageState;
   siteProgress?: ProgressType;
   onRegenerateSection?: (sectionId: string) => void;
 }
@@ -95,7 +93,6 @@ EditResultSummary.displayName = 'EditResultSummary';
 
 export const MessageBubble = memo(function MessageBubble({ 
   message, 
-  pageState, 
   siteProgress 
 }: MessageBubbleProps) {
 
@@ -111,9 +108,7 @@ export const MessageBubble = memo(function MessageBubble({
         </div>
         <div className="flex-1 min-w-0 w-full">
           {/* Show generation progress for current loading message */}
-          {pageState && (pageState.isPlanning || pageState.isGenerating || pageState.isEditing) ? (
-            <GenerationProgress pageState={pageState} />
-          ) : siteProgress && (siteProgress.stage !== 'complete') ? (
+          {siteProgress && (siteProgress.stage !== 'complete') ? (
             <SiteGenerationProgress 
               progress={siteProgress} 
               siteName={message.siteMap?.siteName}

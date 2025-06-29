@@ -1,56 +1,34 @@
-import React, { useEffect, memo, useCallback } from 'react';
-import { FileEditor } from './FileEditor';
-import { LivePreview } from './LivePreview';
+import React, { memo, useCallback } from 'react';
 import { EditorPanel } from './EditorPanel';
 import { useAppStore } from '../store';
-import { GeneratedFiles } from '../types';
-import { Eye, Code, Download, ExternalLink, Globe, Loader2, Maximize2, PanelLeftClose, PanelLeft } from 'lucide-react';
+import { Eye, Code, Maximize2, PanelLeftClose, PanelLeft } from 'lucide-react';
 import { buildZip } from '../utils/buildZip';
-import { prepareFilesForExport, prepareFilesForPreview } from '../utils/previewUtils';
 import { EnhancedPerformanceTracker } from './common/PerformanceTracker';
 
 interface EditorAndPreviewPanelProps {
-  generatedFiles?: GeneratedFiles;
   isCodeEditorCollapsed?: boolean;
   onToggleCodeEditor?: () => void;
   onDeploy?: () => void;
-  isDeploying?: boolean;
 }
 
 export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
-  generatedFiles,
   isCodeEditorCollapsed = false,
   onToggleCodeEditor,
-  onDeploy,
-  isDeploying = false
+  onDeploy
 }: EditorAndPreviewPanelProps) {
   const { 
-    files, 
-    activeFile, 
     viewMode, 
     isFullscreen, 
-    updateFileContent, 
-    setActiveFile, 
-    loadGeneratedFiles,
     setViewMode,
     setFullscreen,
-    
-    // Site state
     siteMap,
-    siteFiles,
-    isSiteProject
+    siteFiles
   } = useAppStore();
-
-  useEffect(() => {
-    if (generatedFiles && !isSiteProject()) {
-      loadGeneratedFiles(generatedFiles);
-    }
-  }, [generatedFiles, loadGeneratedFiles, isSiteProject]);
 
   const handleDownloadFiles = useCallback(async () => {
     try {
       await EnhancedPerformanceTracker.measureAsync('file-download', async () => {
-        if (isSiteProject() && siteFiles) {
+        if (siteFiles) {
           // Handle site download
           const zipFiles = {
             html: Object.values(siteFiles.pages)[0]?.html || '', // Use first page as main
@@ -68,33 +46,15 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
           a.click();
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
-        } else if (generatedFiles) {
-          // Handle single-page download
-          const cleanFiles = prepareFilesForExport(generatedFiles);
-          
-          const zipBlob = await buildZip({
-            html: cleanFiles.html,
-            css: cleanFiles.css,
-            js: cleanFiles.js
-          });
-          
-          const url = URL.createObjectURL(zipBlob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'onyx-landing-page.zip';
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
         }
       });
     } catch (error) {
       console.error('Error creating zip file:', error);
     }
-  }, [generatedFiles, isSiteProject, siteFiles, siteMap]);
+  }, [siteFiles, siteMap]);
 
   const handlePopOutPreview = useCallback(() => {
-    if (isSiteProject() && siteFiles) {
+    if (siteFiles) {
       // For sites, open the home page with proper styling
       const homePage = Object.values(siteFiles.pages)[0];
       if (homePage) {
@@ -141,57 +101,8 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
           }
         });
       }
-    } else if (generatedFiles) {
-      // Existing single-page logic
-      EnhancedPerformanceTracker.measureSync('preview-popout', () => {
-        const htmlFile = files.find(f => f.name === 'index.html');
-        const cssFile = files.find(f => f.name === 'style.css');
-        const jsFile = files.find(f => f.name === 'script.js');
-
-        if (htmlFile) {
-          const cleanFiles = prepareFilesForPreview({
-            html: htmlFile.content,
-            css: cssFile?.content || '',
-            js: jsFile?.content || ''
-          });
-          
-          let htmlContent = cleanFiles.html;
-          
-          htmlContent = htmlContent.replace(/<link[^>]*rel=["']stylesheet["'][^>]*>/gi, '');
-          htmlContent = htmlContent.replace(/<link[^>]*href=["']style\.css["'][^>]*>/gi, '');
-          htmlContent = htmlContent.replace(/<script[^>]*src=["']script\.js["'][^>]*><\/script>/gi, '');
-          
-          if (cleanFiles.css && cleanFiles.css.trim()) {
-            const cssTag = `<style>${cleanFiles.css}</style>`;
-            if (htmlContent.includes('</head>')) {
-              htmlContent = htmlContent.replace('</head>', `  ${cssTag}\n</head>`);
-            } else if (htmlContent.includes('<head>')) {
-              htmlContent = htmlContent.replace('<head>', `<head>\n  ${cssTag}`);
-            } else {
-              htmlContent = htmlContent.replace('<html>', `<html>\n<head>\n  ${cssTag}\n</head>`);
-            }
-          }
-          
-          if (cleanFiles.js && cleanFiles.js.trim()) {
-            const jsTag = `<script>${cleanFiles.js}</script>`;
-            if (htmlContent.includes('</body>')) {
-              htmlContent = htmlContent.replace('</body>', `  ${jsTag}\n</body>`);
-            } else {
-              htmlContent = htmlContent + `\n${jsTag}`;
-            }
-          }
-
-          const newWindow = window.open('', '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
-          if (newWindow) {
-            newWindow.document.open();
-            newWindow.document.write(htmlContent);
-            newWindow.document.close();
-            newWindow.document.title = 'Generated Website Preview';
-          }
-        }
-      });
     }
-  }, [generatedFiles, files, isSiteProject, siteFiles, siteMap]);
+  }, [siteFiles, siteMap]);
 
   const handleDeployToNetlify = useCallback(() => {
     if (onDeploy) {
@@ -204,82 +115,21 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
   const handleCodeMode = useCallback(() => setViewMode('code'), [setViewMode]);
   const handleFullscreenToggle = useCallback(() => setFullscreen(!isFullscreen), [isFullscreen, setFullscreen]);
 
-  // Show site editor if this is a site project
-  if (isSiteProject() && siteMap) {
+  // Only show if we have a site map (multi-page project)
+  if (!siteMap) {
     return (
-      <div className={`h-full flex flex-col ${isFullscreen ? 'fixed inset-0 z-50 bg-onyx-bg-primary' : ''}`}>
-        {/* Header with controls */}
-        <div className="bg-onyx-surface border-b border-onyx-border px-4 py-2 flex items-center justify-between flex-shrink-0">
-          <div className="flex items-center gap-4">
-            {/* Editor Toggle - moved to left */}
-            {onToggleCodeEditor && !isFullscreen && (
-              <button
-                onClick={onToggleCodeEditor}
-                className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
-                title={isCodeEditorCollapsed ? "Show code editor" : "Hide code editor"}
-              >
-                {isCodeEditorCollapsed ? (
-                  <PanelLeft className="w-4 h-4" />
-                ) : (
-                  <PanelLeftClose className="w-4 h-4" />
-                )}
-              </button>
-            )}
-            
-            {/* View Mode Toggle */}
-            <div className="flex items-center bg-onyx-bg-secondary rounded-md p-0.5">
-              <button
-                onClick={handlePreviewMode}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-all ${
-                  viewMode === 'preview'
-                    ? 'bg-onyx-surface text-onyx-text-primary shadow-sm'
-                    : 'text-onyx-text-secondary hover:text-onyx-text-primary'
-                }`}
-              >
-                <Eye className="w-3.5 h-3.5" />
-                Preview
-              </button>
-              <button
-                onClick={handleCodeMode}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-all ${
-                  viewMode === 'code'
-                    ? 'bg-onyx-surface text-onyx-text-primary shadow-sm'
-                    : 'text-onyx-text-secondary hover:text-onyx-text-primary'
-                }`}
-              >
-                <Code className="w-3.5 h-3.5" />
-                Code
-              </button>
-            </div>
+      <div className="h-full flex items-center justify-center">
+        <div className="text-center text-onyx-text-secondary">
+          <div className="w-16 h-16 bg-onyx-bg-primary rounded-xl mx-auto mb-4 flex items-center justify-center border border-onyx-border">
+            <span className="text-2xl">⚡</span>
           </div>
-          
-          <div className="flex items-center gap-1">
-            {/* Fullscreen Toggle */}
-            <button
-              onClick={handleFullscreenToggle}
-              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
-              title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-            >
-              <Maximize2 className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Content Area */}
-        <div className="flex-1 min-h-0 overflow-hidden">
-          <EditorPanel 
-            siteMap={siteMap} 
-            onPopOut={handlePopOutPreview}
-            onDownload={handleDownloadFiles}
-            onDeploy={handleDeployToNetlify}
-            onFullscreen={handleFullscreenToggle}
-          />
+          <p className="text-lg font-medium mb-2 text-onyx-text-primary">Ready to generate</p>
+          <p className="text-sm">Your code and preview will appear here</p>
         </div>
       </div>
     );
   }
 
-  // Original single-page editor
   return (
     <div className={`h-full flex flex-col ${isFullscreen ? 'fixed inset-0 z-50 bg-onyx-bg-primary' : ''}`}>
       {/* Header with controls */}
@@ -299,7 +149,7 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
               )}
             </button>
           )}
-
+          
           {/* View Mode Toggle */}
           <div className="flex items-center bg-onyx-bg-secondary rounded-md p-0.5">
             <button
@@ -328,39 +178,6 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
         </div>
         
         <div className="flex items-center gap-1">
-          {/* Open in new tab */}
-          <button
-            onClick={handlePopOutPreview}
-            className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
-            title="Open in new tab"
-          >
-            <ExternalLink className="w-4 h-4" />
-          </button>
-
-          {/* Download */}
-          <button
-            onClick={handleDownloadFiles}
-            className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
-            title="Download"
-          >
-            <Download className="w-4 h-4" />
-          </button>
-
-          {/* Deploy */}
-          <button
-            onClick={handleDeployToNetlify}
-            disabled={isDeploying}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-onyx-bg-secondary text-onyx-text-primary rounded text-xs font-medium hover:bg-onyx-border transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            title="Deploy to Netlify"
-          >
-            {isDeploying ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Globe className="w-3.5 h-3.5" />
-            )}
-            {isDeploying ? 'Deploying...' : 'Deploy'}
-          </button>
-
           {/* Fullscreen Toggle */}
           <button
             onClick={handleFullscreenToggle}
@@ -374,20 +191,13 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
 
       {/* Content Area */}
       <div className="flex-1 min-h-0 overflow-hidden">
-        {viewMode === 'preview' ? (
-          <div className="h-full overflow-hidden">
-            <LivePreview files={files} />
-          </div>
-        ) : (
-          <div className="h-full overflow-hidden">
-            <FileEditor
-              files={files}
-              activeFile={activeFile}
-              onFileChange={updateFileContent}
-              onActiveFileChange={setActiveFile}
-            />
-          </div>
-        )}
+        <EditorPanel 
+          siteMap={siteMap} 
+          onPopOut={handlePopOutPreview}
+          onDownload={handleDownloadFiles}
+          onDeploy={handleDeployToNetlify}
+          onFullscreen={handleFullscreenToggle}
+        />
       </div>
     </div>
   );

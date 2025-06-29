@@ -1,13 +1,12 @@
 import React, { useRef, useEffect, memo } from 'react';
 import { MessageBubble } from './MessageBubble';
 import { ChatInput } from './ChatInput';
-import { Message, PageState, MultiPageGenerationProgress } from '../types';
+import { Message, MultiPageGenerationProgress } from '../types';
 
 interface ChatPanelProps {
   messages: Message[];
   isLoading: boolean;
   currentLoadingMessageId: string | null;
-  pageState: PageState;
   siteProgress?: MultiPageGenerationProgress;
   isCodeEditorCollapsed: boolean;
   hasMessages: boolean;
@@ -20,7 +19,6 @@ export const ChatPanel = memo(function ChatPanel({
   messages,
   isLoading,
   currentLoadingMessageId,
-  pageState,
   siteProgress,
   isCodeEditorCollapsed,
   hasMessages,
@@ -44,13 +42,7 @@ export const ChatPanel = memo(function ChatPanel({
         {/* Scrollable chat area */}
         <div className="flex-1 overflow-y-auto">
           <div className="p-6 space-y-6 bg-onyx-bg-primary">
-            {messages.map((message, index) => {
-              const shouldShowPageState =
-                message.id === currentLoadingMessageId ||
-                (isLoading &&
-                  message.type === 'assistant' &&
-                  index === messages.length - 1);
-
+            {messages.map((message) => {
               const shouldShowSiteProgress = 
                 message.id === currentLoadingMessageId && siteProgress;
 
@@ -58,7 +50,6 @@ export const ChatPanel = memo(function ChatPanel({
                 <MessageBubble
                   key={message.id}
                   message={message}
-                  pageState={shouldShowPageState ? pageState : undefined}
                   siteProgress={shouldShowSiteProgress ? siteProgress : undefined}
                   onRegenerateSection={onRegenerateSection}
                 />
@@ -103,7 +94,6 @@ export const ChatPanel = memo(function ChatPanel({
                         content: '',
                         timestamp: new Date(),
                       }}
-                      pageState={pageState}
                       siteProgress={siteProgress}
                     />
                   </div>
