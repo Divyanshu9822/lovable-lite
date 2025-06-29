@@ -1,5 +1,7 @@
 import React from 'react';
 import { CheckCircle, AlertCircle, Copy } from 'lucide-react';
+import { BaseModal } from './BaseModal';
+import { Button } from '../ui/Button';
 
 interface DeployResult {
   success: boolean;
@@ -27,9 +29,10 @@ export function DeploymentModal({ show, result, onClose }: DeploymentModalProps)
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-onyx-surface rounded-xl p-6 max-w-md w-full mx-4 shadow-2xl border border-onyx-border">
-        <div className="flex items-center gap-3 mb-4">
+    <BaseModal isOpen={show} onClose={onClose} showCloseButton={false}>
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex items-center gap-3">
           {result.success ? (
             <CheckCircle className="w-6 h-6 text-onyx-accent" />
           ) : (
@@ -40,6 +43,7 @@ export function DeploymentModal({ show, result, onClose }: DeploymentModalProps)
           </h3>
         </div>
         
+        {/* Content */}
         {result.success ? (
           <div className="space-y-4">
             <p className="text-onyx-text-secondary">
@@ -58,13 +62,15 @@ export function DeploymentModal({ show, result, onClose }: DeploymentModalProps)
                   >
                     {result.deployUrl}
                   </a>
-                  <button
+                  <Button
                     onClick={() => copyToClipboard(result.deployUrl!)}
-                    className="p-1 hover:bg-onyx-bg-secondary rounded text-onyx-text-secondary"
+                    variant="ghost"
+                    size="sm"
+                    className="p-1"
                     title="Copy URL"
                   >
                     <Copy className="w-4 h-4" />
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -93,25 +99,24 @@ export function DeploymentModal({ show, result, onClose }: DeploymentModalProps)
           </div>
         )}
         
-        <div className="flex justify-end gap-3 mt-6">
-          <button
+        {/* Footer */}
+        <div className="flex justify-end gap-3">
+          <Button
             onClick={onClose}
-            className="px-4 py-2 text-onyx-text-secondary hover:text-onyx-text-primary transition-colors"
+            variant="ghost"
           >
             Close
-          </button>
+          </Button>
           {result.success && result.deployUrl && (
-            <a
-              href={result.deployUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-4 py-2 bg-onyx-primary text-white rounded-lg hover:bg-onyx-primary-hover transition-colors"
+            <Button
+              onClick={() => window.open(result.deployUrl, '_blank')}
+              variant="primary"
             >
               Visit Site
-            </a>
+            </Button>
           )}
         </div>
       </div>
-    </div>
+    </BaseModal>
   );
 }

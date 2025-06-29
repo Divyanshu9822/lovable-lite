@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, memo } from 'react';
+import React, { useEffect, memo } from 'react';
 import { useAppStore } from '../store';
 import { useChatFlow } from '../hooks/useChatFlow';
 import { useProjectInitializer } from '../hooks/useProjectInitializer';
@@ -6,11 +6,10 @@ import { useWorkspaceSync } from '../hooks/useWorkspaceSync';
 import { useSectionUpdateHandler } from '../hooks/useSectionUpdateHandler';
 import { useDeployment } from '../hooks/useDeployment';
 import { useAuthNavigation } from '../hooks/useAuthNavigation';
-import { ProjectLoader } from '../components/ProjectLoader';
-import { ChatPanel } from '../components/ChatPanel';
-import { WorkspacePanel } from '../components/WorkspacePanel';
-import { DeploymentModal } from '../components/DeploymentModal';
-import { EnhancedPerformanceTracker } from '../components/common/PerformanceTracker';
+import { ProjectLoader } from '../components/common';
+import { ChatPanel } from '../components/chat';
+import { WorkspacePanel } from '../components/workspace';
+import { DeploymentModal } from '../components/modals';
 import bg from '../assets/bg.png';
 
 interface ProjectPageProps {
@@ -33,17 +32,10 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
     currentLoadingMessageId,
 
     // Generation
-    plan,
     sections,
-    isPlanning,
-    isGenerating,
-    isEditing,
-    generationProgress,
     composedFiles,
 
     // Site
-    siteMap,
-    isGeneratingSite,
     siteProgress,
 
     // Project state
@@ -65,21 +57,6 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
   } = useAppStore();
 
   const { sendMessage } = useChatFlow();
-
-  // Compose pageState for components that still need it - memoized for performance
-  const pageState = useMemo(() => {
-    EnhancedPerformanceTracker.startMeasure('pageState-composition');
-    const state = {
-      plan,
-      sections,
-      isPlanning,
-      isGenerating,
-      isEditing,
-      generationProgress
-    };
-    EnhancedPerformanceTracker.endMeasure('pageState-composition');
-    return state;
-  }, [plan, sections, isPlanning, isGenerating, isEditing, generationProgress]);
 
   // Handle project initialization after it's loaded
   useEffect(() => {
@@ -103,13 +80,13 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
           html: currentProject.html,
           css: currentProject.css,
           js: currentProject.js
-        }, currentProject.plan);
+        }, currentProject.plan && 'sections' in currentProject.plan ? currentProject.plan : undefined);
 
         loadProjectIntoChat(currentProject.prompt, {
           html: currentProject.html,
           css: currentProject.css,
           js: currentProject.js
-        }, currentProject.plan);
+        }, currentProject.plan && 'sections' in currentProject.plan ? currentProject.plan : undefined);
       }
     }
   }, [currentProject, hasInitialized, startGenerationWithPrompt]);
@@ -147,7 +124,6 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
             messages={messages}
             isLoading={isLoading}
             currentLoadingMessageId={currentLoadingMessageId}
-            pageState={pageState}
             siteProgress={siteProgress}
             isCodeEditorCollapsed={isCodeEditorCollapsed}
             hasMessages={hasMessages}

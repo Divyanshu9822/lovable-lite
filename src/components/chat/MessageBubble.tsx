@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import { User, Bot } from 'lucide-react';
-import { Message, MultiPageGenerationProgress as ProgressType } from '../types';
-import { SiteGenerationProgress } from './SiteGenerationProgress';
+import { Message, MultiPageGenerationProgress as ProgressType } from '../../types';
+import { SiteGenerationProgress } from '../progress/SiteGenerationProgress';
 
 interface MessageBubbleProps {
   message: Message;
@@ -45,7 +45,7 @@ const PagePlanSummary = memo(({ pagePlan }: { pagePlan: { sections: Array<{ id: 
 PagePlanSummary.displayName = 'PagePlanSummary';
 
 // Memoized site map summary component
-const SiteMapSummary = memo(({ siteMap }: { siteMap: import('../types').SiteMap }) => (
+const SiteMapSummary = memo(({ siteMap }: { siteMap: import('../../types').SiteMap }) => (
   <div className="bg-onyx-bg-primary border border-onyx-border rounded-lg p-3 mb-3">
     <h4 className="text-sm font-medium text-onyx-text-primary mb-2">Site Structure</h4>
     <div className="space-y-2">

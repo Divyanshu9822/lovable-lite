@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAuthNavigation } from '../../hooks/useAuthNavigation';
-import { UserMenu } from './UserMenu';
+import { UserMenu } from '../common/UserMenu';
 import { LogIn } from 'lucide-react';
 import icon from '../../assets/icon.jpg';
 

@@ -1,9 +1,9 @@
 import React, { memo, useCallback } from 'react';
 import { EditorPanel } from './EditorPanel';
-import { useAppStore } from '../store';
+import { useAppStore } from '../../store';
 import { Eye, Code, Maximize2, PanelLeftClose, PanelLeft } from 'lucide-react';
-import { buildZip } from '../utils/buildZip';
-import { EnhancedPerformanceTracker } from './common/PerformanceTracker';
+import { buildZip } from '../../utils/buildZip';
+import { EnhancedPerformanceTracker } from '../common/PerformanceTracker';
 
 interface EditorAndPreviewPanelProps {
   isCodeEditorCollapsed?: boolean;

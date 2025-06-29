@@ -1,6 +1,6 @@
 import React, { useState, useCallback, memo, useMemo } from 'react';
 import { Send, Loader2 } from 'lucide-react';
-import { useAuthNavigation } from '../hooks/useAuthNavigation';
+import { useAuthNavigation } from '../../hooks/useAuthNavigation';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;

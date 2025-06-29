@@ -2,12 +2,9 @@ import React, { useEffect, useRef, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from './store';
 import { useAuthNavigation } from './hooks/useAuthNavigation';
-import { Header } from './components/common/Header';
-import { Sidebar } from './components/common/Sidebar';
-import { SidebarTrigger } from './components/common/SidebarTrigger';
-import { AuthModal } from './components/common/AuthModal';
-import { LazyWrapper } from './components/common/LazyWrapper';
-import { PerformanceTrackerWrapper, EnhancedPerformanceTracker } from './components/common/PerformanceTracker';
+import { Header, Sidebar, SidebarTrigger } from './components/layout';
+import { AuthModal } from './components/modals';
+import { LazyWrapper, PerformanceTrackerWrapper, EnhancedPerformanceTracker } from './components/common';
 import { 
   ENABLE_LAZY_LOADING, 
   ENABLE_PERFORMANCE_TRACKING, 

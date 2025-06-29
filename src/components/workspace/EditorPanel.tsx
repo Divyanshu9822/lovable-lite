@@ -2,8 +2,8 @@ import React, { useCallback, useMemo } from 'react';
 import { FileExplorer } from './FileExplorer';
 import { PreviewPanel } from './PreviewPanel';
 import { CodeEditor } from './CodeEditor';
-import { useAppStore } from '../store';
-import { SiteMap } from '../types';
+import { useAppStore } from '../../store';
+import { SiteMap } from '../../types';
 import { FileText, Palette, Code } from 'lucide-react';
 
 interface EditorPanelProps {

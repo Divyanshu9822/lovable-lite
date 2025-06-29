@@ -2,8 +2,8 @@ import React, { memo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
 import { useAuthNavigation } from '../hooks/useAuthNavigation';
-import { ChatInput } from '../components/ChatInput';
-import { EnhancedPerformanceTracker } from '../components/common/PerformanceTracker';
+import { ChatInput } from '../components/chat';
+import { EnhancedPerformanceTracker } from '../components/common';
 import biglogo from '../assets/biglogo.png';
 import bg from '../assets/bg.png';
 
