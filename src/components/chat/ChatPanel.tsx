@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, memo } from 'react';
 import { MessageBubble } from './MessageBubble';
 import { ChatInput } from './ChatInput';
-import { Message, MultiPageGenerationProgress } from '../types';
+import { Message, MultiPageGenerationProgress } from '../../types';
 
 interface ChatPanelProps {
   messages: Message[];

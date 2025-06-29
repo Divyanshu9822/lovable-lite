@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { EditorAndPreviewPanel } from './EditorAndPreviewPanel';
-import { GeneratedFiles, Section } from '../types';
+import { GeneratedFiles, Section } from '../../types';
 
 interface WorkspacePanelProps {
   composedFiles: GeneratedFiles | null;
@@ -31,7 +31,6 @@ export const WorkspacePanel = memo(function WorkspacePanel({
   composedFiles,
   sections,
   isCodeEditorCollapsed,
-  isDeploying,
   hasGeneratedFiles,
   isSiteProject,
   onToggleCodeEditor,
@@ -49,11 +48,9 @@ export const WorkspacePanel = memo(function WorkspacePanel({
     >
       {shouldShowContent ? (
         <EditorAndPreviewPanel
-          generatedFiles={composedFiles}
           isCodeEditorCollapsed={isCodeEditorCollapsed}
           onToggleCodeEditor={onToggleCodeEditor}
           onDeploy={onDeploy}
-          isDeploying={isDeploying}
         />
       ) : (
         <EmptyState />

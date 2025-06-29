@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { SiteMap } from '../types';
+import { SiteMap } from '../../types';
 import { ExternalLink, Download, Globe, Maximize2, RotateCcw } from 'lucide-react';
 
 interface PreviewPanelProps {
