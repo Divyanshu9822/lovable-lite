@@ -2,9 +2,10 @@ import { SiteMap } from '../types';
 import { createContentGenerator } from '../api/llm/geminiClient';
 import { runWithRetries } from '../utils/retryWithLimit';
 import { SITE_PLANNING_SYSTEM_PROMPT, getSitePlanningPrompt } from '../prompts/siteGenPrompts';
+import { generateSharedNavbar, generateSharedFooter } from './sharedComponentService';
 
 /**
- * Analyzes user requirements and generates a complete site structure
+ * Analyzes user requirements and generates a complete site structure with shared components
  */
 export async function generateSitePlan(prompt: string): Promise<SiteMap> {
   return runWithRetries(
@@ -36,7 +37,8 @@ export async function generateSitePlan(prompt: string): Promise<SiteMap> {
         }
       });
 
-      return {
+      // Create initial site map structure
+      const initialSiteMap: SiteMap = {
         id: `site-${Date.now()}`,
         siteName: parsedResponse.siteName,
         siteDescription: parsedResponse.siteDescription,
@@ -55,7 +57,41 @@ export async function generateSitePlan(prompt: string): Promise<SiteMap> {
           sections: [] // Will be populated during generation
         })),
         globalStyles: '',
-        globalScripts: ''
+        globalScripts: '',
+        // Initialize with placeholder shared components
+        sharedNavbar: {
+          id: `temp-navbar-${Date.now()}`,
+          name: 'Site Navigation',
+          type: 'navbar',
+          html: '',
+          css: '',
+          js: '',
+          isGenerated: false,
+          isGenerating: true
+        },
+        sharedFooter: {
+          id: `temp-footer-${Date.now()}`,
+          name: 'Site Footer',
+          type: 'footer',
+          html: '',
+          css: '',
+          js: '',
+          isGenerated: false,
+          isGenerating: true
+        }
+      };
+
+      // Generate shared components
+      const [sharedNavbar, sharedFooter] = await Promise.all([
+        generateSharedNavbar(initialSiteMap),
+        generateSharedFooter(initialSiteMap)
+      ]);
+
+      // Return complete site map with generated shared components
+      return {
+        ...initialSiteMap,
+        sharedNavbar,
+        sharedFooter
       };
     },
     {

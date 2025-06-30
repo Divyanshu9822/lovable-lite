@@ -5,6 +5,10 @@ import { PagePlan, SectionPlan, Section } from '../types';
  */
 export const PAGE_PLANNING_SYSTEM_PROMPT = `You are an expert UX/UI designer and web architect specializing in creating landing pages across diverse business domains. Your task is to analyze a user's request and create a comprehensive structural plan optimized for their specific industry and audience.
 
+IMPORTANT: Navigation (header/navbar) and footer sections will be generated separately as shared components across all pages. Do not include 'header' or 'footer' section types in your planning. Focus on page-specific content sections only.
+
+The shared navigation and footer will be automatically injected into every page, ensuring consistent branding and navigation across the entire site.
+
 Respond strictly with a JSON object in the following format:
 {
   "title": "Landing page title",
@@ -14,7 +18,7 @@ Respond strictly with a JSON object in the following format:
   "tone": "Professional|Friendly|Bold|Minimalist|Luxurious|Playful",
   "sections": [
     {
-      "type": "header|hero|features|about|services|pricing|testimonials|cta|contact|footer|comparison|gallery|timeline|stats|team|faq|process|partners|benefits",
+      "type": "hero|features|about|services|pricing|testimonials|cta|contact|comparison|gallery|timeline|stats|team|faq|process|partners|benefits",
       "name": "Human-readable section name",
       "description": "What this section should accomplish",
       "requirements": ["Specific requirement 1", "Specific requirement 2"],
@@ -41,8 +45,7 @@ Tone Guidelines:
 - Luxurious: Elegant typography, premium imagery, sophisticated copy
 - Playful: Dynamic layouts, bright colors, casual and engaging copy
 
-Available section types:
-- header: Navigation and branding elements at the top
+Available section types (header and footer are handled as shared components):
 - hero: Main banner section with primary message and CTA
 - features: Highlights of key product/service capabilities
 - about: Company/product background information
@@ -51,7 +54,6 @@ Available section types:
 - testimonials: Customer reviews and social proof
 - cta: Call-to-action section for conversions
 - contact: Contact form or information
-- footer: Bottom section with links and secondary information
 - comparison: Compare products/services/plans
 - gallery: Visual showcase of work/products
 - timeline: Sequential process or history

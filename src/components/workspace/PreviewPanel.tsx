@@ -60,6 +60,12 @@ export function PreviewPanel({
             color: #333;
         }
 
+        /* Shared Navbar Styles */
+        ${siteMap.sharedNavbar?.css || ''}
+
+        /* Shared Footer Styles */
+        ${siteMap.sharedFooter?.css || ''}
+
         /* Site-wide styles */
         ${siteMap.globalStyles || ''}
 
@@ -68,7 +74,14 @@ export function PreviewPanel({
     </style>
 </head>
 <body>
-    ${currentPage.sections.map(s => s.html).join('\n')}
+    <!-- SHARED NAVBAR -->
+    ${siteMap.sharedNavbar?.html || ''}
+    
+    <!-- PAGE CONTENT -->
+    ${currentPage.sections?.map(s => s.html).join('\n') || ''}
+    
+    <!-- SHARED FOOTER -->
+    ${siteMap.sharedFooter?.html || ''}
     
     <script>
         // Handle navigation clicks for proper routing within preview
@@ -101,6 +114,12 @@ export function PreviewPanel({
                 }
             }
         });
+        
+        // Shared Navbar Scripts
+        ${siteMap.sharedNavbar?.js || ''}
+        
+        // Shared Footer Scripts
+        ${siteMap.sharedFooter?.js || ''}
         
         // Global scripts
         ${siteMap.globalScripts || ''}

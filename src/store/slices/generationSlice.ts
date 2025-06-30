@@ -1,5 +1,5 @@
 import { StateCreator } from 'zustand';
-import { SiteMap, MultiPageGenerationProgress, MultiPageFiles, Section, SectionPlan } from '../../types';
+import { SiteMap, MultiPageGenerationProgress, MultiPageFiles, Section, SectionPlan, PagePlan } from '../../types';
 import { generatePagePlan, generateSection } from '../../services/pageGenerationService';
 import { generateSitePlan } from '../../services/sitePlanningService';
 import { composeSite } from '../../services/siteCompositionService';
@@ -45,9 +45,9 @@ export interface GenerationState {
   resetGenerationState: () => void;
   
   // Internal helpers
-  generateSectionsInParallel: (sectionPlans: SectionPlan[], plan: any, originalPrompt: string, pageId: string) => Promise<{ results: { [key: string]: { html: string; css: string; js: string } }; errors: { [key: string]: Error } }>;
-  planAllPages: (siteMap: SiteMap, prompt: string) => Promise<Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: any }>>;
-  generateAllPageSections: (pagesWithPlans: Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: any }>, prompt: string) => Promise<Array<{ id: string; title: string; description: string; url: string; priority: 'primary' | 'secondary' | 'tertiary'; pageType: 'home' | 'about' | 'services' | 'products' | 'contact' | 'blog' | 'pricing' | 'faq' | 'team' | 'portfolio' | 'careers'; sections: Section[] }>>;
+  generateSectionsInParallel: (sectionPlans: SectionPlan[], plan: PagePlan, originalPrompt: string, pageId: string) => Promise<{ results: { [key: string]: { html: string; css: string; js: string } }; errors: { [key: string]: Error } }>;
+  planAllPages: (siteMap: SiteMap, prompt: string) => Promise<Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: PagePlan }>>;
+  generateAllPageSections: (pagesWithPlans: Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: PagePlan }>, prompt: string) => Promise<Array<{ id: string; title: string; description: string; url: string; priority: 'primary' | 'secondary' | 'tertiary'; pageType: 'home' | 'about' | 'services' | 'products' | 'contact' | 'blog' | 'pricing' | 'faq' | 'team' | 'portfolio' | 'careers'; sections: Section[] }>>;
 }
 
 export const createGenerationSlice: StateCreator<GenerationState> = (set, get) => ({
@@ -77,7 +77,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
   // Helper function to process sections in parallel with concurrency limit
   generateSectionsInParallel: async (
     sectionPlans: SectionPlan[],
-    plan: any,
+    plan: PagePlan,
     originalPrompt: string,
     pageId: string
   ) => {
@@ -244,7 +244,23 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     });
 
     try {
-      // Step 1: Generate site plan
+      // Step 1: Generate site plan (now includes shared components)
+      set({
+        siteProgress: {
+          stage: 'shared-components',
+          currentPage: null,
+          currentSection: 'Generating shared navigation and footer...',
+          completedPages: [],
+          totalPages: 0,
+          currentPageProgress: { current: 0, total: 0 },
+          sharedComponentsProgress: {
+            current: 0,
+            total: 2,
+            currentComponent: 'navbar'
+          }
+        }
+      });
+
       const siteMap = await generateSitePlan(prompt);
       
       set({
@@ -255,7 +271,11 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
           currentSection: null,
           completedPages: [],
           totalPages: siteMap.pages.length,
-          currentPageProgress: { current: 0, total: 0 }
+          currentPageProgress: { current: 0, total: 0 },
+          sharedComponentsProgress: {
+            current: 2,
+            total: 2
+          }
         }
       });
 
@@ -269,7 +289,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         const updatedPages = state.siteMap.pages.map(page => {
           const pageWithPlan = pagesWithPlans.find(p => p.id === page.id);
           if (pageWithPlan && pageWithPlan.plan.sections) {
-            const initialSections: Section[] = pageWithPlan.plan.sections.map((sectionPlan: any) => ({
+            const initialSections: Section[] = pageWithPlan.plan.sections.map((sectionPlan: SectionPlan) => ({
               id: sectionPlan.id,
               type: sectionPlan.type,
               name: sectionPlan.name,
@@ -728,7 +748,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
   },
 
   // Modular function to generate sections for all planned pages
-  generateAllPageSections: async (pagesWithPlans: Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: any }>, prompt: string) => {
+  generateAllPageSections: async (pagesWithPlans: Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: PagePlan }>, prompt: string) => {
     const pagesWithContent = [];
     
     for (let i = 0; i < pagesWithPlans.length; i++) {

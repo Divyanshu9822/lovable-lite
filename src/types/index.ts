@@ -46,6 +46,20 @@ export interface SiteMap {
   pages: SitePage[];
   globalStyles?: string;
   globalScripts?: string;
+  sharedNavbar: SharedComponent;
+  sharedFooter: SharedComponent;
+}
+
+export interface SharedComponent {
+  id: string;
+  name: string;
+  type: 'navbar' | 'footer';
+  html: string;
+  css: string;
+  js: string;
+  isGenerated: boolean;
+  isGenerating: boolean;
+  isInEditPlan?: boolean;
 }
 
 export interface SitePage {
@@ -59,7 +73,7 @@ export interface SitePage {
 }
 
 export interface MultiPageGenerationProgress {
-  stage: 'planning' | 'pages' | 'sections' | 'complete';
+  stage: 'planning' | 'shared-components' | 'pages' | 'sections' | 'complete';
   currentPage: string | null;
   currentSection: string | null;
   completedPages: string[];
@@ -68,12 +82,21 @@ export interface MultiPageGenerationProgress {
     current: number;
     total: number;
   };
+  sharedComponentsProgress?: {
+    current: number;
+    total: number;
+    currentComponent?: 'navbar' | 'footer';
+  };
 }
 
 export interface MultiPageFiles {
   pages: { [pageId: string]: { html: string; css: string; js: string } };
   globalStyles: string;
   globalScripts: string;
+  sharedComponents: {
+    navbar: SharedComponent;
+    footer: SharedComponent;
+  };
 }
 
 // Page planning types (used for individual pages within sites)
@@ -145,6 +168,7 @@ export interface EditPlan {
     changeScope: 'content' | 'style' | 'structure' | 'interaction' | 'complete_redesign';
     reasoning: string;
   }>;
+  sharedComponents?: Array<'navbar' | 'footer'>;
 }
 
 // Project management types

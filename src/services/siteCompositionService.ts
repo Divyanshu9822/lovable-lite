@@ -16,8 +16,12 @@ export async function composeSite(siteMap: SiteMap): Promise<MultiPageFiles> {
     .flatMap(page => page.sections?.map(s => s.js || '') || [])
     .join('\n\n');
 
-  // Generate each page with complete styling and proper navigation
+  // Generate each page with shared components injected
   for (const page of siteMap.pages) {
+    // Ensure shared components exist and have content
+    const navbarHtml = siteMap.sharedNavbar?.html || '';
+    const footerHtml = siteMap.sharedFooter?.html || '';
+    
     const combinedHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -27,7 +31,15 @@ export async function composeSite(siteMap: SiteMap): Promise<MultiPageFiles> {
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- SHARED NAVBAR -->
+    ${navbarHtml}
+    
+    <!-- PAGE CONTENT -->
     ${page.sections?.map(section => section.html).join('\n    ') || ''}
+    
+    <!-- SHARED FOOTER -->
+    ${footerHtml}
+    
     <script src="script.js"></script>
 </body>
 </html>`;
@@ -58,7 +70,7 @@ export async function composeSite(siteMap: SiteMap): Promise<MultiPageFiles> {
     }
   }
 
-  // Global styles include site-wide styles plus all page styles for complete coverage
+  // Global styles include shared components, site-wide styles, and all page styles
   const globalStyles = `/* Global Styles */
 * {
     margin: 0;
@@ -72,13 +84,19 @@ body {
     color: #333;
 }
 
+/* Shared Navbar Styles */
+${siteMap.sharedNavbar.css}
+
+/* Shared Footer Styles */
+${siteMap.sharedFooter.css}
+
 /* Site-wide styles */
 ${siteMap.globalStyles || ''}
 
 /* All page styles for complete styling */
 ${allPageStyles}`;
 
-  // Global scripts include site-wide scripts plus all page scripts for complete functionality
+  // Global scripts include shared components, site-wide scripts, and all page scripts
   const globalScripts = `// Global Scripts
 document.addEventListener('DOMContentLoaded', function() {
     console.log('${siteMap.siteName} loaded successfully!');
@@ -98,6 +116,12 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
+    // Shared Navbar Scripts
+    ${siteMap.sharedNavbar.js}
+    
+    // Shared Footer Scripts
+    ${siteMap.sharedFooter.js}
+    
     // Global site functionality
     ${siteMap.globalScripts || ''}
     
@@ -112,14 +136,22 @@ document.addEventListener('DOMContentLoaded', function() {
     return {
       pages,
       globalStyles: formattedGlobalStyles,
-      globalScripts: formattedGlobalScripts
+      globalScripts: formattedGlobalScripts,
+      sharedComponents: {
+        navbar: siteMap.sharedNavbar,
+        footer: siteMap.sharedFooter
+      }
     };
   } catch (error) {
     console.error('Error formatting global files:', error);
     return {
       pages,
       globalStyles,
-      globalScripts
+      globalScripts,
+      sharedComponents: {
+        navbar: siteMap.sharedNavbar,
+        footer: siteMap.sharedFooter
+      }
     };
   }
 }
