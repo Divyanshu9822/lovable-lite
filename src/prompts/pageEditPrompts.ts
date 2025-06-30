@@ -121,6 +121,10 @@ Site Information:
 - Audience: ${siteMap.audience}
 - Tone: ${siteMap.tone}
 
+Shared Components (appear on all pages):
+- Navbar: ID: ${siteMap.sharedNavbar?.id}, Name: ${siteMap.sharedNavbar?.name}, Type: navbar
+- Footer: ID: ${siteMap.sharedFooter?.id}, Name: ${siteMap.sharedFooter?.name}, Type: footer
+
 Available Pages and Sections:
 ${siteMap.pages.map(page => 
   `Page: ${page.title} (ID: ${page.id}, URL: ${page.url}, Type: ${page.pageType})
@@ -130,7 +134,9 @@ ${page.sections?.map(section =>
   ).join('\n') || '  - No sections available'}`
 ).join('\n\n')}
 
-Which pages and sections does the user want to modify across the entire site?`;
+Which pages, sections, or shared components does the user want to modify across the entire site?
+
+IMPORTANT: If the user mentions "navigation", "navbar", "header", "menu", or similar terms, include the shared navbar component. If they mention "footer", "bottom", "copyright", or similar terms, include the shared footer component.`;
 };
 
 /**

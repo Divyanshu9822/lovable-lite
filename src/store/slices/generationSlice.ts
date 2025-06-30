@@ -513,13 +513,36 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       // Step 5: Execute edits across all affected pages
       const editResults = await executeEditPlan(userPrompt, siteMap, updateProgress);
       
-      // Step 6: Update all sections with edited code
+      // Step 6: Update all sections with edited code (including shared components)
       set(state => {
         if (!state.siteMap) return state;
+        
+        // Check if shared components were edited
+        const editedNavbar = editResults.get(state.siteMap.sharedNavbar?.id || '');
+        const editedFooter = editResults.get(state.siteMap.sharedFooter?.id || '');
         
         return {
           siteMap: {
             ...state.siteMap,
+            // Update shared navbar if edited
+            sharedNavbar: editedNavbar ? {
+              ...state.siteMap.sharedNavbar!,
+              html: editedNavbar.html,
+              css: editedNavbar.css,
+              js: editedNavbar.js,
+              isGenerated: true,
+              isGenerating: false
+            } : state.siteMap.sharedNavbar,
+            // Update shared footer if edited
+            sharedFooter: editedFooter ? {
+              ...state.siteMap.sharedFooter!,
+              html: editedFooter.html,
+              css: editedFooter.css,
+              js: editedFooter.js,
+              isGenerated: true,
+              isGenerating: false
+            } : state.siteMap.sharedFooter,
+            // Update page sections
             pages: state.siteMap.pages.map(page => ({
               ...page,
               sections: page.sections?.map(section => {

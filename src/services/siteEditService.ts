@@ -154,6 +154,40 @@ export async function executeEditPlan(
   const sectionsToEdit: Array<{ section: Section; pageId: string }> = [];
   
   editPlan.sections.forEach(planSection => {
+    // Check if this is a shared component
+    if (planSection.sectionId === siteMap.sharedNavbar?.id) {
+      // Convert SharedComponent to Section for editing
+      const navbarSection: Section = {
+        id: siteMap.sharedNavbar.id,
+        type: 'header',
+        name: siteMap.sharedNavbar.name,
+        html: siteMap.sharedNavbar.html,
+        css: siteMap.sharedNavbar.css,
+        js: siteMap.sharedNavbar.js,
+        isGenerated: siteMap.sharedNavbar.isGenerated,
+        isGenerating: siteMap.sharedNavbar.isGenerating
+      };
+      sectionsToEdit.push({ section: navbarSection, pageId: 'shared-navbar' });
+      return;
+    }
+    
+    if (planSection.sectionId === siteMap.sharedFooter?.id) {
+      // Convert SharedComponent to Section for editing
+      const footerSection: Section = {
+        id: siteMap.sharedFooter.id,
+        type: 'footer',
+        name: siteMap.sharedFooter.name,
+        html: siteMap.sharedFooter.html,
+        css: siteMap.sharedFooter.css,
+        js: siteMap.sharedFooter.js,
+        isGenerated: siteMap.sharedFooter.isGenerated,
+        isGenerating: siteMap.sharedFooter.isGenerating
+      };
+      sectionsToEdit.push({ section: footerSection, pageId: 'shared-footer' });
+      return;
+    }
+    
+    // Check regular page sections
     for (const page of siteMap.pages) {
       const section = page.sections?.find(s => s.id === planSection.sectionId);
       if (section) {
