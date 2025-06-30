@@ -1,5 +1,5 @@
 import { SiteMap, Section, EditPlan } from '../types';
-import { formatCode } from './formatterService';
+import { formatCode } from '../utils/codeFormatter';
 import { createContentGenerator } from '../api/llm/geminiClient';
 import { runWithRetries } from '../utils/retryWithLimit';
 import { MAX_PARALLEL_LLM_REQUESTS } from '../config/constants';

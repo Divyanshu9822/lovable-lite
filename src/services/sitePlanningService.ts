@@ -21,7 +21,12 @@ export async function generateSitePlan(prompt: string): Promise<SiteMap> {
       }
 
       // Validate each page has required properties
-      parsedResponse.pages.forEach((page: any, index: number) => {
+      parsedResponse.pages.forEach((page: {
+        id?: string;
+        title?: string;
+        pageType?: string;
+        url?: string;
+      }, index: number) => {
         if (!page.id || !page.title || !page.pageType) {
           throw new Error(`Invalid page definition at index ${index}`);
         }
@@ -38,7 +43,14 @@ export async function generateSitePlan(prompt: string): Promise<SiteMap> {
         domain: parsedResponse.domain || 'Other',
         audience: parsedResponse.audience || 'Mixed',
         tone: parsedResponse.tone || 'Professional',
-        pages: parsedResponse.pages.map((page: any) => ({
+        pages: parsedResponse.pages.map((page: {
+          id: string;
+          title: string;
+          description: string;
+          url: string;
+          priority: string;
+          pageType: string;
+        }) => ({
           ...page,
           sections: [] // Will be populated during generation
         })),

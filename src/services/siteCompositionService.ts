@@ -1,5 +1,5 @@
 import { SiteMap, MultiPageFiles } from '../types';
-import { formatCode } from './formatterService';
+import { formatCode } from '../utils/codeFormatter';
 
 /**
  * Composes a complete site from the site map with proper styling and navigation
