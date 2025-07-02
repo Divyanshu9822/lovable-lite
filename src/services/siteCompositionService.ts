@@ -1,5 +1,6 @@
 import { SiteMap, MultiPageFiles } from '../types';
 import { formatCode } from '../utils/codeFormatter';
+import { wrapSectionCode } from '../utils/sectionPlaceholders';
 
 /**
  * Composes a complete site from the site map with proper styling and navigation
@@ -7,20 +8,45 @@ import { formatCode } from '../utils/codeFormatter';
 export async function composeSite(siteMap: SiteMap): Promise<MultiPageFiles> {
   const pages: { [pageId: string]: { html: string; css: string; js: string } } = {};
   
-  // Collect all CSS and JS from all pages for complete styling
+  // Collect all CSS and JS from all pages for complete styling (with placeholders)
   const allPageStyles = siteMap.pages
-    .flatMap(page => page.sections?.map(s => s.css || '') || [])
+    .flatMap(page => page.sections?.map(s => wrapSectionCode(s).css || '') || [])
     .join('\n\n');
 
   const allPageScripts = siteMap.pages
-    .flatMap(page => page.sections?.map(s => s.js || '') || [])
+    .flatMap(page => page.sections?.map(s => wrapSectionCode(s).js || '') || [])
     .join('\n\n');
 
   // Generate each page with shared components injected
   for (const page of siteMap.pages) {
-    // Ensure shared components exist and have content
-    const navbarHtml = siteMap.sharedNavbar?.html || '';
-    const footerHtml = siteMap.sharedFooter?.html || '';
+    // Wrap shared components with placeholders for editing
+    const wrappedNavbar = siteMap.sharedNavbar ? wrapSectionCode({
+      id: siteMap.sharedNavbar.id,
+      type: 'header',
+      name: siteMap.sharedNavbar.name,
+      html: siteMap.sharedNavbar.html,
+      css: siteMap.sharedNavbar.css,
+      js: siteMap.sharedNavbar.js,
+      isGenerated: siteMap.sharedNavbar.isGenerated,
+      isGenerating: siteMap.sharedNavbar.isGenerating
+    }) : null;
+    
+    const wrappedFooter = siteMap.sharedFooter ? wrapSectionCode({
+      id: siteMap.sharedFooter.id,
+      type: 'footer',
+      name: siteMap.sharedFooter.name,
+      html: siteMap.sharedFooter.html,
+      css: siteMap.sharedFooter.css,
+      js: siteMap.sharedFooter.js,
+      isGenerated: siteMap.sharedFooter.isGenerated,
+      isGenerating: siteMap.sharedFooter.isGenerating
+    }) : null;
+    
+    const navbarHtml = wrappedNavbar?.html || '';
+    const footerHtml = wrappedFooter?.html || '';
+    
+    // Wrap page sections with placeholders for editing
+    const wrappedSections = page.sections?.map(section => wrapSectionCode(section)) || [];
     
     const combinedHtml = `<!DOCTYPE html>
 <html lang="en">
@@ -35,7 +61,7 @@ export async function composeSite(siteMap: SiteMap): Promise<MultiPageFiles> {
     ${navbarHtml}
     
     <!-- PAGE CONTENT -->
-    ${page.sections?.map(section => section.html).join('\n    ') || ''}
+    ${wrappedSections.map(section => section.html).join('\n    ')}
     
     <!-- SHARED FOOTER -->
     ${footerHtml}
@@ -44,11 +70,11 @@ export async function composeSite(siteMap: SiteMap): Promise<MultiPageFiles> {
 </body>
 </html>`;
 
-    // Include styles from this page only (global styles are separate)
-    const pageSpecificCss = page.sections?.map(section => section.css || '').join('\n\n') || '';
+    // Include styles from wrapped sections with placeholders
+    const pageSpecificCss = wrappedSections.map(section => section.css || '').join('\n\n');
     
-    // Include scripts from this page only (global scripts are separate)
-    const pageSpecificJs = page.sections?.map(section => section.js || '').join('\n\n') || '';
+    // Include scripts from wrapped sections with placeholders
+    const pageSpecificJs = wrappedSections.map(section => section.js || '').join('\n\n');
 
     try {
       const formattedHtml = await formatCode(combinedHtml, 'html');
@@ -70,6 +96,52 @@ export async function composeSite(siteMap: SiteMap): Promise<MultiPageFiles> {
     }
   }
 
+  // Wrap shared component styles with placeholders for global CSS
+  const wrappedNavbarCss = siteMap.sharedNavbar ? wrapSectionCode({
+    id: siteMap.sharedNavbar.id,
+    type: 'header',
+    name: siteMap.sharedNavbar.name,
+    html: '',
+    css: siteMap.sharedNavbar.css,
+    js: '',
+    isGenerated: siteMap.sharedNavbar.isGenerated,
+    isGenerating: siteMap.sharedNavbar.isGenerating
+  }).css : '';
+
+  const wrappedFooterCss = siteMap.sharedFooter ? wrapSectionCode({
+    id: siteMap.sharedFooter.id,
+    type: 'footer',
+    name: siteMap.sharedFooter.name,
+    html: '',
+    css: siteMap.sharedFooter.css,
+    js: '',
+    isGenerated: siteMap.sharedFooter.isGenerated,
+    isGenerating: siteMap.sharedFooter.isGenerating
+  }).css : '';
+
+  // Wrap shared component scripts with placeholders for global JS
+  const wrappedNavbarJs = siteMap.sharedNavbar ? wrapSectionCode({
+    id: siteMap.sharedNavbar.id,
+    type: 'header',
+    name: siteMap.sharedNavbar.name,
+    html: '',
+    css: '',
+    js: siteMap.sharedNavbar.js,
+    isGenerated: siteMap.sharedNavbar.isGenerated,
+    isGenerating: siteMap.sharedNavbar.isGenerating
+  }).js : '';
+
+  const wrappedFooterJs = siteMap.sharedFooter ? wrapSectionCode({
+    id: siteMap.sharedFooter.id,
+    type: 'footer',
+    name: siteMap.sharedFooter.name,
+    html: '',
+    css: '',
+    js: siteMap.sharedFooter.js,
+    isGenerated: siteMap.sharedFooter.isGenerated,
+    isGenerating: siteMap.sharedFooter.isGenerating
+  }).js : '';
+
   // Global styles include shared components, site-wide styles, and all page styles
   const globalStyles = `/* Global Styles */
 * {
@@ -85,10 +157,10 @@ body {
 }
 
 /* Shared Navbar Styles */
-${siteMap.sharedNavbar.css}
+${wrappedNavbarCss}
 
 /* Shared Footer Styles */
-${siteMap.sharedFooter.css}
+${wrappedFooterCss}
 
 /* Site-wide styles */
 ${siteMap.globalStyles || ''}
@@ -117,10 +189,10 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     
     // Shared Navbar Scripts
-    ${siteMap.sharedNavbar.js}
+    ${wrappedNavbarJs}
     
     // Shared Footer Scripts
-    ${siteMap.sharedFooter.js}
+    ${wrappedFooterJs}
     
     // Global site functionality
     ${siteMap.globalScripts || ''}

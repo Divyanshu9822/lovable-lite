@@ -4,6 +4,7 @@ import { generatePagePlan, generateSection } from '../../services/pageGeneration
 import { generateSitePlan } from '../../services/sitePlanningService';
 import { composeSite } from '../../services/siteCompositionService';
 import { identifyEditTargets, executeEditPlan } from '../../services/siteEditService';
+import { parseSectionsFromFiles, hasPlaceholders, unwrapSectionCode } from '../../utils/sectionPlaceholders';
 import { MAX_PARALLEL_LLM_REQUESTS } from '../../config/constants';
 
 export interface GenerationState {
@@ -42,6 +43,7 @@ export interface GenerationState {
   setSelectedFile: (type: string, pageId?: string) => void;
   hasGeneratedSite: () => boolean;
   restoreSiteStateFromPlan: (siteMap: SiteMap) => void;
+  restoreSiteStateFromFiles: (siteFiles: MultiPageFiles, siteMap?: SiteMap) => void;
   resetGenerationState: () => void;
   
   // Internal helpers
@@ -548,11 +550,16 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
               sections: page.sections?.map(section => {
                 const editedSection = editResults.get(section.id);
                 if (editedSection) {
+                  // Unwrap the section code from placeholders for storage in state
+                  const unwrappedHtml = unwrapSectionCode(editedSection.html, section.id, 'html');
+                  const unwrappedCss = unwrapSectionCode(editedSection.css, section.id, 'css');
+                  const unwrappedJs = unwrapSectionCode(editedSection.js, section.id, 'js');
+                  
                   return {
                     ...section,
-                    html: editedSection.html,
-                    css: editedSection.css,
-                    js: editedSection.js,
+                    html: unwrappedHtml || editedSection.html,
+                    css: unwrappedCss || editedSection.css,
+                    js: unwrappedJs || editedSection.js,
                     isGenerating: false,
                     isGenerated: true,
                     isInEditPlan: false
@@ -687,6 +694,160 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     get().getComposedSiteFiles().then(composedFiles => {
       set({ siteFiles: composedFiles });
     });
+  },
+
+  restoreSiteStateFromFiles: (siteFiles: MultiPageFiles, siteMap?: SiteMap) => {
+    const currentState = get();
+    
+    // Prevent unnecessary restoration if we already have the same site loaded
+    if (currentState.siteMap?.id === siteMap?.id && currentState.siteMap?.pages && currentState.siteMap.pages.length > 0) {
+      console.log('Skipping restoration - same site already loaded');
+      return;
+    }
+    
+    console.log('Restoring site state from files:', {
+      hasFiles: !!(Object.keys(siteFiles.pages).length > 0),
+      siteMap: !!siteMap,
+      hasPlaceholders: Object.values(siteFiles.pages).some(page => hasPlaceholders(page)) || hasPlaceholders({ html: '', css: siteFiles.globalStyles, js: siteFiles.globalScripts })
+    });
+    
+    if (Object.keys(siteFiles.pages).length > 0 && siteMap) {
+      let restoredSiteMap: SiteMap;
+      
+      // Check if files contain section placeholders
+      const filesHavePlaceholders = Object.values(siteFiles.pages).some(page => hasPlaceholders(page)) || 
+                                   hasPlaceholders({ html: '', css: siteFiles.globalStyles, js: siteFiles.globalScripts });
+      
+      if (filesHavePlaceholders) {
+        // Parse sections from placeholders across all pages
+        const restoredPages = siteMap.pages.map(pageInfo => {
+          const pageFiles = siteFiles.pages[pageInfo.id];
+          if (pageFiles) {
+            // Parse sections from this page's files
+            const sectionPlans: SectionPlan[] = (pageInfo.sections || []).map(section => ({
+              id: section.id,
+              type: section.type,
+              name: section.name,
+              description: `Restored section: ${section.name}`,
+              order: 0,
+              requirements: [],
+              visualPriority: 'medium' as const,
+              contentDensity: 'medium' as const
+            }));
+            
+            const restoredSections = parseSectionsFromFiles(pageFiles, {
+              id: pageInfo.id,
+              title: pageInfo.title,
+              description: pageInfo.description,
+              domain: siteMap.domain,
+              audience: siteMap.audience,
+              tone: siteMap.tone,
+              sections: sectionPlans
+            } as PagePlan);
+            
+            return {
+              ...pageInfo,
+              sections: restoredSections
+            };
+          }
+          return pageInfo;
+        });
+        
+        // Restore shared components from placeholders if they exist
+        let restoredNavbar = siteMap.sharedNavbar;
+        let restoredFooter = siteMap.sharedFooter;
+        
+        if (siteMap.sharedNavbar && siteFiles.sharedComponents.navbar) {
+          // Try to extract navbar content from global files or first page
+          const firstPageFiles = Object.values(siteFiles.pages)[0];
+          if (firstPageFiles && hasPlaceholders(firstPageFiles)) {
+            const navbarHtml = unwrapSectionCode(firstPageFiles.html, siteMap.sharedNavbar.id, 'html');
+            const navbarCss = unwrapSectionCode(siteFiles.globalStyles, siteMap.sharedNavbar.id, 'css');
+            const navbarJs = unwrapSectionCode(siteFiles.globalScripts, siteMap.sharedNavbar.id, 'js');
+            
+            if (navbarHtml || navbarCss || navbarJs) {
+              restoredNavbar = {
+                ...siteMap.sharedNavbar,
+                html: navbarHtml || siteMap.sharedNavbar.html,
+                css: navbarCss || siteMap.sharedNavbar.css,
+                js: navbarJs || siteMap.sharedNavbar.js,
+                isGenerated: true,
+                isGenerating: false
+              };
+            }
+          }
+        }
+        
+        if (siteMap.sharedFooter && siteFiles.sharedComponents.footer) {
+          // Try to extract footer content from global files or first page
+          const firstPageFiles = Object.values(siteFiles.pages)[0];
+          if (firstPageFiles && hasPlaceholders(firstPageFiles)) {
+            const footerHtml = unwrapSectionCode(firstPageFiles.html, siteMap.sharedFooter.id, 'html');
+            const footerCss = unwrapSectionCode(siteFiles.globalStyles, siteMap.sharedFooter.id, 'css');
+            const footerJs = unwrapSectionCode(siteFiles.globalScripts, siteMap.sharedFooter.id, 'js');
+            
+            if (footerHtml || footerCss || footerJs) {
+              restoredFooter = {
+                ...siteMap.sharedFooter,
+                html: footerHtml || siteMap.sharedFooter.html,
+                css: footerCss || siteMap.sharedFooter.css,
+                js: footerJs || siteMap.sharedFooter.js,
+                isGenerated: true,
+                isGenerating: false
+              };
+            }
+          }
+        }
+        
+        restoredSiteMap = {
+          ...siteMap,
+          pages: restoredPages,
+          sharedNavbar: restoredNavbar,
+          sharedFooter: restoredFooter
+        };
+        
+        console.log('Site state restored from placeholders:', restoredPages.length, 'pages with sections');
+      } else {
+        // Legacy: When we have a site map but no placeholders, use the provided site map as-is
+        restoredSiteMap = siteMap;
+        console.log('Site state restored with legacy site map');
+      }
+      
+      set({
+        siteMap: restoredSiteMap,
+        siteFiles,
+        selectedFile: { type: 'html', pageId: restoredSiteMap.pages[0]?.id },
+        isEditing: false,
+        isGeneratingSite: false,
+        editProgress: { current: 0, total: 0, affectedPages: [] },
+        siteProgress: {
+          stage: 'complete',
+          currentPage: null,
+          currentSection: null,
+          completedPages: restoredSiteMap.pages.map(p => p.id),
+          totalPages: restoredSiteMap.pages.length,
+          currentPageProgress: { current: 0, total: 0 }
+        }
+      });
+    } else {
+      // If no files or site map, reset to empty state
+      set({
+        siteMap: siteMap || null,
+        siteFiles: null,
+        selectedFile: null,
+        isEditing: false,
+        isGeneratingSite: false,
+        editProgress: { current: 0, total: 0, affectedPages: [] },
+        siteProgress: {
+          stage: 'planning',
+          currentPage: null,
+          currentSection: null,
+          completedPages: [],
+          totalPages: 0,
+          currentPageProgress: { current: 0, total: 0 }
+        }
+      });
+    }
   },
 
   resetGenerationState: () => {

@@ -2,7 +2,6 @@ import { SiteMap, SharedComponent } from '../types';
 import { createContentGenerator } from '../api/llm/geminiClient';
 import { runWithRetries } from '../utils/retryWithLimit';
 import { formatCode } from '../utils/codeFormatter';
-import { wrapSectionCode } from '../utils/sectionPlaceholders';
 
 /**
  * System prompt for generating shared navbar component
@@ -206,27 +205,14 @@ export async function generateSharedNavbar(siteMap: SiteMap): Promise<SharedComp
       const formattedJs = parsedResponse.js ? await formatCode(parsedResponse.js, 'js') : '';
 
       const navbarId = `shared-navbar-${Date.now()}`;
-      const navbarSection = {
-        id: navbarId,
-        name: 'Site Navigation',
-        type: 'header' as const,
-        html: formattedHtml,
-        css: formattedCss,
-        js: formattedJs,
-        isGenerated: true,
-        isGenerating: false
-      };
-
-      // Wrap with placeholders for edit system compatibility
-      const wrappedSection = wrapSectionCode(navbarSection);
 
       return {
         id: navbarId,
         name: 'Site Navigation',
         type: 'navbar',
-        html: wrappedSection.html,
-        css: wrappedSection.css || '',
-        js: wrappedSection.js || '',
+        html: formattedHtml,
+        css: formattedCss,
+        js: formattedJs,
         isGenerated: true,
         isGenerating: false
       };
@@ -319,27 +305,14 @@ export async function generateSharedFooter(siteMap: SiteMap): Promise<SharedComp
       const formattedJs = parsedResponse.js ? await formatCode(parsedResponse.js, 'js') : '';
 
       const footerId = `shared-footer-${Date.now()}`;
-      const footerSection = {
-        id: footerId,
-        name: 'Site Footer',
-        type: 'footer' as const,
-        html: formattedHtml,
-        css: formattedCss,
-        js: formattedJs,
-        isGenerated: true,
-        isGenerating: false
-      };
-
-      // Wrap with placeholders for edit system compatibility
-      const wrappedSection = wrapSectionCode(footerSection);
 
       return {
         id: footerId,
         name: 'Site Footer',
         type: 'footer',
-        html: wrappedSection.html,
-        css: wrappedSection.css || '',
-        js: wrappedSection.js || '',
+        html: formattedHtml,
+        css: formattedCss,
+        js: formattedJs,
         isGenerated: true,
         isGenerating: false
       };
