@@ -349,7 +349,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       const composedFiles = await get().getComposedSiteFiles();
       set({ siteFiles: composedFiles });
 
-      // Step 7: Save to storage if we have a current project
+      // Step 7: Save to storage - this is the key fix!
       await get().saveProjectToStorage();
 
     } catch (error) {
@@ -887,12 +887,20 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     // Get project slice methods
     const projectSlice = state as unknown as {
       currentProject: any;
+      createProjectWithStorage: (prompt: string, files: MultiPageFiles, siteMap: SiteMap) => Promise<any>;
       updateProjectFiles: (files: MultiPageFiles, siteMap?: SiteMap) => Promise<any>;
     };
     
-    if (siteMap && siteFiles && projectSlice.currentProject) {
+    if (siteMap && siteFiles) {
       try {
-        await projectSlice.updateProjectFiles(siteFiles, siteMap);
+        if (projectSlice.currentProject) {
+          // Update existing project
+          await projectSlice.updateProjectFiles(siteFiles, siteMap);
+          console.log('Project files updated in storage');
+        } else {
+          // This shouldn't happen in normal flow, but handle it gracefully
+          console.warn('No current project found when trying to save to storage');
+        }
       } catch (error) {
         console.error('Error saving project to storage:', error);
         // Don't throw - this is a background operation

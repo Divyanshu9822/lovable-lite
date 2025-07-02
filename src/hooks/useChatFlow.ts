@@ -18,7 +18,7 @@ export function useChatFlow() {
   
   const {
     // Project
-    createProject,
+    createProjectWithStorage,
     
     // Chat
     addMessage,
@@ -44,7 +44,7 @@ export function useChatFlow() {
   }), [siteMap, isGeneratingSite, siteProgress]);
 
   /**
-   * Starts site generation
+   * Starts site generation with storage integration
    */
   const startSiteGeneration = useCallback(async (prompt: string) => {
     if (!requireAuth()) {
@@ -77,11 +77,24 @@ export function useChatFlow() {
     setLoading(true, processingMessageId);
 
     try {
+      // Generate the site (this will automatically save to storage)
       await generateSite(prompt);
       
       // Get the final site map from state
       const finalState = useAppStore.getState();
       const finalSiteMap = finalState.siteMap;
+      const finalSiteFiles = finalState.siteFiles;
+      
+      // Create project with storage after generation is complete
+      if (finalSiteMap && finalSiteFiles) {
+        try {
+          await createProjectWithStorage(prompt, finalSiteFiles, finalSiteMap);
+          console.log('Project created and saved to storage successfully');
+        } catch (storageError) {
+          console.error('Error creating project with storage:', storageError);
+          // Continue with success message even if storage fails
+        }
+      }
       
       // Create success message with site map
       const successMessage: Message = {
@@ -121,7 +134,8 @@ export function useChatFlow() {
     addMessage,
     setLoading,
     setError,
-    generateSite
+    generateSite,
+    createProjectWithStorage
   ]);
 
   /**
@@ -154,7 +168,7 @@ export function useChatFlow() {
     setError(null);
 
     try {
-      // Start the edit process
+      // Start the edit process (this will automatically save to storage)
       const editResult = await ChatFlowService.executeSiteEditFlow(content);
       
       // Create success message with edit details
@@ -204,7 +218,7 @@ export function useChatFlow() {
     const isOnHomePage = window.location.pathname === '/';
     
     if (isOnHomePage) {
-      // For home page, always create project first then navigate
+      // For home page, create a temporary project first then navigate
       const userMessage: Message = {
         id: Date.now().toString(),
         type: 'user',
@@ -217,8 +231,9 @@ export function useChatFlow() {
       setError(null);
 
       try {
-        const project = await createProject(content);
-        navigate(`/project/${project.id}`);
+        // Create a minimal project first to get an ID for navigation
+        const tempProject = await useAppStore.getState().createProject(content);
+        navigate(`/project/${tempProject.id}`);
         return;
       } catch (error) {
         setLoading(false);
@@ -240,7 +255,6 @@ export function useChatFlow() {
     requireAuth,
     startSiteGeneration,
     handleSiteEdit,
-    createProject,
     addMessage,
     setLoading,
     setError,

@@ -17,6 +17,7 @@ export function useProjectInitializer() {
     hasInitialized,
     initializeProject,
     resetProjectState,
+    loadProjectFromStorage,
   } = useAppStore();
 
   const { startGenerationWithPrompt } = useChatFlow();
@@ -49,6 +50,16 @@ export function useProjectInitializer() {
       resetGenerationState();
 
       initializeProject(projectId)
+        .then(async (project) => {
+          // Try to load project files from storage
+          try {
+            await loadProjectFromStorage(projectId);
+            console.log('Project loaded from storage successfully');
+          } catch (storageError) {
+            console.warn('Could not load project from storage:', storageError);
+            // Continue with project initialization even if storage loading fails
+          }
+        })
         .catch((error) => {
           console.error('Failed to load project:', error);
           loadingProjectRef.current = null;
@@ -58,7 +69,7 @@ export function useProjectInitializer() {
           }, 3000);
         });
     }
-  }, [projectId, isAuthenticated, hasInitialized, navigate, initializeProject]);
+  }, [projectId, isAuthenticated, hasInitialized, navigate, initializeProject, loadProjectFromStorage]);
 
   useEffect(() => {
     resetProjectState();
