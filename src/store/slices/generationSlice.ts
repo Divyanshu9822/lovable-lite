@@ -46,6 +46,10 @@ export interface GenerationState {
   restoreSiteStateFromFiles: (siteFiles: MultiPageFiles, siteMap?: SiteMap) => void;
   resetGenerationState: () => void;
   
+  // Storage integration
+  saveProjectToStorage: () => Promise<void>;
+  loadProjectFromStorage: (projectId: string) => Promise<void>;
+  
   // Internal helpers
   generateSectionsInParallel: (sectionPlans: SectionPlan[], plan: PagePlan, originalPrompt: string, pageId: string) => Promise<{ results: { [key: string]: { html: string; css: string; js: string } }; errors: { [key: string]: Error } }>;
   planAllPages: (siteMap: SiteMap, prompt: string) => Promise<Array<{ id: string; title: string; description: string; url: string; priority: string; pageType: string; plan: PagePlan }>>;
@@ -345,6 +349,9 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       const composedFiles = await get().getComposedSiteFiles();
       set({ siteFiles: composedFiles });
 
+      // Step 7: Save to storage if we have a current project
+      await get().saveProjectToStorage();
+
     } catch (error) {
       console.error('Error generating site:', error);
       set({
@@ -590,6 +597,9 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
       // Recompose site files after edits
       const composedFiles = await get().getComposedSiteFiles();
       set({ siteFiles: composedFiles });
+
+      // Save changes to storage
+      await get().saveProjectToStorage();
 
       // Return information about the edited sections
       return {
@@ -867,6 +877,50 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
         currentPageProgress: { current: 0, total: 0 }
       }
     });
+  },
+
+  // Storage integration methods
+  saveProjectToStorage: async () => {
+    const state = get();
+    const { siteMap, siteFiles } = state;
+    
+    // Get project slice methods
+    const projectSlice = state as unknown as {
+      currentProject: any;
+      updateProjectFiles: (files: MultiPageFiles, siteMap?: SiteMap) => Promise<any>;
+    };
+    
+    if (siteMap && siteFiles && projectSlice.currentProject) {
+      try {
+        await projectSlice.updateProjectFiles(siteFiles, siteMap);
+      } catch (error) {
+        console.error('Error saving project to storage:', error);
+        // Don't throw - this is a background operation
+      }
+    }
+  },
+
+  loadProjectFromStorage: async (projectId: string) => {
+    // Get project slice methods
+    const state = get();
+    const projectSlice = state as unknown as {
+      loadProjectWithFiles: (projectId: string) => Promise<{ project: any; files: MultiPageFiles | null }>;
+    };
+    
+    try {
+      const { project, files } = await projectSlice.loadProjectWithFiles(projectId);
+      
+      if (project.plan && files) {
+        // Restore state from storage
+        get().restoreSiteStateFromFiles(files, project.plan);
+      } else if (project.plan) {
+        // Restore from plan only
+        get().restoreSiteStateFromPlan(project.plan);
+      }
+    } catch (error) {
+      console.error('Error loading project from storage:', error);
+      throw error;
+    }
   },
 
   // Modular function to plan all pages sequentially

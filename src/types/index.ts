@@ -99,6 +99,15 @@ export interface MultiPageFiles {
   };
 }
 
+// NEW: Storage-optimized file structure
+export interface ProjectFiles {
+  css: string;           // Global CSS with placeholders
+  js: string;            // Global JS with placeholders
+  pages: {               // HTML files by filename
+    [fileName: string]: string;  // HTML with navbar/footer + placeholders
+  };
+}
+
 // Page planning types (used for individual pages within sites)
 export interface PagePlan {
   id: string;
@@ -171,15 +180,13 @@ export interface EditPlan {
   sharedComponents?: Array<'navbar' | 'footer'>;
 }
 
-// Project management types
+// Updated Project interface for storage migration
 export interface Project {
   id: string;
   user_id: string;
   prompt: string;
-  html: string;
-  css: string;
-  js: string;
-  plan?: SiteMap; // Now stores SiteMap for multi-page projects
+  storage_folder?: string; // NEW: Storage location reference
+  plan?: SiteMap;         // Keep SiteMap in DB for fast queries
   created_at: string;
   updated_at: string;
 }

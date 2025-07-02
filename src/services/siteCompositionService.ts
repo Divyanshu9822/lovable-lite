@@ -1,4 +1,4 @@
-import { SiteMap, MultiPageFiles } from '../types';
+import { SiteMap, MultiPageFiles, ProjectFiles } from '../types';
 import { formatCode } from '../utils/codeFormatter';
 import { wrapSectionCode } from '../utils/sectionPlaceholders';
 
@@ -229,11 +229,81 @@ document.addEventListener('DOMContentLoaded', function() {
 }
 
 /**
+ * Converts MultiPageFiles to storage-optimized ProjectFiles format
+ */
+export function convertToStorageFormat(multiPageFiles: MultiPageFiles, siteMap: SiteMap): ProjectFiles {
+  const pages: { [fileName: string]: string } = {};
+  
+  // Convert page IDs to filenames
+  Object.entries(multiPageFiles.pages).forEach(([pageId, pageFiles]) => {
+    const page = siteMap.pages.find(p => p.id === pageId);
+    const fileName = getPageFileName(page?.url || '/', pageId);
+    pages[fileName] = pageFiles.html;
+  });
+
+  return {
+    css: multiPageFiles.globalStyles,
+    js: multiPageFiles.globalScripts,
+    pages
+  };
+}
+
+/**
+ * Converts storage ProjectFiles back to MultiPageFiles format
+ */
+export function convertFromStorageFormat(projectFiles: ProjectFiles, siteMap: SiteMap): MultiPageFiles {
+  const pages: { [pageId: string]: { html: string; css: string; js: string } } = {};
+  
+  // Convert filenames back to page IDs
+  Object.entries(projectFiles.pages).forEach(([fileName, html]) => {
+    const pageId = getPageIdFromFileName(fileName, siteMap);
+    if (pageId) {
+      pages[pageId] = {
+        html,
+        css: '', // CSS is stored globally
+        js: ''   // JS is stored globally
+      };
+    }
+  });
+
+  return {
+    pages,
+    globalStyles: projectFiles.css,
+    globalScripts: projectFiles.js,
+    sharedComponents: {
+      navbar: siteMap.sharedNavbar,
+      footer: siteMap.sharedFooter
+    }
+  };
+}
+
+/**
  * Gets the file name for a page based on its URL
  */
-export function getPageFileName(url: string, extension: 'html' | 'css' | 'js' = 'html'): string {
-  const baseName = url === '/' ? 'index' : url.replace('/', '');
-  return `${baseName}.${extension}`;
+export function getPageFileName(url: string, pageId?: string): string {
+  if (url === '/') return 'index.html';
+  
+  // Remove leading slash and convert to filename
+  const baseName = url.replace(/^\//, '').replace(/\//g, '-');
+  return baseName ? `${baseName}.html` : `${pageId || 'page'}.html`;
+}
+
+/**
+ * Gets page ID from filename using site map
+ */
+function getPageIdFromFileName(fileName: string, siteMap: SiteMap): string | null {
+  // Handle index.html -> home page
+  if (fileName === 'index.html') {
+    const homePage = siteMap.pages.find(p => p.url === '/');
+    return homePage?.id || siteMap.pages[0]?.id || null;
+  }
+  
+  // Convert filename back to URL and find matching page
+  const baseName = fileName.replace('.html', '');
+  const url = `/${baseName.replace(/-/g, '/')}`;
+  
+  const page = siteMap.pages.find(p => p.url === url);
+  return page?.id || null;
 }
 
 /**
