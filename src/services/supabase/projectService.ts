@@ -6,7 +6,6 @@ import {
   PagePlan,
   SiteMap,
   MultiPageFiles,
-  ProjectFiles,
 } from '../../types';
 import { StorageService } from './storageService';
 import { convertToStorageFormat, convertFromStorageFormat } from '../core/siteCompositionService';
@@ -32,7 +31,7 @@ export class ProjectService {
     let projectData: Partial<Project> = {
       user_id: user.id,
       prompt,
-      plan: (plan as SiteMap) || null,
+      plan: (plan as unknown as SiteMap) || null,
     };
 
     // If we have files but no plan, this is a legacy single-page project
@@ -171,7 +170,7 @@ export class ProjectService {
     }
 
     // Update database with new plan if provided
-    let updateData: Partial<Project> = {
+    const updateData: Partial<Project> = {
       updated_at: new Date().toISOString(),
     };
 
@@ -345,7 +344,7 @@ export class ProjectService {
   /**
    * Migrates a legacy project to storage (for future use)
    */
-  static async migrateProjectToStorage(projectId: string): Promise<Project> {
+  static async migrateProjectToStorage(): Promise<Project> {
     // TODO: Implement migration from legacy database fields to storage
     // This will be used to gradually migrate existing projects
     throw new Error('Migration not yet implemented');

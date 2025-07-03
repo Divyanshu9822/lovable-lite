@@ -47,7 +47,7 @@ export function useProjectInitializer() {
       resetGenerationState();
 
       initializeProject(projectId)
-        .then(async (project) => {
+        .then(async () => {
           // Try to load project files from storage
           try {
             await loadProjectFromStorage(projectId);

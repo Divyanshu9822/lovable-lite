@@ -90,13 +90,13 @@ export class ChatFlowService {
   /**
    * Extract updated sections information from affected pages
    */
-  private static getUpdatedSectionsFromPages(affectedPageIds: string[], siteMap: any) {
+  private static getUpdatedSectionsFromPages(affectedPageIds: string[], siteMap: { pages: Array<{ id: string; sections?: Array<{ id: string; name: string; isGenerated?: boolean }> }> }) {
     const updatedSections: Array<{ id: string; name: string }> = [];
 
     affectedPageIds.forEach((pageId) => {
-      const page = siteMap.pages.find((p: any) => p.id === pageId);
+      const page = siteMap.pages.find((p) => p.id === pageId);
       if (page && page.sections) {
-        page.sections.forEach((section: any) => {
+        page.sections.forEach((section) => {
           if (section.isGenerated) {
             updatedSections.push({
               id: section.id,

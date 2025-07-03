@@ -1016,13 +1016,13 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
 
     // Get project slice methods
     const projectSlice = state as unknown as {
-      currentProject: any;
+      currentProject: { id: string; prompt: string; plan?: SiteMap } | null;
       createProjectWithStorage: (
         prompt: string,
         files: MultiPageFiles,
         siteMap: SiteMap
-      ) => Promise<any>;
-      updateProjectFiles: (files: MultiPageFiles, siteMap?: SiteMap) => Promise<any>;
+      ) => Promise<{ id: string; prompt: string; plan?: SiteMap }>;
+      updateProjectFiles: (files: MultiPageFiles, siteMap?: SiteMap) => Promise<{ id: string; prompt: string; plan?: SiteMap }>;
     };
 
     if (siteMap && siteFiles) {
@@ -1048,7 +1048,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     const projectSlice = state as unknown as {
       loadProjectWithFiles: (
         projectId: string
-      ) => Promise<{ project: any; files: MultiPageFiles | null }>;
+      ) => Promise<{ project: { id: string; prompt: string; plan?: SiteMap }; files: MultiPageFiles | null }>;
     };
 
     try {

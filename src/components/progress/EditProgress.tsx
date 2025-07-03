@@ -19,7 +19,7 @@ interface EditProgressProps {
   }>;
 }
 
-export function EditProgress({ progress, siteName, affectedPages = [] }: EditProgressProps) {
+export function EditProgress({ progress, affectedPages = [] }: EditProgressProps) {
   const [expandedPages, setExpandedPages] = useState<Set<string>>(new Set());
 
   // Auto-expand pages that have sections being edited

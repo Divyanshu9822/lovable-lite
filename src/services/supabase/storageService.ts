@@ -160,7 +160,7 @@ export class StorageService {
       }
 
       return data && data.length > 0;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

@@ -52,8 +52,6 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
     isEditing,
     editProgress,
 
-    // Helper functions
-    hasGeneratedSite: hasGeneratedSiteFromStore,
   } = useAppStore();
 
   const { sendMessage } = useChatFlow();
@@ -63,14 +61,14 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
     if (currentProject && hasInitialized && projectProcessedRef.current !== currentProject.id) {
       projectProcessedRef.current = currentProject.id;
 
-      const { restoreSiteStateFromPlan, loadProjectIntoChat } = useAppStore.getState();
+      const { restoreSiteStateFromPlan } = useAppStore.getState();
 
       // Check if this is a site project (has SiteMap in plan)
       const isSiteProject = currentProject.plan && 'siteName' in currentProject.plan;
 
       if (isSiteProject) {
         // Restore site state from plan
-        restoreSiteStateFromPlan(currentProject.plan as any);
+        restoreSiteStateFromPlan(currentProject.plan!);
 
         // Load into chat with site context
         const userMessage = {
@@ -97,7 +95,7 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
         startGenerationWithPrompt(currentProject.prompt);
       }
     }
-  }, [currentProject, hasInitialized, startGenerationWithPrompt]);
+  }, [currentProject, hasInitialized, startGenerationWithPrompt, projectProcessedRef]);
 
   const handleToggleCodeEditor = () => {
     toggleCodeEditor();

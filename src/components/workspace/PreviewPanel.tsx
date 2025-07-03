@@ -131,7 +131,7 @@ export function PreviewPanel({
 </html>`;
 
     return html;
-  }, [currentPage, siteMap, currentUrl]);
+  }, [currentPage, siteMap]);
 
   // Handle URL input changes
   const handleUrlChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {

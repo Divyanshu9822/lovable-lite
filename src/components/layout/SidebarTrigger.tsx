@@ -53,7 +53,7 @@ export function SidebarTrigger({ onToggle, isVisible }: SidebarTriggerProps) {
         clearTimeout(hideTimeoutRef.current);
       }
     };
-  }, [onToggle, isVisible]);
+  }, [onToggle, isVisible, setSidebarHovering]);
 
   return (
     <div
