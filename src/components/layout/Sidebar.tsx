@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Plus, User, LogOut, MessageSquare, Loader2, Trash2, X } from 'lucide-react';
 import { useAppStore } from '../../store';
-import { ProjectService } from '../../services/projectService';
+import { ProjectService } from '../../services/supabase/projectService';
 import { ProjectSummary } from '../../types';
 
 interface SidebarProps {

@@ -1,5 +1,5 @@
-import { EditorFile } from '../types';
-import { buildZip } from '../utils/buildZip';
+import { EditorFile } from '../../types';
+import { buildZip } from '../../utils/buildZip';
 
 const NETLIFY_TOKEN = import.meta.env.VITE_NETLIFY_TOKEN;
 

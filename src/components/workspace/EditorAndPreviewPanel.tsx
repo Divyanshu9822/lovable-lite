@@ -2,7 +2,7 @@ import React, { memo, useCallback } from 'react';
 import { EditorPanel } from './EditorPanel';
 import { useAppStore } from '../../store';
 import { Eye, Code, PanelLeftClose, PanelLeft } from 'lucide-react';
-import { createSiteZipStructure } from '../../services/siteCompositionService';
+import { createSiteZipStructure } from '../../services/core/siteCompositionService';
 import { buildSiteZip } from '../../utils/buildZip';
 import { EnhancedPerformanceTracker } from '../common/PerformanceTracker';
 

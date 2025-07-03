@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
 import { useAuthNavigation } from './useAuthNavigation';
 import { Message } from '../types';
-import { ChatFlowService } from '../services/chatFlowService';
+import { ChatFlowService } from '../services/core/chatFlowService';
 
 /**
  * Hook that manages chat flow functionality including message sending and generation workflows.

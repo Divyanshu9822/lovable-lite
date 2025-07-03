@@ -1,5 +1,5 @@
-import { useAppStore } from '../store';
-import { Message } from '../types';
+import { useAppStore } from '../../store';
+import { Message } from '../../types';
 
 export class ChatFlowService {
   /**

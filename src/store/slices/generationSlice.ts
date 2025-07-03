@@ -1,9 +1,9 @@
 import { StateCreator } from 'zustand';
 import { SiteMap, MultiPageGenerationProgress, MultiPageFiles, Section, SectionPlan, PagePlan } from '../../types';
-import { generatePagePlan, generateSection } from '../../services/pageGenerationService';
-import { generateSitePlan } from '../../services/sitePlanningService';
-import { composeSite } from '../../services/siteCompositionService';
-import { identifyEditTargets, executeEditPlan } from '../../services/siteEditService';
+import { generatePagePlan, generateSection } from '../../services/core/pageGenerationService';
+import { generateSitePlan } from '../../services/core/sitePlanningService';
+import { composeSite } from '../../services/core/siteCompositionService';
+import { identifyEditTargets, executeEditPlan } from '../../services/core/siteEditService';
 import { parseSectionsFromFiles, hasPlaceholders, unwrapSectionCode } from '../../utils/sectionPlaceholders';
 import { MAX_PARALLEL_LLM_REQUESTS } from '../../config/constants';
 

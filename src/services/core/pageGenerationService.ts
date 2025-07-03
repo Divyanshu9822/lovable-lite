@@ -1,8 +1,8 @@
-import { PagePlan, SectionPlan, SectionType, Section } from '../types';
-import { createContentGenerator } from '../api/llm/geminiClient';
-import { runWithRetries } from '../utils/retryWithLimit';
-import { PAGE_PLANNING_SYSTEM_PROMPT, getPagePlanningPrompt } from '../prompts/pageGenPrompts';
-import { SECTION_GENERATION_SYSTEM_PROMPT, getSectionGenerationPrompt } from '../prompts/pageGenPrompts';
+import { PagePlan, SectionPlan, SectionType, Section } from '../../types';
+import { createContentGenerator } from '../llm/geminiClient';
+import { runWithRetries } from '../../utils/retryWithLimit';
+import { PAGE_PLANNING_SYSTEM_PROMPT, getPagePlanningPrompt } from '../../prompts/pageGenPrompts';
+import { SECTION_GENERATION_SYSTEM_PROMPT, getSectionGenerationPrompt } from '../../prompts/pageGenPrompts';
 
 /**
  * Analyzes user requirements and generates a structured page plan with sections.

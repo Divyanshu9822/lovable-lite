@@ -1,6 +1,6 @@
 import { StateCreator } from 'zustand';
 import { ProjectSummary } from '../../types';
-import { ProjectService } from '../../services/projectService';
+import { ProjectService } from '../../services/supabase/projectService';
 
 export interface ProjectsState {
   // Projects list state

@@ -1,7 +1,7 @@
-import { SiteMap } from '../types';
-import { createContentGenerator } from '../api/llm/geminiClient';
-import { runWithRetries } from '../utils/retryWithLimit';
-import { SITE_PLANNING_SYSTEM_PROMPT, getSitePlanningPrompt } from '../prompts/siteGenPrompts';
+import { SiteMap } from '../../types';
+import { createContentGenerator } from '../llm/geminiClient';
+import { runWithRetries } from '../../utils/retryWithLimit';
+import { SITE_PLANNING_SYSTEM_PROMPT, getSitePlanningPrompt } from '../../prompts/siteGenPrompts';
 import { generateSharedNavbar, generateSharedFooter } from './sharedComponentService';
 
 /**
