@@ -15,10 +15,10 @@ const DefaultFallback = () => (
   </div>
 );
 
-export const LazyWrapper: React.FC<LazyWrapperProps> = ({ 
-  children, 
+export const LazyWrapper: React.FC<LazyWrapperProps> = ({
+  children,
   fallback = <DefaultFallback />,
-  enableLazyLoading = true // Default to enabled
+  enableLazyLoading = true, // Default to enabled
 }) => {
   // If lazy loading is disabled, render children directly
   if (!enableLazyLoading) {
@@ -26,9 +26,5 @@ export const LazyWrapper: React.FC<LazyWrapperProps> = ({
   }
 
   // Otherwise, use Suspense for lazy loading
-  return (
-    <Suspense fallback={fallback}>
-      {children}
-    </Suspense>
-  );
+  return <Suspense fallback={fallback}>{children}</Suspense>;
 };

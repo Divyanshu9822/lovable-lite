@@ -15,16 +15,9 @@ interface UseAuthNavigationOptions {
  */
 export function useAuthNavigation(options: UseAuthNavigationOptions = {}) {
   const navigate = useNavigate();
-  const { 
-    loading: authLoading, 
-    isAuthenticated, 
-    setShowAuthModal 
-  } = useAppStore();
+  const { loading: authLoading, isAuthenticated, setShowAuthModal } = useAppStore();
 
-  const {
-    redirectTo = '/',
-    redirectOnUnauthenticated = true
-  } = options;
+  const { redirectTo = '/', redirectOnUnauthenticated = true } = options;
 
   useEffect(() => {
     if (redirectOnUnauthenticated && !authLoading && !isAuthenticated) {
@@ -37,33 +30,39 @@ export function useAuthNavigation(options: UseAuthNavigationOptions = {}) {
    * @param callback - Optional callback to execute if user is authenticated
    * @returns True if authenticated, false otherwise
    */
-  const requireAuth = useCallback((callback?: () => void) => {
-    if (!isAuthenticated) {
-      setShowAuthModal(true);
-      return false;
-    }
-    callback?.();
-    return true;
-  }, [isAuthenticated, setShowAuthModal]);
+  const requireAuth = useCallback(
+    (callback?: () => void) => {
+      if (!isAuthenticated) {
+        setShowAuthModal(true);
+        return false;
+      }
+      callback?.();
+      return true;
+    },
+    [isAuthenticated, setShowAuthModal]
+  );
 
   /**
    * Wraps an action to require authentication before execution.
    * @param action - The action to execute if user is authenticated
    * @returns Function that checks auth before executing the action
    */
-  const withAuth = useCallback((action: () => void | Promise<void>) => {
-    return () => {
-      if (requireAuth()) {
-        action();
-      }
-    };
-  }, [requireAuth]);
+  const withAuth = useCallback(
+    (action: () => void | Promise<void>) => {
+      return () => {
+        if (requireAuth()) {
+          action();
+        }
+      };
+    },
+    [requireAuth]
+  );
 
   return {
     isAuthenticated,
     authLoading,
     shouldShowLoader: authLoading,
-    
+
     requireAuth,
     withAuth,
     showAuthModal: () => setShowAuthModal(true),

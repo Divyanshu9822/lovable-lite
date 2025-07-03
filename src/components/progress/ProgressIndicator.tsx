@@ -26,25 +26,21 @@ export function ProgressIndicator({
   progress,
   steps,
   showProgressBar = true,
-  className = ''
+  className = '',
 }: ProgressIndicatorProps) {
   const progressPercentage = progress ? (progress.current / progress.total) * 100 : 0;
 
   return (
-    <div className={`bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border w-full ${className}`}>
+    <div
+      className={`bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border w-full ${className}`}
+    >
       <div className="space-y-3">
         {/* Header */}
         <div className="flex items-center gap-3">
           <Loader2 className="w-5 h-5 animate-spin text-onyx-primary" />
           <div>
-            <p className="text-sm font-medium text-onyx-text-primary">
-              {title}
-            </p>
-            {description && (
-              <p className="text-xs text-onyx-text-secondary">
-                {description}
-              </p>
-            )}
+            <p className="text-sm font-medium text-onyx-text-primary">{title}</p>
+            {description && <p className="text-xs text-onyx-text-secondary">{description}</p>}
           </div>
         </div>
 
@@ -55,9 +51,7 @@ export function ProgressIndicator({
               <span className="text-onyx-text-secondary">
                 Progress: {progress.current}/{progress.total}
               </span>
-              <span className="text-onyx-text-secondary">
-                {Math.round(progressPercentage)}%
-              </span>
+              <span className="text-onyx-text-secondary">{Math.round(progressPercentage)}%</span>
             </div>
             <div className="w-full bg-onyx-bg-secondary rounded-full h-2">
               <div
@@ -80,13 +74,15 @@ export function ProgressIndicator({
                 ) : (
                   <Clock className="w-3 h-3 text-onyx-text-disabled" />
                 )}
-                <span className={`${
-                  step.isCompleted
-                    ? 'text-onyx-text-primary'
-                    : step.isActive
-                      ? 'text-onyx-primary font-medium'
-                      : 'text-onyx-text-disabled'
-                }`}>
+                <span
+                  className={`${
+                    step.isCompleted
+                      ? 'text-onyx-text-primary'
+                      : step.isActive
+                        ? 'text-onyx-primary font-medium'
+                        : 'text-onyx-text-disabled'
+                  }`}
+                >
                   {step.name}
                 </span>
               </div>

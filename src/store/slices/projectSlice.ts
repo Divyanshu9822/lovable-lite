@@ -1,5 +1,12 @@
 import { StateCreator } from 'zustand';
-import { Project, ProjectSummary, GeneratedFiles, PagePlan, SiteMap, MultiPageFiles } from '../../types';
+import {
+  Project,
+  ProjectSummary,
+  GeneratedFiles,
+  PagePlan,
+  SiteMap,
+  MultiPageFiles,
+} from '../../types';
 import { ProjectService } from '../../services/supabase/projectService';
 
 export interface ProjectState {
@@ -10,12 +17,18 @@ export interface ProjectState {
   isLoadingProject: boolean;
   projectLoadError: string | null;
   hasInitialized: boolean;
-  
+
   // Actions
   createProject: (prompt: string, files?: GeneratedFiles, plan?: PagePlan) => Promise<Project>;
-  createProjectWithStorage: (prompt: string, multiPageFiles: MultiPageFiles, siteMap: SiteMap) => Promise<Project>;
+  createProjectWithStorage: (
+    prompt: string,
+    multiPageFiles: MultiPageFiles,
+    siteMap: SiteMap
+  ) => Promise<Project>;
   loadProject: (projectId: string) => Promise<Project>;
-  loadProjectWithFiles: (projectId: string) => Promise<{ project: Project; files: MultiPageFiles | null }>;
+  loadProjectWithFiles: (
+    projectId: string
+  ) => Promise<{ project: Project; files: MultiPageFiles | null }>;
   updateProject: (files: GeneratedFiles, plan?: PagePlan) => Promise<Project>;
   updateProjectFiles: (multiPageFiles: MultiPageFiles, siteMap?: SiteMap) => Promise<Project>;
   updateProjectFile: (fileName: string, content: string) => Promise<void>;
@@ -38,7 +51,7 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
 
   createProject: async (prompt: string, files?: GeneratedFiles, plan?: PagePlan) => {
     set({ isLoading: true, error: null });
-    
+
     try {
       const project = await ProjectService.createProject(prompt, files, plan);
       set({ currentProject: project, isLoading: false });
@@ -50,11 +63,19 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
     }
   },
 
-  createProjectWithStorage: async (prompt: string, multiPageFiles: MultiPageFiles, siteMap: SiteMap) => {
+  createProjectWithStorage: async (
+    prompt: string,
+    multiPageFiles: MultiPageFiles,
+    siteMap: SiteMap
+  ) => {
     set({ isLoading: true, error: null });
-    
+
     try {
-      const project = await ProjectService.createProjectWithStorage(prompt, multiPageFiles, siteMap);
+      const project = await ProjectService.createProjectWithStorage(
+        prompt,
+        multiPageFiles,
+        siteMap
+      );
       set({ currentProject: project, isLoading: false });
       return project;
     } catch (err) {
@@ -66,7 +87,7 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
 
   loadProject: async (projectId: string) => {
     set({ isLoading: true, error: null });
-    
+
     try {
       const project = await ProjectService.getProject(projectId);
       if (!project) {
@@ -83,7 +104,7 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
 
   loadProjectWithFiles: async (projectId: string) => {
     set({ isLoading: true, error: null });
-    
+
     try {
       const result = await ProjectService.getProjectWithFiles(projectId);
       set({ currentProject: result.project, isLoading: false });
@@ -102,7 +123,7 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
     }
 
     set({ isLoading: true, error: null });
-    
+
     try {
       const updatedProject = await ProjectService.updateProject(currentProject.id, files, plan);
       set({ currentProject: updatedProject, isLoading: false });
@@ -121,9 +142,13 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
     }
 
     set({ isLoading: true, error: null });
-    
+
     try {
-      const updatedProject = await ProjectService.updateProjectFiles(currentProject.id, multiPageFiles, siteMap);
+      const updatedProject = await ProjectService.updateProjectFiles(
+        currentProject.id,
+        multiPageFiles,
+        siteMap
+      );
       set({ currentProject: updatedProject, isLoading: false });
       return updatedProject;
     } catch (err) {
@@ -141,13 +166,15 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
 
     try {
       await ProjectService.updateProjectFile(currentProject.id, fileName, content);
-      
+
       // Update project timestamp in state
-      set(state => ({
-        currentProject: state.currentProject ? {
-          ...state.currentProject,
-          updated_at: new Date().toISOString()
-        } : null
+      set((state) => ({
+        currentProject: state.currentProject
+          ? {
+              ...state.currentProject,
+              updated_at: new Date().toISOString(),
+            }
+          : null,
       }));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : `Failed to update ${fileName}`;
@@ -158,7 +185,7 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
 
   loadUserProjects: async () => {
     set({ isLoading: true, error: null });
-    
+
     try {
       const projects = await ProjectService.getUserProjects();
       set({ userProjects: projects, isLoading: false });
@@ -172,9 +199,9 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
   deleteProject: async (projectId: string) => {
     try {
       await ProjectService.deleteProject(projectId);
-      set(state => ({
-        userProjects: state.userProjects.filter(p => p.id !== projectId),
-        currentProject: state.currentProject?.id === projectId ? null : state.currentProject
+      set((state) => ({
+        userProjects: state.userProjects.filter((p) => p.id !== projectId),
+        currentProject: state.currentProject?.id === projectId ? null : state.currentProject,
       }));
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to delete project';
@@ -193,7 +220,7 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
 
   initializeProject: async (projectId: string) => {
     set({ isLoadingProject: true, projectLoadError: null, hasInitialized: false });
-    
+
     try {
       const project = await ProjectService.getProject(projectId);
       if (!project) {
@@ -203,7 +230,7 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
         currentProject: project,
         isLoadingProject: false,
         hasInitialized: true,
-        projectLoadError: null
+        projectLoadError: null,
       });
       return project;
     } catch (err) {
@@ -211,7 +238,7 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
       set({
         projectLoadError: errorMessage,
         isLoadingProject: false,
-        hasInitialized: false
+        hasInitialized: false,
       });
       throw err;
     }
@@ -223,7 +250,7 @@ export const createProjectSlice: StateCreator<ProjectState> = (set, get) => ({
       isLoadingProject: false,
       projectLoadError: null,
       hasInitialized: false,
-      error: null
+      error: null,
     });
   },
 });

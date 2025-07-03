@@ -41,7 +41,7 @@ export const ChatPanel = memo(function ChatPanel({
   hasMessages,
   onSendMessage,
   onAuthRequired,
-  onRegenerateSection
+  onRegenerateSection,
 }: ChatPanelProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -52,17 +52,17 @@ export const ChatPanel = memo(function ChatPanel({
 
   return (
     <div
-      className={`${isCodeEditorCollapsed ? 'w-0' : 'w-2/5'
-        } overflow-hidden transition-all duration-300 ease-in-out absolute left-0 top-0 bottom-0 z-10 bg-onyx-surface border-r border-onyx-border`}
+      className={`${
+        isCodeEditorCollapsed ? 'w-0' : 'w-2/5'
+      } overflow-hidden transition-all duration-300 ease-in-out absolute left-0 top-0 bottom-0 z-10 bg-onyx-surface border-r border-onyx-border`}
     >
       <div className="flex flex-col h-full">
         {/* Scrollable chat area */}
         <div className="flex-1 overflow-y-auto">
           <div className="p-6 space-y-6 bg-onyx-bg-primary">
             {messages.map((message) => {
-              const shouldShowSiteProgress = 
-                message.id === currentLoadingMessageId && siteProgress;
-              const shouldShowEditProgress = 
+              const shouldShowSiteProgress = message.id === currentLoadingMessageId && siteProgress;
+              const shouldShowEditProgress =
                 message.id === currentLoadingMessageId && isEditing && editProgress;
 
               return (
@@ -104,24 +104,23 @@ export const ChatPanel = memo(function ChatPanel({
             )}
 
             {/* Placeholder loading message */}
-            {currentLoadingMessageId &&
-              !messages.some((m) => m.id === currentLoadingMessageId) && (
-                <div className="flex justify-start">
-                  <div className="flex items-start gap-3 max-w-full w-full">
-                    <MessageBubble
-                      message={{
-                        id: currentLoadingMessageId,
-                        type: 'assistant',
-                        content: '',
-                        timestamp: new Date(),
-                      }}
-                      siteProgress={siteProgress}
-                      editProgress={editProgress}
-                      isEditing={isEditing}
-                    />
-                  </div>
+            {currentLoadingMessageId && !messages.some((m) => m.id === currentLoadingMessageId) && (
+              <div className="flex justify-start">
+                <div className="flex items-start gap-3 max-w-full w-full">
+                  <MessageBubble
+                    message={{
+                      id: currentLoadingMessageId,
+                      type: 'assistant',
+                      content: '',
+                      timestamp: new Date(),
+                    }}
+                    siteProgress={siteProgress}
+                    editProgress={editProgress}
+                    isEditing={isEditing}
+                  />
                 </div>
-              )}
+              </div>
+            )}
 
             <div ref={messagesEndRef} />
           </div>

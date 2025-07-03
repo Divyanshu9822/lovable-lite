@@ -1,5 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Loader2, CheckCircle, Clock, Globe, FileText, Code, ChevronDown, ChevronRight } from 'lucide-react';
+import {
+  Loader2,
+  CheckCircle,
+  Clock,
+  Globe,
+  FileText,
+  Code,
+  ChevronDown,
+  ChevronRight,
+} from 'lucide-react';
 import { MultiPageGenerationProgress as ProgressType } from '../../types';
 import { useAppStore } from '../../store';
 
@@ -19,21 +28,33 @@ export function SiteGenerationProgress({ progress, siteName }: SiteGenerationPro
       const currentPageIndex = progress.completedPages.length;
       if (currentPageIndex < siteMap.pages.length) {
         const currentPageId = siteMap.pages[currentPageIndex].id;
-        setExpandedPages(prev => new Set([...prev, currentPageId]));
+        setExpandedPages((prev) => new Set([...prev, currentPageId]));
       }
     }
   }, [progress.stage, progress.completedPages.length, siteMap]);
 
   const getStageIcon = (stage: string, isActive: boolean) => {
     const iconClass = `w-5 h-5 ${isActive ? 'text-onyx-primary animate-spin' : 'text-onyx-text-disabled'}`;
-    
+
     switch (stage) {
       case 'planning':
-        return isActive ? <Loader2 className={iconClass} /> : <Globe className="w-5 h-5 text-onyx-accent" />;
+        return isActive ? (
+          <Loader2 className={iconClass} />
+        ) : (
+          <Globe className="w-5 h-5 text-onyx-accent" />
+        );
       case 'pages':
-        return isActive ? <Loader2 className={iconClass} /> : <FileText className="w-5 h-5 text-onyx-accent" />;
+        return isActive ? (
+          <Loader2 className={iconClass} />
+        ) : (
+          <FileText className="w-5 h-5 text-onyx-accent" />
+        );
       case 'sections':
-        return isActive ? <Loader2 className={iconClass} /> : <Code className="w-5 h-5 text-onyx-accent" />;
+        return isActive ? (
+          <Loader2 className={iconClass} />
+        ) : (
+          <Code className="w-5 h-5 text-onyx-accent" />
+        );
       case 'complete':
         return <CheckCircle className="w-5 h-5 text-onyx-accent" />;
       default:
@@ -72,7 +93,7 @@ export function SiteGenerationProgress({ progress, siteName }: SiteGenerationPro
   };
 
   const togglePageExpansion = (pageId: string) => {
-    setExpandedPages(prev => {
+    setExpandedPages((prev) => {
       const newSet = new Set(prev);
       if (newSet.has(pageId)) {
         newSet.delete(pageId);
@@ -135,7 +156,7 @@ export function SiteGenerationProgress({ progress, siteName }: SiteGenerationPro
               <div
                 className="bg-onyx-primary h-2 rounded-full transition-all duration-300"
                 style={{
-                  width: `${(progress.completedPages.length / siteMap.pages.length) * 100}%`
+                  width: `${(progress.completedPages.length / siteMap.pages.length) * 100}%`,
                 }}
               />
             </div>
@@ -165,10 +186,15 @@ export function SiteGenerationProgress({ progress, siteName }: SiteGenerationPro
                       ) : (
                         <Clock className="w-4 h-4 text-onyx-text-disabled" />
                       )}
-                      <span className={`text-sm font-medium ${
-                        isCompleted ? 'text-onyx-text-primary' :
-                        isCurrent ? 'text-onyx-primary' : 'text-onyx-text-disabled'
-                      }`}>
+                      <span
+                        className={`text-sm font-medium ${
+                          isCompleted
+                            ? 'text-onyx-text-primary'
+                            : isCurrent
+                              ? 'text-onyx-primary'
+                              : 'text-onyx-text-disabled'
+                        }`}
+                      >
                         {page.title} {isCurrent && '(Current)'}
                       </span>
                     </div>
@@ -178,7 +204,7 @@ export function SiteGenerationProgress({ progress, siteName }: SiteGenerationPro
                       <ChevronRight className="w-4 h-4 text-onyx-text-secondary" />
                     )}
                   </button>
-                  
+
                   {isExpanded && (
                     <div className="px-3 pb-3 bg-onyx-surface">
                       <div className="space-y-1 pt-2">
@@ -186,7 +212,7 @@ export function SiteGenerationProgress({ progress, siteName }: SiteGenerationPro
                           // Determine section status based on actual section state
                           const sectionCompleted = section.isGenerated;
                           const sectionCurrent = section.isGenerating;
-                          
+
                           return (
                             <div key={section.id} className="flex items-center gap-2 text-xs py-1">
                               {sectionCompleted ? (
@@ -196,10 +222,15 @@ export function SiteGenerationProgress({ progress, siteName }: SiteGenerationPro
                               ) : (
                                 <Clock className="w-3 h-3 text-onyx-text-disabled" />
                               )}
-                              <span className={`${
-                                sectionCompleted ? 'text-onyx-text-primary' :
-                                sectionCurrent ? 'text-onyx-primary font-medium' : 'text-onyx-text-disabled'
-                              }`}>
+                              <span
+                                className={`${
+                                  sectionCompleted
+                                    ? 'text-onyx-text-primary'
+                                    : sectionCurrent
+                                      ? 'text-onyx-primary font-medium'
+                                      : 'text-onyx-text-disabled'
+                                }`}
+                              >
                                 {section.name}
                               </span>
                             </div>

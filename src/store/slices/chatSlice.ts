@@ -6,7 +6,7 @@ export interface ChatState {
   isLoading: boolean;
   error: string | null;
   currentLoadingMessageId: string | null;
-  
+
   // Actions
   addMessage: (message: Message) => void;
   updateMessage: (messageId: string, updates: Partial<Message>) => void;
@@ -23,38 +23,37 @@ export const createChatSlice: StateCreator<ChatState> = (set) => ({
   currentLoadingMessageId: null,
 
   addMessage: (message: Message) => {
-    set(state => {
+    set((state) => {
       // Check for duplicate messages to prevent adding the same message twice
-      const isDuplicate = state.messages.some(existingMsg => 
-        existingMsg.id === message.id || 
-        (existingMsg.type === message.type && 
-         existingMsg.content === message.content && 
-         Math.abs(existingMsg.timestamp.getTime() - message.timestamp.getTime()) < 1000)
+      const isDuplicate = state.messages.some(
+        (existingMsg) =>
+          existingMsg.id === message.id ||
+          (existingMsg.type === message.type &&
+            existingMsg.content === message.content &&
+            Math.abs(existingMsg.timestamp.getTime() - message.timestamp.getTime()) < 1000)
       );
-      
+
       if (isDuplicate) {
         console.log('Duplicate message detected, skipping:', message.content.substring(0, 50));
         return state;
       }
-      
+
       return {
-        messages: [...state.messages, message]
+        messages: [...state.messages, message],
       };
     });
   },
 
   updateMessage: (messageId: string, updates: Partial<Message>) => {
-    set(state => ({
-      messages: state.messages.map(msg => 
-        msg.id === messageId ? { ...msg, ...updates } : msg
-      )
+    set((state) => ({
+      messages: state.messages.map((msg) => (msg.id === messageId ? { ...msg, ...updates } : msg)),
     }));
   },
 
   setLoading: (loading: boolean, messageId?: string) => {
     set({
       isLoading: loading,
-      currentLoadingMessageId: loading ? messageId || null : null
+      currentLoadingMessageId: loading ? messageId || null : null,
     });
   },
 
@@ -67,7 +66,7 @@ export const createChatSlice: StateCreator<ChatState> = (set) => ({
       messages: [],
       isLoading: false,
       error: null,
-      currentLoadingMessageId: null
+      currentLoadingMessageId: null,
     });
   },
 
@@ -84,7 +83,8 @@ export const createChatSlice: StateCreator<ChatState> = (set) => ({
       const assistantMessage: Message = {
         id: `assistant-${Date.now()}`,
         type: 'assistant',
-        content: '✅ Project loaded successfully! You can continue editing or make changes to your landing page.',
+        content:
+          '✅ Project loaded successfully! You can continue editing or make changes to your landing page.',
         timestamp: new Date(),
         generatedFiles: files,
         pagePlan: pagePlan,

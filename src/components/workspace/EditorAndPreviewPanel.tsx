@@ -15,16 +15,9 @@ interface EditorAndPreviewPanelProps {
 export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
   isCodeEditorCollapsed = false,
   onToggleCodeEditor,
-  onDeploy
+  onDeploy,
 }: EditorAndPreviewPanelProps) {
-  const { 
-    viewMode, 
-    isFullscreen, 
-    setViewMode,
-    setFullscreen,
-    siteMap,
-    siteFiles
-  } = useAppStore();
+  const { viewMode, isFullscreen, setViewMode, setFullscreen, siteMap, siteFiles } = useAppStore();
 
   const handleDownloadFiles = useCallback(async () => {
     try {
@@ -32,10 +25,10 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
         if (siteFiles && siteMap) {
           // Create ZIP structure for the entire site
           const zipFiles = createSiteZipStructure(siteFiles);
-          
+
           // Create ZIP blob
           const zipBlob = await buildSiteZip(zipFiles);
-          
+
           const url = URL.createObjectURL(zipBlob);
           const a = document.createElement('a');
           a.href = url;
@@ -59,12 +52,12 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
         EnhancedPerformanceTracker.measureSync('site-preview-popout', () => {
           // Collect all CSS from all pages for complete styling
           const allPageStyles = Object.values(siteFiles.pages)
-            .map(page => page.css)
+            .map((page) => page.css)
             .join('\n\n');
 
           // Collect all JS from all pages for complete functionality
           const allPageScripts = Object.values(siteFiles.pages)
-            .map(page => page.js)
+            .map((page) => page.js)
             .join('\n\n');
 
           const htmlContent = `<!DOCTYPE html>
@@ -119,7 +112,11 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
 </body>
 </html>`;
 
-          const newWindow = window.open('', '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+          const newWindow = window.open(
+            '',
+            '_blank',
+            'width=1200,height=800,scrollbars=yes,resizable=yes'
+          );
           if (newWindow) {
             newWindow.document.open();
             newWindow.document.write(htmlContent);
@@ -140,7 +137,10 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
   // Memoized view mode handlers
   const handlePreviewMode = useCallback(() => setViewMode('preview'), [setViewMode]);
   const handleCodeMode = useCallback(() => setViewMode('code'), [setViewMode]);
-  const handleFullscreenToggle = useCallback(() => setFullscreen(!isFullscreen), [isFullscreen, setFullscreen]);
+  const handleFullscreenToggle = useCallback(
+    () => setFullscreen(!isFullscreen),
+    [isFullscreen, setFullscreen]
+  );
 
   // Only show if we have a site map
   if (!siteMap) {
@@ -158,7 +158,9 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
   }
 
   return (
-    <div className={`h-full flex flex-col ${isFullscreen ? 'fixed inset-0 z-50 bg-onyx-bg-primary' : ''}`}>
+    <div
+      className={`h-full flex flex-col ${isFullscreen ? 'fixed inset-0 z-50 bg-onyx-bg-primary' : ''}`}
+    >
       {/* Header with controls */}
       <div className="bg-onyx-surface border-b border-onyx-border px-4 py-2 flex items-center justify-between flex-shrink-0">
         <div className="flex items-center gap-4">
@@ -167,7 +169,7 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
             <button
               onClick={onToggleCodeEditor}
               className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded transition-colors"
-              title={isCodeEditorCollapsed ? "Show code editor" : "Hide code editor"}
+              title={isCodeEditorCollapsed ? 'Show code editor' : 'Hide code editor'}
             >
               {isCodeEditorCollapsed ? (
                 <PanelLeft className="w-4 h-4" />
@@ -176,7 +178,7 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
               )}
             </button>
           )}
-          
+
           {/* View Mode Toggle */}
           <div className="flex items-center bg-onyx-bg-secondary rounded-md p-0.5">
             <button
@@ -207,8 +209,8 @@ export const EditorAndPreviewPanel = memo(function EditorAndPreviewPanel({
 
       {/* Content Area */}
       <div className="flex-1 min-h-0 overflow-hidden">
-        <EditorPanel 
-          siteMap={siteMap} 
+        <EditorPanel
+          siteMap={siteMap}
           onPopOut={handlePopOutPreview}
           onDownload={handleDownloadFiles}
           onDeploy={handleDeployToNetlify}

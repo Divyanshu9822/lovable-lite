@@ -11,7 +11,7 @@ import { useChatFlow } from './useChatFlow';
 export function useProjectInitializer() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
-  
+
   const {
     isAuthenticated,
     hasInitialized,
@@ -28,25 +28,22 @@ export function useProjectInitializer() {
 
   useEffect(() => {
     if (
-      projectId && 
-      isAuthenticated && 
-      !hasInitialized && 
-      loadingProjectRef.current !== projectId && 
+      projectId &&
+      isAuthenticated &&
+      !hasInitialized &&
+      loadingProjectRef.current !== projectId &&
       !initializationRef.current
     ) {
       initializationRef.current = true;
       loadingProjectRef.current = projectId;
 
-      const {
-        resetGenerationState,
-        clearChat
-      } = useAppStore.getState();
+      const { resetGenerationState, clearChat } = useAppStore.getState();
 
       const currentMessages = useAppStore.getState().messages;
       if (currentMessages.length === 0) {
         clearChat();
       }
-      
+
       resetGenerationState();
 
       initializeProject(projectId)
@@ -69,7 +66,14 @@ export function useProjectInitializer() {
           }, 3000);
         });
     }
-  }, [projectId, isAuthenticated, hasInitialized, navigate, initializeProject, loadProjectFromStorage]);
+  }, [
+    projectId,
+    isAuthenticated,
+    hasInitialized,
+    navigate,
+    initializeProject,
+    loadProjectFromStorage,
+  ]);
 
   useEffect(() => {
     resetProjectState();

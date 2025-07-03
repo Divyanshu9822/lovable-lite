@@ -11,17 +11,16 @@ interface FileExplorerProps {
 const FILE_ICONS = {
   html: FileText,
   css: Palette,
-  js: Code
+  js: Code,
 } as const;
 
 const FILE_COLORS = {
   html: 'text-orange-400',
-  css: 'text-blue-400', 
-  js: 'text-yellow-400'
+  css: 'text-blue-400',
+  js: 'text-yellow-400',
 } as const;
 
 export function FileExplorer({ siteMap, onFileSelect, selectedFile }: FileExplorerProps) {
-
   const isFileSelected = (type: string, pageId?: string) => {
     return selectedFile?.type === type && selectedFile?.pageId === pageId;
   };
@@ -52,23 +51,21 @@ export function FileExplorer({ siteMap, onFileSelect, selectedFile }: FileExplor
           Explorer
         </h3>
       </div>
-      
+
       <div className="py-2">
         {/* HTML Files - Now in root */}
-        {siteMap.pages.map(page => {
+        {siteMap.pages.map((page) => {
           const fileName = getPageFileName(page.url);
           const Icon = getFileIcon(fileName);
           const colorClass = getFileColor(fileName);
           const isSelected = isFileSelected('html', page.id);
-          
+
           return (
             <div key={page.id} className="mb-1">
               <button
                 onClick={() => onFileSelect('html', page.id)}
                 className={`flex items-center gap-2 w-full px-4 py-1 text-left transition-colors duration-150 ${
-                  isSelected
-                    ? 'bg-[#094771] text-white'
-                    : 'hover:bg-[#1a1a1a] text-[#cccccc]'
+                  isSelected ? 'bg-[#094771] text-white' : 'hover:bg-[#1a1a1a] text-[#cccccc]'
                 }`}
               >
                 <Icon className={`w-4 h-4 ${isSelected ? 'text-white' : colorClass}`} />
@@ -88,7 +85,9 @@ export function FileExplorer({ siteMap, onFileSelect, selectedFile }: FileExplor
                 : 'hover:bg-[#1a1a1a] text-[#cccccc]'
             }`}
           >
-            <Palette className={`w-4 h-4 ${isFileSelected('global-css') ? 'text-white' : 'text-blue-400'}`} />
+            <Palette
+              className={`w-4 h-4 ${isFileSelected('global-css') ? 'text-white' : 'text-blue-400'}`}
+            />
             <span className="text-[13px]">style.css</span>
           </button>
         </div>
@@ -103,7 +102,9 @@ export function FileExplorer({ siteMap, onFileSelect, selectedFile }: FileExplor
                 : 'hover:bg-[#1a1a1a] text-[#cccccc]'
             }`}
           >
-            <Code className={`w-4 h-4 ${isFileSelected('global-js') ? 'text-white' : 'text-yellow-400'}`} />
+            <Code
+              className={`w-4 h-4 ${isFileSelected('global-js') ? 'text-white' : 'text-yellow-400'}`}
+            />
             <span className="text-[13px]">script.js</span>
           </button>
         </div>

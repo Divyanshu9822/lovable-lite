@@ -7,7 +7,7 @@ import {
   EDIT_PLANNING_SYSTEM_PROMPT,
   SECTION_EDIT_SYSTEM_PROMPT,
   getSiteEditPlanningPrompt,
-  getSiteEditSectionPrompt
+  getSiteEditSectionPrompt,
 } from '../../prompts/pageEditPrompts';
 import { wrapSectionCode } from '../../utils/sectionPlaceholders';
 
@@ -18,45 +18,49 @@ import { wrapSectionCode } from '../../utils/sectionPlaceholders';
  * @param siteMap - The current site map for context
  * @returns Promise resolving to an edit plan with target sections across pages
  */
-export async function identifyEditTargets(
-  userPrompt: string,
-  siteMap: SiteMap
-): Promise<EditPlan> {
+export async function identifyEditTargets(userPrompt: string, siteMap: SiteMap): Promise<EditPlan> {
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(EDIT_PLANNING_SYSTEM_PROMPT);
-      
+
       const contextPrompt = getSiteEditPlanningPrompt(userPrompt, siteMap);
 
       const responseText = await generateContent(contextPrompt);
-      
+
       const parsedResponse = JSON.parse(responseText);
 
-      if (!parsedResponse.sections || !Array.isArray(parsedResponse.sections) || parsedResponse.sections.length === 0) {
+      if (
+        !parsedResponse.sections ||
+        !Array.isArray(parsedResponse.sections) ||
+        parsedResponse.sections.length === 0
+      ) {
         throw new Error('Invalid edit planning response: missing or empty sections array');
       }
 
       return {
-        sections: parsedResponse.sections.map((section: {
-          sectionId: string;
-          pageId?: string;
-          confidence?: number;
-          changeScope?: string;
-          reasoning?: string;
-        }) => ({
-          sectionId: section.sectionId,
-          pageId: section.pageId,
-          confidence: section.confidence || 0.5,
-          changeScope: section.changeScope || 'content',
-          reasoning: section.reasoning || 'Section identified based on user request'
-        })),
-        summary: parsedResponse.summary || 'Multiple sections will be updated based on your request'
+        sections: parsedResponse.sections.map(
+          (section: {
+            sectionId: string;
+            pageId?: string;
+            confidence?: number;
+            changeScope?: string;
+            reasoning?: string;
+          }) => ({
+            sectionId: section.sectionId,
+            pageId: section.pageId,
+            confidence: section.confidence || 0.5,
+            changeScope: section.changeScope || 'content',
+            reasoning: section.reasoning || 'Section identified based on user request',
+          })
+        ),
+        summary:
+          parsedResponse.summary || 'Multiple sections will be updated based on your request',
       };
     },
     {
       onRetry: (error, attempt, maxAttempts) => {
         console.warn(`Error planning site edits (attempt ${attempt}/${maxAttempts}):`, error);
-      }
+      },
     }
   );
 }
@@ -81,11 +85,17 @@ export async function regenerateSection(
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(SECTION_EDIT_SYSTEM_PROMPT);
-      
-      const contextPrompt = getSiteEditSectionPrompt(userPrompt, section, siteMap, pageId, editPlan);
+
+      const contextPrompt = getSiteEditSectionPrompt(
+        userPrompt,
+        section,
+        siteMap,
+        pageId,
+        editPlan
+      );
 
       const responseText = await generateContent(contextPrompt);
-      
+
       const parsedResponse = JSON.parse(responseText);
 
       if (!parsedResponse.html) {
@@ -93,14 +103,18 @@ export async function regenerateSection(
       }
 
       const formattedHtml = await formatCode(parsedResponse.html, 'html');
-      const formattedCss = parsedResponse.css ? await formatCode(parsedResponse.css, 'css') : section.css || '';
-      const formattedJs = parsedResponse.js ? await formatCode(parsedResponse.js, 'js') : section.js || '';
+      const formattedCss = parsedResponse.css
+        ? await formatCode(parsedResponse.css, 'css')
+        : section.css || '';
+      const formattedJs = parsedResponse.js
+        ? await formatCode(parsedResponse.js, 'js')
+        : section.js || '';
 
       const editedSection: Section = {
         ...section,
         html: formattedHtml,
         css: formattedCss,
-        js: formattedJs
+        js: formattedJs,
       };
 
       const wrappedSection = wrapSectionCode(editedSection);
@@ -108,27 +122,30 @@ export async function regenerateSection(
         html: wrappedSection.html,
         css: wrappedSection.css || '',
         js: wrappedSection.js || '',
-        changeLog: parsedResponse.changeLog || ['Section updated based on user request']
+        changeLog: parsedResponse.changeLog || ['Section updated based on user request'],
       };
     },
     {
       onRetry: (error, attempt, maxAttempts) => {
-        console.warn(`Error editing section ${section.name} (attempt ${attempt}/${maxAttempts}):`, error);
+        console.warn(
+          `Error editing section ${section.name} (attempt ${attempt}/${maxAttempts}):`,
+          error
+        );
       },
       errorFilter: (error) => {
         return !error.message.includes('API key');
       },
       onFailure: (error, attempts) => {
         console.error(`Failed to edit section ${section.name} after ${attempts} attempts:`, error);
-        
+
         const wrappedSection = wrapSectionCode(section);
         return {
           html: wrappedSection.html,
           css: wrappedSection.css || '',
           js: wrappedSection.js || '',
-          changeLog: [`Failed to edit section: ${error.message}`]
+          changeLog: [`Failed to edit section: ${error.message}`],
         };
-      }
+      },
     }
   );
 }
@@ -147,13 +164,13 @@ export async function executeEditPlan(
   updateProgress: (sectionId: string, status: 'editing' | 'updated' | 'failed') => void
 ): Promise<Map<string, { html: string; css: string; js: string }>> {
   const results = new Map<string, { html: string; css: string; js: string }>();
-  
+
   const editPlan = await identifyEditTargets(userPrompt, siteMap);
-  
+
   // Collect all sections to edit from across all pages
   const sectionsToEdit: Array<{ section: Section; pageId: string }> = [];
-  
-  editPlan.sections.forEach(planSection => {
+
+  editPlan.sections.forEach((planSection) => {
     // Check if this is a shared component
     if (planSection.sectionId === siteMap.sharedNavbar?.id) {
       // Convert SharedComponent to Section for editing
@@ -165,12 +182,12 @@ export async function executeEditPlan(
         css: siteMap.sharedNavbar.css,
         js: siteMap.sharedNavbar.js,
         isGenerated: siteMap.sharedNavbar.isGenerated,
-        isGenerating: siteMap.sharedNavbar.isGenerating
+        isGenerating: siteMap.sharedNavbar.isGenerating,
       };
       sectionsToEdit.push({ section: navbarSection, pageId: 'shared-navbar' });
       return;
     }
-    
+
     if (planSection.sectionId === siteMap.sharedFooter?.id) {
       // Convert SharedComponent to Section for editing
       const footerSection: Section = {
@@ -181,41 +198,43 @@ export async function executeEditPlan(
         css: siteMap.sharedFooter.css,
         js: siteMap.sharedFooter.js,
         isGenerated: siteMap.sharedFooter.isGenerated,
-        isGenerating: siteMap.sharedFooter.isGenerating
+        isGenerating: siteMap.sharedFooter.isGenerating,
       };
       sectionsToEdit.push({ section: footerSection, pageId: 'shared-footer' });
       return;
     }
-    
+
     // Check regular page sections
     for (const page of siteMap.pages) {
-      const section = page.sections?.find(s => s.id === planSection.sectionId);
+      const section = page.sections?.find((s) => s.id === planSection.sectionId);
       if (section) {
         sectionsToEdit.push({ section, pageId: page.id });
         break; // Found the section, move to next plan section
       }
     }
   });
-  
+
   if (sectionsToEdit.length === 0) {
     throw new Error('No sections found matching the edit plan');
   }
-  
+
   sectionsToEdit.forEach(({ section }) => {
     updateProgress(section.id, 'editing');
   });
-  
-  const processSectionsInBatches = async (sectionsToEdit: Array<{ section: Section; pageId: string }>) => {
+
+  const processSectionsInBatches = async (
+    sectionsToEdit: Array<{ section: Section; pageId: string }>
+  ) => {
     for (let i = 0; i < sectionsToEdit.length; i += MAX_PARALLEL_LLM_REQUESTS) {
       const batch = sectionsToEdit.slice(i, i + MAX_PARALLEL_LLM_REQUESTS);
-      
+
       const batchPromises = batch.map(async ({ section, pageId }) => {
         try {
           const result = await regenerateSection(userPrompt, section, siteMap, pageId, editPlan);
           results.set(section.id, {
             html: result.html,
             css: result.css,
-            js: result.js
+            js: result.js,
           });
           updateProgress(section.id, 'updated');
           return { sectionId: section.id, success: true };
@@ -225,12 +244,12 @@ export async function executeEditPlan(
           return { sectionId: section.id, success: false };
         }
       });
-      
+
       await Promise.all(batchPromises);
     }
   };
-  
+
   await processSectionsInBatches(sectionsToEdit);
-  
+
   return results;
 }

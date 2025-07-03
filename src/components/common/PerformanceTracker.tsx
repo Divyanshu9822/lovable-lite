@@ -17,7 +17,7 @@ class PerformanceLogger {
   static addLog(message: string) {
     const logEntry = message;
     this.logs.push(logEntry);
-    
+
     // Also log to console in development
     if (process.env.NODE_ENV === 'development') {
       console.log(`[${new Date().toISOString()}] ${logEntry}`);
@@ -37,21 +37,24 @@ class PerformanceLogger {
       // Silently fail if log server is not running
       // This ensures the app continues to work even without the log server
       if (process.env.NODE_ENV === 'development') {
-        console.warn('Log server not available:', error instanceof Error ? error.message : 'Unknown error');
+        console.warn(
+          'Log server not available:',
+          error instanceof Error ? error.message : 'Unknown error'
+        );
       }
     }
   }
 
   static async writeLogsToFile() {
     if (this.isWriting || this.logs.length === 0) return;
-    
+
     this.isWriting = true;
     try {
       // Write all accumulated logs to file
       for (const log of this.logs) {
         await this.writeLogToFile(log);
       }
-      
+
       // Clear logs after writing
       this.logs = [];
     } catch (error) {
@@ -91,10 +94,10 @@ class EnhancedPerformanceTracker {
 
   static startMeasure(name: string): void {
     if (!this.enabled) return;
-    
+
     this.markers.set(name, performance.now());
     const message = `🚀 Performance: Started measuring "${name}"`;
-    
+
     if (this.logToFile) {
       PerformanceLogger.addLog(message);
       // Write to file immediately for real-time logging
@@ -106,7 +109,7 @@ class EnhancedPerformanceTracker {
 
   static endMeasure(name: string): number {
     if (!this.enabled) return 0;
-    
+
     const startTime = this.markers.get(name);
     if (!startTime) {
       const message = `Performance: No start marker found for "${name}"`;
@@ -136,7 +139,7 @@ class EnhancedPerformanceTracker {
 
   static async measureAsync<T>(name: string, fn: () => Promise<T>): Promise<T> {
     if (!this.enabled) return fn();
-    
+
     this.startMeasure(name);
     try {
       return await fn();
@@ -147,7 +150,7 @@ class EnhancedPerformanceTracker {
 
   static measureSync<T>(name: string, fn: () => T): T {
     if (!this.enabled) return fn();
-    
+
     this.startMeasure(name);
     try {
       return fn();
@@ -158,11 +161,15 @@ class EnhancedPerformanceTracker {
 
   static logMemoryUsage(): void {
     if (!this.enabled) return;
-    
+
     if ('memory' in performance) {
-      const memory = (performance as unknown as { memory: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
+      const memory = (
+        performance as unknown as {
+          memory: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number };
+        }
+      ).memory;
       const message = `📊 Memory Usage: Used: ${(memory.usedJSHeapSize / 1024 / 1024).toFixed(2)} MB, Total: ${(memory.totalJSHeapSize / 1024 / 1024).toFixed(2)} MB, Limit: ${(memory.jsHeapSizeLimit / 1024 / 1024).toFixed(2)} MB`;
-      
+
       if (this.logToFile) {
         PerformanceLogger.addLog(message);
         // Write to file immediately for real-time logging
@@ -185,7 +192,7 @@ export const PerformanceTrackerWrapper: React.FC<PerformanceTrackerProps> = ({
   enableTracking = true,
   enableMemoryLogging = true,
   memoryLogInterval = 30000, // 30 seconds default
-  logToFile = false
+  logToFile = false,
 }) => {
   const memoryIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -213,9 +220,10 @@ export const PerformanceTrackerWrapper: React.FC<PerformanceTrackerProps> = ({
   // Add global method to download logs
   useEffect(() => {
     if (logToFile) {
-      (window as unknown as { downloadPerformanceLogs?: () => void }).downloadPerformanceLogs = () => {
-        EnhancedPerformanceTracker.downloadLogs();
-      };
+      (window as unknown as { downloadPerformanceLogs?: () => void }).downloadPerformanceLogs =
+        () => {
+          EnhancedPerformanceTracker.downloadLogs();
+        };
     }
   }, [logToFile]);
 

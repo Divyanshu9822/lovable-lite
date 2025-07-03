@@ -1,5 +1,13 @@
 import { supabase } from '../../lib/supabase';
-import { Project, ProjectSummary, GeneratedFiles, PagePlan, SiteMap, MultiPageFiles, ProjectFiles } from '../../types';
+import {
+  Project,
+  ProjectSummary,
+  GeneratedFiles,
+  PagePlan,
+  SiteMap,
+  MultiPageFiles,
+  ProjectFiles,
+} from '../../types';
 import { StorageService } from './storageService';
 import { convertToStorageFormat, convertFromStorageFormat } from '../core/siteCompositionService';
 
@@ -7,9 +15,15 @@ export class ProjectService {
   /**
    * Creates a new project with storage integration
    */
-  static async createProject(prompt: string, files?: GeneratedFiles, plan?: PagePlan): Promise<Project> {
-    const { data: { user } } = await supabase.auth.getUser();
-    
+  static async createProject(
+    prompt: string,
+    files?: GeneratedFiles,
+    plan?: PagePlan
+  ): Promise<Project> {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     if (!user) {
       throw new Error('User must be authenticated to create a project');
     }
@@ -18,7 +32,7 @@ export class ProjectService {
     let projectData: Partial<Project> = {
       user_id: user.id,
       prompt,
-      plan: plan as SiteMap || null
+      plan: (plan as SiteMap) || null,
     };
 
     // If we have files but no plan, this is a legacy single-page project
@@ -32,11 +46,7 @@ export class ProjectService {
       };
     }
 
-    const { data, error } = await supabase
-      .from('projects')
-      .insert(projectData)
-      .select()
-      .single();
+    const { data, error } = await supabase.from('projects').insert(projectData).select().single();
 
     if (error) {
       console.error('Error creating project:', error);
@@ -50,12 +60,14 @@ export class ProjectService {
    * Creates a new project with files stored in Supabase Storage
    */
   static async createProjectWithStorage(
-    prompt: string, 
-    multiPageFiles: MultiPageFiles, 
+    prompt: string,
+    multiPageFiles: MultiPageFiles,
     siteMap: SiteMap
   ): Promise<Project> {
-    const { data: { user } } = await supabase.auth.getUser();
-    
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     if (!user) {
       throw new Error('User must be authenticated to create a project');
     }
@@ -67,7 +79,7 @@ export class ProjectService {
         user_id: user.id,
         prompt,
         plan: siteMap,
-        storage_folder: StorageService.getProjectStoragePath(user.id, 'temp') // Will be updated
+        storage_folder: StorageService.getProjectStoragePath(user.id, 'temp'), // Will be updated
       })
       .select()
       .single();
@@ -81,9 +93,9 @@ export class ProjectService {
       // Convert to storage format and upload files
       const projectFiles = convertToStorageFormat(multiPageFiles, siteMap);
       const storagePath = StorageService.getProjectStoragePath(user.id, project.id);
-      
+
       await StorageService.uploadProjectFiles(user.id, project.id, projectFiles);
-      
+
       // Update project with correct storage path
       const { data: updatedProject, error: updateError } = await supabase
         .from('projects')
@@ -109,7 +121,9 @@ export class ProjectService {
   /**
    * Gets a project with files loaded from storage
    */
-  static async getProjectWithFiles(projectId: string): Promise<{ project: Project; files: MultiPageFiles | null }> {
+  static async getProjectWithFiles(
+    projectId: string
+  ): Promise<{ project: Project; files: MultiPageFiles | null }> {
     const project = await this.getProject(projectId);
     if (!project) {
       throw new Error('Project not found');
@@ -135,12 +149,14 @@ export class ProjectService {
    * Updates project files in storage
    */
   static async updateProjectFiles(
-    projectId: string, 
-    multiPageFiles: MultiPageFiles, 
+    projectId: string,
+    multiPageFiles: MultiPageFiles,
     siteMap?: SiteMap
   ): Promise<Project> {
-    const { data: { user } } = await supabase.auth.getUser();
-    
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     if (!user) {
       throw new Error('User must be authenticated to update project');
     }
@@ -156,7 +172,7 @@ export class ProjectService {
 
     // Update database with new plan if provided
     let updateData: Partial<Project> = {
-      updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString(),
     };
 
     if (siteMap) {
@@ -197,8 +213,10 @@ export class ProjectService {
     fileName: string,
     content: string
   ): Promise<void> {
-    const { data: { user } } = await supabase.auth.getUser();
-    
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     if (!user) {
       throw new Error('User must be authenticated to update project');
     }
@@ -218,7 +236,7 @@ export class ProjectService {
 
     try {
       await StorageService.updateProjectFile(user.id, projectId, fileName, content);
-      
+
       // Update project timestamp
       await supabase
         .from('projects')
@@ -255,8 +273,10 @@ export class ProjectService {
    * Gets all projects for the current user (summary view)
    */
   static async getUserProjects(): Promise<ProjectSummary[]> {
-    const { data: { user } } = await supabase.auth.getUser();
-    
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     if (!user) {
       return [];
     }
@@ -279,8 +299,10 @@ export class ProjectService {
    * Deletes a project and its storage files
    */
   static async deleteProject(projectId: string): Promise<void> {
-    const { data: { user } } = await supabase.auth.getUser();
-    
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     if (!user) {
       throw new Error('User must be authenticated to delete project');
     }
@@ -305,10 +327,7 @@ export class ProjectService {
     }
 
     // Delete project record
-    const { error } = await supabase
-      .from('projects')
-      .delete()
-      .eq('id', projectId);
+    const { error } = await supabase.from('projects').delete().eq('id', projectId);
 
     if (error) {
       console.error('Error deleting project:', error);
@@ -335,11 +354,17 @@ export class ProjectService {
   /**
    * Legacy method - maintained for backward compatibility
    */
-  static async updateProject(projectId: string, files: GeneratedFiles, plan?: PagePlan): Promise<Project> {
+  static async updateProject(
+    projectId: string,
+    files: GeneratedFiles,
+    plan?: PagePlan
+  ): Promise<Project> {
     // This method is kept for backward compatibility
     // New code should use updateProjectFiles or updateProjectFile
-    const { data: { user } } = await supabase.auth.getUser();
-    
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     if (!user) {
       throw new Error('User must be authenticated to update project');
     }
@@ -348,7 +373,7 @@ export class ProjectService {
       updated_at: string;
       plan?: PagePlan;
     } = {
-      updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString(),
     };
 
     if (plan) {
@@ -378,14 +403,14 @@ export class ProjectService {
     if (cleaned.length <= 50) {
       return cleaned;
     }
-    
+
     const truncated = cleaned.substring(0, 47);
     const lastSpace = truncated.lastIndexOf(' ');
-    
+
     if (lastSpace > 20) {
       return truncated.substring(0, lastSpace) + '...';
     }
-    
+
     return truncated + '...';
   }
 }

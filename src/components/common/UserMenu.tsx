@@ -16,7 +16,8 @@ export function UserMenu() {
     }
   };
 
-  const displayName = user.user_metadata?.full_name || user.user_metadata?.name || user.email || 'User';
+  const displayName =
+    user.user_metadata?.full_name || user.user_metadata?.name || user.email || 'User';
   const avatarUrl = user.user_metadata?.avatar_url;
 
   return (
@@ -43,18 +44,15 @@ export function UserMenu() {
       {isUserMenuOpen && (
         <>
           {/* Backdrop */}
-          <div
-            className="fixed inset-0 z-10"
-            onClick={() => setUserMenuOpen(false)}
-          />
-          
+          <div className="fixed inset-0 z-10" onClick={() => setUserMenuOpen(false)} />
+
           {/* Dropdown Menu */}
           <div className="absolute right-0 top-full mt-2 w-48 bg-onyx-surface border border-onyx-border rounded-lg shadow-lg z-20">
             <div className="p-3 border-b border-onyx-border">
               <p className="text-sm font-medium text-onyx-text-primary">{displayName}</p>
               <p className="text-xs text-onyx-text-secondary">{user.email}</p>
             </div>
-            
+
             <div className="p-1">
               <button
                 onClick={handleSignOut}

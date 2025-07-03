@@ -14,9 +14,9 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/netlify/, ''),
         headers: {
-          'User-Agent': 'Vite-Proxy-Client'
-        }
-      }
-    }
-  }
+          'User-Agent': 'Vite-Proxy-Client',
+        },
+      },
+    },
+  },
 });

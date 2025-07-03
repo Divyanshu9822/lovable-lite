@@ -42,21 +42,23 @@ const UserMessage = memo(({ content }: { content: string }) => (
 UserMessage.displayName = 'UserMessage';
 
 // Memoized page plan component
-const PagePlanSummary = memo(({ pagePlan }: { pagePlan: { sections: Array<{ id: string; name: string }> } }) => (
-  <div className="bg-onyx-bg-primary border border-onyx-border rounded-lg p-3 mb-3">
-    <h4 className="text-sm font-medium text-onyx-text-primary mb-2">Page Structure</h4>
-    <div className="grid grid-cols-2 gap-2">
-      {pagePlan.sections.map((section, index) => (
-        <div key={section.id} className="flex items-center gap-2 text-xs">
-          <span className="w-4 h-4 bg-onyx-accent/20 rounded text-onyx-accent text-center leading-4 font-medium">
-            {index + 1}
-          </span>
-          <span className="text-onyx-text-secondary">{section.name}</span>
-        </div>
-      ))}
+const PagePlanSummary = memo(
+  ({ pagePlan }: { pagePlan: { sections: Array<{ id: string; name: string }> } }) => (
+    <div className="bg-onyx-bg-primary border border-onyx-border rounded-lg p-3 mb-3">
+      <h4 className="text-sm font-medium text-onyx-text-primary mb-2">Page Structure</h4>
+      <div className="grid grid-cols-2 gap-2">
+        {pagePlan.sections.map((section, index) => (
+          <div key={section.id} className="flex items-center gap-2 text-xs">
+            <span className="w-4 h-4 bg-onyx-accent/20 rounded text-onyx-accent text-center leading-4 font-medium">
+              {index + 1}
+            </span>
+            <span className="text-onyx-text-secondary">{section.name}</span>
+          </div>
+        ))}
+      </div>
     </div>
-  </div>
-));
+  )
+);
 
 PagePlanSummary.displayName = 'PagePlanSummary';
 
@@ -74,7 +76,9 @@ const SiteMapSummary = memo(({ siteMap }: { siteMap: import('../../types').SiteM
             <span className="w-4 h-4 bg-onyx-accent/20 rounded text-onyx-accent text-center leading-4 font-medium">
               {index + 1}
             </span>
-            <span className="text-onyx-text-secondary">{page.title} ({page.url})</span>
+            <span className="text-onyx-text-secondary">
+              {page.title} ({page.url})
+            </span>
           </div>
         ))}
       </div>
@@ -85,35 +89,36 @@ const SiteMapSummary = memo(({ siteMap }: { siteMap: import('../../types').SiteM
 SiteMapSummary.displayName = 'SiteMapSummary';
 
 // Memoized edit result component
-const EditResultSummary = memo(({ editResult }: { editResult: { updatedSections?: Array<{ id: string; name: string }> } }) => {
-  if (!editResult.updatedSections) return null;
-  
-  return (
-    <div className="bg-onyx-bg-primary border border-onyx-border rounded-lg p-3 mb-3">
-      <h4 className="text-sm font-medium text-onyx-text-primary mb-2">Updated Sections</h4>
-      <div className="grid grid-cols-2 gap-2">
-        {editResult.updatedSections.map((section, index) => (
-          <div key={section.id} className="flex items-center gap-2 text-xs">
-            <span className="w-4 h-4 bg-onyx-accent/20 rounded text-onyx-accent text-center leading-4 font-medium">
-              {index + 1}
-            </span>
-            <span className="text-onyx-text-secondary">{section.name}</span>
-          </div>
-        ))}
+const EditResultSummary = memo(
+  ({ editResult }: { editResult: { updatedSections?: Array<{ id: string; name: string }> } }) => {
+    if (!editResult.updatedSections) return null;
+
+    return (
+      <div className="bg-onyx-bg-primary border border-onyx-border rounded-lg p-3 mb-3">
+        <h4 className="text-sm font-medium text-onyx-text-primary mb-2">Updated Sections</h4>
+        <div className="grid grid-cols-2 gap-2">
+          {editResult.updatedSections.map((section, index) => (
+            <div key={section.id} className="flex items-center gap-2 text-xs">
+              <span className="w-4 h-4 bg-onyx-accent/20 rounded text-onyx-accent text-center leading-4 font-medium">
+                {index + 1}
+              </span>
+              <span className="text-onyx-text-secondary">{section.name}</span>
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
-  );
-});
+    );
+  }
+);
 
 EditResultSummary.displayName = 'EditResultSummary';
 
-export const MessageBubble = memo(function MessageBubble({ 
-  message, 
+export const MessageBubble = memo(function MessageBubble({
+  message,
   siteProgress,
   editProgress,
-  isEditing = false
+  isEditing = false,
 }: MessageBubbleProps) {
-
   if (message.type === 'user') {
     return <UserMessage content={message.content} />;
   }
@@ -126,13 +131,10 @@ export const MessageBubble = memo(function MessageBubble({
         </div>
         <div className="flex-1 min-w-0 w-full">
           {/* Show site generation progress for current loading message */}
-          {siteProgress && (siteProgress.stage !== 'complete') ? (
-            <SiteGenerationProgress 
-              progress={siteProgress} 
-              siteName={message.siteMap?.siteName}
-            />
+          {siteProgress && siteProgress.stage !== 'complete' ? (
+            <SiteGenerationProgress progress={siteProgress} siteName={message.siteMap?.siteName} />
           ) : isEditing && editProgress ? (
-            <EditProgress 
+            <EditProgress
               progress={editProgress}
               siteName={message.siteMap?.siteName}
               affectedPages={editProgress.affectedPages}
@@ -152,13 +154,14 @@ export const MessageBubble = memo(function MessageBubble({
                     )} */}
                   </span>
                 </div>
-                
+
                 {/* Edit Result Summary - Commented out to simplify the message */}
                 {/* <EditResultSummary editResult={message.editResult} /> */}
 
                 <div className="mt-3 p-3 bg-onyx-accent/10 border border-onyx-accent/30 rounded-lg">
                   <p className="text-xs text-onyx-text-primary">
-                    ✨ Your changes have been applied! You can continue making edits by describing what you'd like to change.
+                    ✨ Your changes have been applied! You can continue making edits by describing
+                    what you'd like to change.
                   </p>
                 </div>
               </div>
@@ -169,18 +172,15 @@ export const MessageBubble = memo(function MessageBubble({
                 <div className="flex items-center gap-2 mb-3">
                   <div className="w-2 h-2 bg-onyx-accent rounded-full"></div>
                   <span className="text-sm font-medium text-onyx-text-primary">
-                    {message.siteMap 
+                    {message.siteMap
                       ? `Generated ${message.siteMap.pages.length}-page site successfully`
-                      : 'Generated Landing successfully'
-                    }
+                      : 'Generated Landing successfully'}
                   </span>
                 </div>
-                
+
                 {/* Site Map Summary - Show for site generation */}
-                {message.siteMap && (
-                  <SiteMapSummary siteMap={message.siteMap} />
-                )}
-                
+                {message.siteMap && <SiteMapSummary siteMap={message.siteMap} />}
+
                 {/* Page Plan Summary - Show for single-page generation */}
                 {message.pagePlan && !message.siteMap && (
                   <PagePlanSummary pagePlan={message.pagePlan} />
@@ -190,15 +190,16 @@ export const MessageBubble = memo(function MessageBubble({
                   <p className="text-xs text-onyx-text-primary">
                     {message.siteMap
                       ? '🎉 Your site is ready! Use the file explorer to navigate between pages and edit content. Switch to preview mode to see your site in action.'
-                      : '🎉 Your landing page is ready! Each section was generated individually for maximum customization. Switch to the preview or code view to see and edit your files.'
-                    }
+                      : '🎉 Your landing page is ready! Each section was generated individually for maximum customization. Switch to the preview or code view to see and edit your files.'}
                   </p>
                 </div>
               </div>
             </div>
           ) : (
             <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
-              <p className="text-sm text-onyx-text-secondary whitespace-pre-wrap">{message.content}</p>
+              <p className="text-sm text-onyx-text-secondary whitespace-pre-wrap">
+                {message.content}
+              </p>
             </div>
           )}
         </div>

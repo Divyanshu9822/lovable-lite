@@ -9,41 +9,52 @@ interface ChatInputProps {
   onAuthRequired?: () => void;
 }
 
-export const ChatInput = memo(function ChatInput({ onSendMessage, isLoading, hasGeneratedPage = false, onAuthRequired }: ChatInputProps) {
+export const ChatInput = memo(function ChatInput({
+  onSendMessage,
+  isLoading,
+  hasGeneratedPage = false,
+  onAuthRequired,
+}: ChatInputProps) {
   const [message, setMessage] = useState('');
-  const { requireAuth } = useAuthNavigation({ 
-    redirectOnUnauthenticated: false // Handle auth manually in this component
+  const { requireAuth } = useAuthNavigation({
+    redirectOnUnauthenticated: false, // Handle auth manually in this component
   });
 
-  const handleSubmit = useCallback((e: React.FormEvent) => {
-    e.preventDefault();
-    if (message.trim() && !isLoading) {
-      // Check if user is authenticated before proceeding
-      if (!requireAuth(() => {})) {
-        onAuthRequired?.();
-        return;
-      }
-      
-      onSendMessage(message.trim());
-      setMessage('');
-    }
-  }, [message, isLoading, requireAuth, onAuthRequired, onSendMessage]);
-
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+  const handleSubmit = useCallback(
+    (e: React.FormEvent) => {
       e.preventDefault();
-      handleSubmit(e);
-    }
-  }, [handleSubmit]);
+      if (message.trim() && !isLoading) {
+        // Check if user is authenticated before proceeding
+        if (!requireAuth(() => {})) {
+          onAuthRequired?.();
+          return;
+        }
+
+        onSendMessage(message.trim());
+        setMessage('');
+      }
+    },
+    [message, isLoading, requireAuth, onAuthRequired, onSendMessage]
+  );
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSubmit(e);
+      }
+    },
+    [handleSubmit]
+  );
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setMessage(e.target.value);
   }, []);
 
   const placeholder = useMemo(() => {
-    return hasGeneratedPage 
+    return hasGeneratedPage
       ? "Describe the changes you'd like to make..."
-      : "Describe the landing page you want to create...";
+      : 'Describe the landing page you want to create...';
   }, [hasGeneratedPage]);
 
   const hasMessage = useMemo(() => message.trim().length > 0, [message]);

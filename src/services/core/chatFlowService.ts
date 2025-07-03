@@ -7,14 +7,16 @@ export class ChatFlowService {
    * Manages site-wide editing with proper state management and progress tracking.
    * @param prompt - The user prompt to edit the site
    */
-  static async executeSiteEditFlow(prompt: string): Promise<{ affectedPages: string[]; changeDescription: string }> {
+  static async executeSiteEditFlow(
+    prompt: string
+  ): Promise<{ affectedPages: string[]; changeDescription: string }> {
     const store = useAppStore.getState();
-    
+
     try {
       const editResult = await store.editSiteByPrompt(prompt);
-      
+
       await this.waitForSiteEditCompletion();
-      
+
       return editResult;
     } catch (error) {
       console.error('Site edit flow error:', error);
@@ -42,7 +44,7 @@ export class ChatFlowService {
           setTimeout(checkEdit, 1000);
         }
       };
-      
+
       checkEdit();
     });
   }
@@ -53,25 +55,26 @@ export class ChatFlowService {
    * @param editResult - The result of the site edit operation
    * @returns Formatted edit success message object
    */
-  static createSiteEditSuccessMessage(
-    editResult: { affectedPages: string[]; changeDescription: string }
-  ): Message {
+  static createSiteEditSuccessMessage(editResult: {
+    affectedPages: string[];
+    changeDescription: string;
+  }): Message {
     const state = useAppStore.getState();
     const siteMap = state.siteMap;
-    
+
     if (!siteMap) {
       throw new Error('No site map available');
     }
-    
-    const affectedPageNames = editResult.affectedPages.map(pageId => {
-      const page = siteMap.pages.find(p => p.id === pageId);
+
+    const affectedPageNames = editResult.affectedPages.map((pageId) => {
+      const page = siteMap.pages.find((p) => p.id === pageId);
       return page?.title || pageId;
     });
-    
+
     let editSuccessMessage = `✅ Site updated successfully!\n\n`;
     editSuccessMessage += `Applied changes across ${editResult.affectedPages.length} page(s): ${affectedPageNames.join(', ')}.\n\n`;
     editSuccessMessage += `Changes made: ${editResult.changeDescription}`;
-    
+
     return {
       id: (Date.now() + 1).toString(),
       type: 'assistant',
@@ -79,8 +82,8 @@ export class ChatFlowService {
       timestamp: new Date(),
       siteMap: siteMap,
       editResult: {
-        updatedSections: this.getUpdatedSectionsFromPages(editResult.affectedPages, siteMap)
-      }
+        updatedSections: this.getUpdatedSectionsFromPages(editResult.affectedPages, siteMap),
+      },
     };
   }
 
@@ -89,21 +92,21 @@ export class ChatFlowService {
    */
   private static getUpdatedSectionsFromPages(affectedPageIds: string[], siteMap: any) {
     const updatedSections: Array<{ id: string; name: string }> = [];
-    
-    affectedPageIds.forEach(pageId => {
+
+    affectedPageIds.forEach((pageId) => {
       const page = siteMap.pages.find((p: any) => p.id === pageId);
       if (page && page.sections) {
         page.sections.forEach((section: any) => {
           if (section.isGenerated) {
             updatedSections.push({
               id: section.id,
-              name: section.name
+              name: section.name,
             });
           }
         });
       }
     });
-    
+
     return updatedSections;
   }
 

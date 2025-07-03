@@ -10,12 +10,12 @@ interface PreviewPanelProps {
   onFullscreen?: () => void;
 }
 
-export function PreviewPanel({ 
-  siteMap, 
-  onPopOut, 
-  onDownload, 
-  onDeploy, 
-  onFullscreen 
+export function PreviewPanel({
+  siteMap,
+  onPopOut,
+  onDownload,
+  onDeploy,
+  onFullscreen,
 }: PreviewPanelProps) {
   const [currentUrl, setCurrentUrl] = useState('/');
   const [inputValue, setInputValue] = useState('/');
@@ -23,7 +23,7 @@ export function PreviewPanel({
 
   // Find current page based on URL
   const currentPage = useMemo(() => {
-    return siteMap.pages.find(p => p.url === currentUrl) || siteMap.pages[0];
+    return siteMap.pages.find((p) => p.url === currentUrl) || siteMap.pages[0];
   }, [siteMap.pages, currentUrl]);
 
   // Generate preview content for the current page with proper navigation
@@ -32,12 +32,12 @@ export function PreviewPanel({
 
     // Collect all CSS from all pages for complete styling
     const allPageStyles = siteMap.pages
-      .flatMap(page => page.sections?.map(s => s.css || '') || [])
+      .flatMap((page) => page.sections?.map((s) => s.css || '') || [])
       .join('\n');
 
     // Collect all JS from all pages for complete functionality
     const allPageScripts = siteMap.pages
-      .flatMap(page => page.sections?.map(s => s.js || '') || [])
+      .flatMap((page) => page.sections?.map((s) => s.js || '') || [])
       .join('\n');
 
     const html = `<!DOCTYPE html>
@@ -78,7 +78,7 @@ export function PreviewPanel({
     ${siteMap.sharedNavbar?.html || ''}
     
     <!-- PAGE CONTENT -->
-    ${currentPage.sections?.map(s => s.html).join('\n') || ''}
+    ${currentPage.sections?.map((s) => s.html).join('\n') || ''}
     
     <!-- SHARED FOOTER -->
     ${siteMap.sharedFooter?.html || ''}
@@ -101,7 +101,7 @@ export function PreviewPanel({
                 }
                 
                 // Check if this is a valid page in our site
-                const validPages = ${JSON.stringify(siteMap.pages.map(p => p.url))};
+                const validPages = ${JSON.stringify(siteMap.pages.map((p) => p.url))};
                 if (validPages.includes(pathname)) {
                     // Post message to parent window to update URL
                     window.parent.postMessage({
@@ -139,32 +139,38 @@ export function PreviewPanel({
   }, []);
 
   // Handle Enter key press
-  const handleUrlKeyPress = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      const inputUrl = e.currentTarget.value;
-      
-      // Validate if the URL exists in our site map
-      const pageExists = siteMap.pages.some(p => p.url === inputUrl);
-      
-      if (pageExists) {
-        setCurrentUrl(inputUrl);
-        setInputValue(inputUrl);
-      } else {
-        // If URL doesn't exist, revert to current URL
-        setInputValue(currentUrl);
-        
-        // Show available routes in console for developer feedback
-        console.log('Available routes:', siteMap.pages.map(p => p.url));
+  const handleUrlKeyPress = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'Enter') {
+        const inputUrl = e.currentTarget.value;
+
+        // Validate if the URL exists in our site map
+        const pageExists = siteMap.pages.some((p) => p.url === inputUrl);
+
+        if (pageExists) {
+          setCurrentUrl(inputUrl);
+          setInputValue(inputUrl);
+        } else {
+          // If URL doesn't exist, revert to current URL
+          setInputValue(currentUrl);
+
+          // Show available routes in console for developer feedback
+          console.log(
+            'Available routes:',
+            siteMap.pages.map((p) => p.url)
+          );
+        }
       }
-    }
-  }, [currentUrl, siteMap.pages]);
+    },
+    [currentUrl, siteMap.pages]
+  );
 
   // Handle refresh button click
   const handleRefresh = useCallback(() => {
     if (iframeRef.current) {
       const iframe = iframeRef.current;
       const doc = iframe.contentDocument || iframe.contentWindow?.document;
-      
+
       if (doc) {
         doc.open();
         doc.write(previewContent);
@@ -178,7 +184,11 @@ export function PreviewPanel({
     if (onPopOut) {
       onPopOut();
     } else {
-      const newWindow = window.open('', '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+      const newWindow = window.open(
+        '',
+        '_blank',
+        'width=1200,height=800,scrollbars=yes,resizable=yes'
+      );
       if (newWindow) {
         newWindow.document.open();
         newWindow.document.write(previewContent);
@@ -237,7 +247,7 @@ export function PreviewPanel({
     if (iframeRef.current && previewContent) {
       const iframe = iframeRef.current;
       const doc = iframe.contentDocument || iframe.contentWindow?.document;
-      
+
       if (doc) {
         doc.open();
         doc.write(previewContent);
@@ -252,14 +262,14 @@ export function PreviewPanel({
       <div className="bg-onyx-bg-secondary border-b border-onyx-border p-3">
         <div className="flex items-center gap-3">
           {/* Refresh button */}
-          <button 
+          <button
             onClick={handleRefresh}
             className="p-1.5 text-onyx-text-disabled hover:text-onyx-text-secondary transition-colors rounded hover:bg-onyx-bg-primary"
             title="Refresh"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
-          
+
           {/* URL Input Field - takes most space */}
           <div className="flex-1">
             <input
@@ -271,7 +281,7 @@ export function PreviewPanel({
               className="w-full px-4 py-2 bg-white border border-gray-300 rounded-full text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono shadow-sm"
             />
           </div>
-          
+
           {/* Tool buttons aligned to the right */}
           <div className="flex items-center gap-1">
             {/* Open in new tab */}

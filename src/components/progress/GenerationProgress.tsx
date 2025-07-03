@@ -19,8 +19,12 @@ export function GenerationProgress({ pageState }: GenerationProgressProps) {
         <div className="flex items-center gap-3">
           <Loader2 className="w-5 h-5 animate-spin text-onyx-primary" />
           <div>
-            <p className="text-sm font-medium text-onyx-text-primary">Planning your landing page...</p>
-            <p className="text-xs text-onyx-text-secondary">Analyzing requirements and creating structure</p>
+            <p className="text-sm font-medium text-onyx-text-primary">
+              Planning your landing page...
+            </p>
+            <p className="text-xs text-onyx-text-secondary">
+              Analyzing requirements and creating structure
+            </p>
           </div>
         </div>
       ) : isEditing ? (
@@ -42,45 +46,50 @@ export function GenerationProgress({ pageState }: GenerationProgressProps) {
               )} */}
             </div>
           </div>
-          
-          {/* Only show progress bar and section list if we're past planning */}
-          {generationProgress.total > 0 && generationProgress.currentSection !== 'Planning edits...' && (
-            <>
-              {/* Progress bar */}
-              <div className="w-full bg-onyx-bg-secondary rounded-full h-2">
-                <div
-                  className="bg-onyx-primary h-2 rounded-full transition-all duration-300"
-                  style={{
-                    width: `${(generationProgress.current / generationProgress.total) * 100}%`
-                  }}
-                />
-              </div>
 
-              {/* Section status list */}
-              <div className="space-y-1">
-                {sections.filter(section => section.isInEditPlan).map((section) => (
-                  <div key={section.id} className="flex items-center gap-2 text-xs">
-                    {section.isGenerated ? (
-                      <CheckCircle className="w-3 h-3 text-onyx-accent" />
-                    ) : section.isGenerating ? (
-                      <Loader2 className="w-3 h-3 animate-spin text-onyx-primary" />
-                    ) : (
-                      <Clock className="w-3 h-3 text-onyx-text-disabled" />
-                    )}
-                    <span className={`${
-                      section.isGenerated
-                        ? 'text-onyx-text-primary'
-                        : section.isGenerating
-                          ? 'text-onyx-primary font-medium'
-                          : 'text-onyx-text-disabled'
-                    }`}>
-                      {section.name}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
+          {/* Only show progress bar and section list if we're past planning */}
+          {generationProgress.total > 0 &&
+            generationProgress.currentSection !== 'Planning edits...' && (
+              <>
+                {/* Progress bar */}
+                <div className="w-full bg-onyx-bg-secondary rounded-full h-2">
+                  <div
+                    className="bg-onyx-primary h-2 rounded-full transition-all duration-300"
+                    style={{
+                      width: `${(generationProgress.current / generationProgress.total) * 100}%`,
+                    }}
+                  />
+                </div>
+
+                {/* Section status list */}
+                <div className="space-y-1">
+                  {sections
+                    .filter((section) => section.isInEditPlan)
+                    .map((section) => (
+                      <div key={section.id} className="flex items-center gap-2 text-xs">
+                        {section.isGenerated ? (
+                          <CheckCircle className="w-3 h-3 text-onyx-accent" />
+                        ) : section.isGenerating ? (
+                          <Loader2 className="w-3 h-3 animate-spin text-onyx-primary" />
+                        ) : (
+                          <Clock className="w-3 h-3 text-onyx-text-disabled" />
+                        )}
+                        <span
+                          className={`${
+                            section.isGenerated
+                              ? 'text-onyx-text-primary'
+                              : section.isGenerating
+                                ? 'text-onyx-primary font-medium'
+                                : 'text-onyx-text-disabled'
+                          }`}
+                        >
+                          {section.name}
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              </>
+            )}
         </div>
       ) : (
         <div className="space-y-3">
@@ -100,10 +109,10 @@ export function GenerationProgress({ pageState }: GenerationProgressProps) {
 
           {/* Progress bar */}
           <div className="w-full bg-onyx-bg-secondary rounded-full h-2">
-            <div 
+            <div
               className="bg-onyx-primary h-2 rounded-full transition-all duration-300"
-              style={{ 
-                width: `${(generationProgress.current / generationProgress.total) * 100}%` 
+              style={{
+                width: `${(generationProgress.current / generationProgress.total) * 100}%`,
               }}
             />
           </div>
@@ -119,13 +128,15 @@ export function GenerationProgress({ pageState }: GenerationProgressProps) {
                 ) : (
                   <Clock className="w-3 h-3 text-onyx-text-disabled" />
                 )}
-                <span className={`${
-                  section.isGenerated 
-                    ? 'text-onyx-text-primary' 
-                    : section.isGenerating 
-                      ? 'text-onyx-primary font-medium'
-                      : 'text-onyx-text-disabled'
-                }`}>
+                <span
+                  className={`${
+                    section.isGenerated
+                      ? 'text-onyx-text-primary'
+                      : section.isGenerating
+                        ? 'text-onyx-primary font-medium'
+                        : 'text-onyx-text-disabled'
+                  }`}
+                >
                   {section.name}
                 </span>
               </div>

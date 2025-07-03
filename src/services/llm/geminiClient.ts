@@ -4,7 +4,9 @@ import { LLM_MODEL_NAME } from '../../config/constants';
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 
 if (!GEMINI_API_KEY) {
-  console.warn('Gemini API key not found. Please set VITE_GEMINI_API_KEY in your environment variables.');
+  console.warn(
+    'Gemini API key not found. Please set VITE_GEMINI_API_KEY in your environment variables.'
+  );
 }
 
 /**
@@ -32,11 +34,13 @@ export async function generateContent(options: GenerateContentOptions): Promise<
     systemInstruction,
     prompt,
     responseMimeType = 'application/json',
-    modelName = LLM_MODEL_NAME
+    modelName = LLM_MODEL_NAME,
   } = options;
 
   if (!GEMINI_API_KEY) {
-    throw new Error('Please add your Gemini API key to the .env file. Get your API key from https://makersuite.google.com/app/apikey');
+    throw new Error(
+      'Please add your Gemini API key to the .env file. Get your API key from https://makersuite.google.com/app/apikey'
+    );
   }
 
   try {
@@ -66,13 +70,11 @@ export async function generateContent(options: GenerateContentOptions): Promise<
  * @param systemInstruction The system instruction to use for all generations
  * @returns Function that generates content with the predefined configuration
  */
-export function createContentGenerator(
-  systemInstruction: string
-) {
+export function createContentGenerator(systemInstruction: string) {
   return async (prompt: string): Promise<string> => {
     return generateContent({
       systemInstruction,
-      prompt
+      prompt,
     });
   };
 }

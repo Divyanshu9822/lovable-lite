@@ -125,10 +125,10 @@ IMPORTANT:
  * Generates the navbar prompt with site context
  */
 export const getSharedNavbarPrompt = (siteMap: SiteMap): string => {
-  const pageLinks = siteMap.pages.map(page => 
-    `- Page Type: "${page.pageType}" | URL: ${page.url}`
-  ).join('\n');
-  
+  const pageLinks = siteMap.pages
+    .map((page) => `- Page Type: "${page.pageType}" | URL: ${page.url}`)
+    .join('\n');
+
   return `Create a shared navigation component for this website:
 
 Site Context:
@@ -153,10 +153,10 @@ Create a professional navbar that:
  * Generates the footer prompt with site context
  */
 export const getSharedFooterPrompt = (siteMap: SiteMap): string => {
-  const pageLinks = siteMap.pages.map(page => 
-    `- ${page.title}: Use href="${page.url}" (${page.pageType} page)`
-  ).join('\n');
-  
+  const pageLinks = siteMap.pages
+    .map((page) => `- ${page.title}: Use href="${page.url}" (${page.pageType} page)`)
+    .join('\n');
+
   return `Create a shared footer component for this website:
 
 Site Context:

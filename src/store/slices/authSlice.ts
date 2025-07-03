@@ -7,11 +7,11 @@ export interface AuthState {
   session: Session | null;
   isAuthenticated: boolean;
   loading: boolean;
-  
+
   // Actions
   signInWithGitHub: () => Promise<void>;
   signOut: () => Promise<void>;
-  initializeAuth: () => (() => void);
+  initializeAuth: () => () => void;
 }
 
 export const createAuthSlice: StateCreator<AuthState> = (set, get) => ({
@@ -28,7 +28,7 @@ export const createAuthSlice: StateCreator<AuthState> = (set, get) => ({
           redirectTo: window.location.origin,
         },
       });
-      
+
       if (error) {
         console.error('Error signing in with GitHub:', error);
         throw error;
@@ -46,7 +46,7 @@ export const createAuthSlice: StateCreator<AuthState> = (set, get) => ({
         console.error('Error signing out:', error);
         throw error;
       }
-      
+
       // Reset UI state on logout
       const state = get() as unknown as Record<string, unknown>;
       if (typeof state.setCreatingProject === 'function') {

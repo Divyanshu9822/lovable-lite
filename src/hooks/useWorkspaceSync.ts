@@ -7,12 +7,7 @@ import { useAppStore } from '../store';
  * @returns Object containing workspace synchronization state
  */
 export function useWorkspaceSync() {
-  const {
-    messages,
-    siteMap,
-    getComposedSiteFiles,
-    setSiteFiles,
-  } = useAppStore();
+  const { messages, siteMap, getComposedSiteFiles, setSiteFiles } = useAppStore();
 
   const hasMessages = messages.length > 0;
   const latestMessage = messages[messages.length - 1];

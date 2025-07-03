@@ -107,10 +107,7 @@ IMPORTANT:
  * @param siteMap The complete site map
  * @returns The complete context prompt for the edit planning model
  */
-export const getSiteEditPlanningPrompt = (
-  userPrompt: string,
-  siteMap: SiteMap
-): string => {
+export const getSiteEditPlanningPrompt = (userPrompt: string, siteMap: SiteMap): string => {
   return `
 User Request: "${userPrompt}"
 
@@ -126,13 +123,18 @@ Shared Components (appear on all pages):
 - Footer: ID: ${siteMap.sharedFooter?.id}, Name: ${siteMap.sharedFooter?.name}, Type: footer
 
 Available Pages and Sections:
-${siteMap.pages.map(page => 
-  `Page: ${page.title} (ID: ${page.id}, URL: ${page.url}, Type: ${page.pageType})
+${siteMap.pages
+  .map(
+    (page) =>
+      `Page: ${page.title} (ID: ${page.id}, URL: ${page.url}, Type: ${page.pageType})
   Sections:
-${page.sections?.map(section => 
-    `  - ID: ${section.id}, Name: ${section.name}, Type: ${section.type}`
-  ).join('\n') || '  - No sections available'}`
-).join('\n\n')}
+${
+  page.sections
+    ?.map((section) => `  - ID: ${section.id}, Name: ${section.name}, Type: ${section.type}`)
+    .join('\n') || '  - No sections available'
+}`
+  )
+  .join('\n\n')}
 
 Which pages, sections, or shared components does the user want to modify across the entire site?
 
@@ -155,9 +157,9 @@ export const getSiteEditSectionPrompt = (
   pageId: string,
   editPlan: EditPlan
 ): string => {
-  const currentPage = siteMap.pages.find(p => p.id === pageId);
-  const sectionEditPlan = editPlan.sections.find(s => s.sectionId === section.id);
-  
+  const currentPage = siteMap.pages.find((p) => p.id === pageId);
+  const sectionEditPlan = editPlan.sections.find((s) => s.sectionId === section.id);
+
   return `
 User Request: "${userPrompt}"
 
@@ -179,9 +181,10 @@ Current Page Context:
 - Page Description: ${currentPage?.description || 'N/A'}
 
 Other Pages in Site:
-${siteMap.pages.filter(p => p.id !== pageId).map(page => 
-  `- ${page.title} (${page.url}) - ${page.pageType}`
-).join('\n')}
+${siteMap.pages
+  .filter((p) => p.id !== pageId)
+  .map((page) => `- ${page.title} (${page.url}) - ${page.pageType}`)
+  .join('\n')}
 
 Section to Edit:
 - Name: ${section.name}

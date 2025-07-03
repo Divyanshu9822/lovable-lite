@@ -42,14 +42,14 @@ export function DeploymentModal({ show, result, onClose }: DeploymentModalProps)
             {result.success ? 'Deployment Successful!' : 'Deployment Failed'}
           </h3>
         </div>
-        
+
         {/* Content */}
         {result.success ? (
           <div className="space-y-4">
             <p className="text-onyx-text-secondary">
               Your site has been successfully deployed to Netlify!
             </p>
-            
+
             {result.deployUrl && (
               <div className="space-y-2">
                 <label className="text-sm font-medium text-onyx-text-primary">Live URL:</label>
@@ -77,9 +77,7 @@ export function DeploymentModal({ show, result, onClose }: DeploymentModalProps)
           </div>
         ) : (
           <div className="space-y-4">
-            <p className="text-onyx-warning text-sm">
-              {result.error}
-            </p>
+            <p className="text-onyx-warning text-sm">{result.error}</p>
             {result.error?.includes('token') && (
               <div className="p-3 bg-onyx-accent/10 border border-onyx-accent/30 rounded-lg">
                 <p className="text-sm text-onyx-text-primary">
@@ -98,20 +96,14 @@ export function DeploymentModal({ show, result, onClose }: DeploymentModalProps)
             )}
           </div>
         )}
-        
+
         {/* Footer */}
         <div className="flex justify-end gap-3">
-          <Button
-            onClick={onClose}
-            variant="ghost"
-          >
+          <Button onClick={onClose} variant="ghost">
             Close
           </Button>
           {result.success && result.deployUrl && (
-            <Button
-              onClick={() => window.open(result.deployUrl, '_blank')}
-              variant="primary"
-            >
+            <Button onClick={() => window.open(result.deployUrl, '_blank')} variant="primary">
               Visit Site
             </Button>
           )}

@@ -7,7 +7,11 @@ import { MultiPageFiles } from '../types';
  * @param files - Object containing HTML, CSS, and JS content
  * @returns Cleaned files ready for preview
  */
-export function prepareFilesForPreview(files: { html: string; css: string; js: string }): { html: string; css: string; js: string } {
+export function prepareFilesForPreview(files: { html: string; css: string; js: string }): {
+  html: string;
+  css: string;
+  js: string;
+} {
   return removePlaceholders(files);
 }
 
@@ -17,7 +21,11 @@ export function prepareFilesForPreview(files: { html: string; css: string; js: s
  * @param files - Object containing HTML, CSS, and JS content
  * @returns Cleaned files ready for export or download
  */
-export function prepareFilesForExport(files: { html: string; css: string; js: string }): { html: string; css: string; js: string } {
+export function prepareFilesForExport(files: { html: string; css: string; js: string }): {
+  html: string;
+  css: string;
+  js: string;
+} {
   return removePlaceholders(files);
 }
 
@@ -29,33 +37,33 @@ export function prepareFilesForExport(files: { html: string; css: string; js: st
  */
 export function prepareSiteFilesForPreview(siteFiles: MultiPageFiles): MultiPageFiles {
   const cleanedPages: { [pageId: string]: { html: string; css: string; js: string } } = {};
-  
+
   // Clean placeholders from each page
   Object.entries(siteFiles.pages).forEach(([pageId, pageFiles]) => {
     cleanedPages[pageId] = removePlaceholders(pageFiles);
   });
-  
+
   // Clean placeholders from global files
-  const cleanedGlobalStyles = removePlaceholders({ 
-    html: '', 
-    css: siteFiles.globalStyles, 
-    js: '' 
+  const cleanedGlobalStyles = removePlaceholders({
+    html: '',
+    css: siteFiles.globalStyles,
+    js: '',
   }).css;
-  
-  const cleanedGlobalScripts = removePlaceholders({ 
-    html: '', 
-    css: '', 
-    js: siteFiles.globalScripts 
+
+  const cleanedGlobalScripts = removePlaceholders({
+    html: '',
+    css: '',
+    js: siteFiles.globalScripts,
   }).js;
-  
+
   return {
     pages: cleanedPages,
     globalStyles: cleanedGlobalStyles,
     globalScripts: cleanedGlobalScripts,
     sharedComponents: {
       navbar: siteFiles.sharedComponents.navbar,
-      footer: siteFiles.sharedComponents.footer
-    }
+      footer: siteFiles.sharedComponents.footer,
+    },
   };
 }
 

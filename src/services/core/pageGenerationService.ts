@@ -2,7 +2,10 @@ import { PagePlan, SectionPlan, SectionType, Section } from '../../types';
 import { createContentGenerator } from '../llm/geminiClient';
 import { runWithRetries } from '../../utils/retryWithLimit';
 import { PAGE_PLANNING_SYSTEM_PROMPT, getPagePlanningPrompt } from '../../prompts/pageGenPrompts';
-import { SECTION_GENERATION_SYSTEM_PROMPT, getSectionGenerationPrompt } from '../../prompts/pageGenPrompts';
+import {
+  SECTION_GENERATION_SYSTEM_PROMPT,
+  getSectionGenerationPrompt,
+} from '../../prompts/pageGenPrompts';
 
 /**
  * Analyzes user requirements and generates a structured page plan with sections.
@@ -36,43 +39,82 @@ export async function generatePagePlan(
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(PAGE_PLANNING_SYSTEM_PROMPT);
-      
+
       const responseText = await generateContent(getPagePlanningPrompt(prompt, siteContext));
-      
+
       const parsedResponse = JSON.parse(responseText);
 
-      if (!parsedResponse.title || !parsedResponse.sections || !Array.isArray(parsedResponse.sections)) {
+      if (
+        !parsedResponse.title ||
+        !parsedResponse.sections ||
+        !Array.isArray(parsedResponse.sections)
+      ) {
         throw new Error('Invalid planning response format');
       }
 
-      const sectionsWithIds: SectionPlan[] = parsedResponse.sections.map((section: {
-        type: string;
-        name: string;
-        description: string;
-        requirements?: string[];
-        visualPriority?: string;
-        contentDensity?: string;
-      }, index: number) => ({
-        id: `${siteContext.title.toLowerCase().replace(/\s+/g, '-')}-section-${Date.now()}-${index}`,
-        type: section.type as SectionType,
-        name: section.name,
-        description: section.description,
-        order: index,
-        requirements: section.requirements || [],
-        visualPriority: (section.visualPriority as 'high' | 'medium' | 'low') || 'medium',
-        contentDensity: (section.contentDensity as 'high' | 'medium' | 'low') || 'medium'
-      }));
+      const sectionsWithIds: SectionPlan[] = parsedResponse.sections.map(
+        (
+          section: {
+            type: string;
+            name: string;
+            description: string;
+            requirements?: string[];
+            visualPriority?: string;
+            contentDensity?: string;
+          },
+          index: number
+        ) => ({
+          id: `${siteContext.title.toLowerCase().replace(/\s+/g, '-')}-section-${Date.now()}-${index}`,
+          type: section.type as SectionType,
+          name: section.name,
+          description: section.description,
+          order: index,
+          requirements: section.requirements || [],
+          visualPriority: (section.visualPriority as 'high' | 'medium' | 'low') || 'medium',
+          contentDensity: (section.contentDensity as 'high' | 'medium' | 'low') || 'medium',
+        })
+      );
 
       return {
         id: `${siteContext.title.toLowerCase().replace(/\s+/g, '-')}-plan-${Date.now()}`,
         title: parsedResponse.title,
         description: parsedResponse.description,
-        domain: siteContext.domain as 'B2B' | 'SaaS' | 'eCommerce' | 'Portfolio' | 'Event' | 'Product' | 'Agency' | 'Other',
-        audience: siteContext.audience as 'Technical' | 'Business' | 'Consumer' | 'Creative' | 'Mixed',
-        tone: siteContext.tone as 'Professional' | 'Friendly' | 'Bold' | 'Minimalist' | 'Luxurious' | 'Playful',
+        domain: siteContext.domain as
+          | 'B2B'
+          | 'SaaS'
+          | 'eCommerce'
+          | 'Portfolio'
+          | 'Event'
+          | 'Product'
+          | 'Agency'
+          | 'Other',
+        audience: siteContext.audience as
+          | 'Technical'
+          | 'Business'
+          | 'Consumer'
+          | 'Creative'
+          | 'Mixed',
+        tone: siteContext.tone as
+          | 'Professional'
+          | 'Friendly'
+          | 'Bold'
+          | 'Minimalist'
+          | 'Luxurious'
+          | 'Playful',
         sections: sectionsWithIds,
-        pageType: siteContext.pageType as 'home' | 'about' | 'services' | 'products' | 'contact' | 'blog' | 'pricing' | 'faq' | 'team' | 'portfolio' | 'careers',
-        url: siteContext.url
+        pageType: siteContext.pageType as
+          | 'home'
+          | 'about'
+          | 'services'
+          | 'products'
+          | 'contact'
+          | 'blog'
+          | 'pricing'
+          | 'faq'
+          | 'team'
+          | 'portfolio'
+          | 'careers',
+        url: siteContext.url,
       };
     },
     {
@@ -81,7 +123,7 @@ export async function generatePagePlan(
       },
       errorFilter: (error) => {
         return !error.message.includes('API key');
-      }
+      },
     }
   );
 }
@@ -104,11 +146,16 @@ export async function generateSection(
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(SECTION_GENERATION_SYSTEM_PROMPT);
-      
-      const contextPrompt = getSectionGenerationPrompt(sectionPlan, pagePlan, originalPrompt, generatedSections);
+
+      const contextPrompt = getSectionGenerationPrompt(
+        sectionPlan,
+        pagePlan,
+        originalPrompt,
+        generatedSections
+      );
 
       const responseText = await generateContent(contextPrompt);
-      
+
       const parsedResponse = JSON.parse(responseText);
 
       if (!parsedResponse.html) {
@@ -118,19 +165,25 @@ export async function generateSection(
       return {
         html: parsedResponse.html,
         css: parsedResponse.css || '',
-        js: parsedResponse.js || ''
+        js: parsedResponse.js || '',
       };
     },
     {
       onRetry: (error, attempt, maxAttempts) => {
-        console.warn(`Error generating section ${sectionPlan.name} (attempt ${attempt}/${maxAttempts}):`, error);
+        console.warn(
+          `Error generating section ${sectionPlan.name} (attempt ${attempt}/${maxAttempts}):`,
+          error
+        );
       },
       errorFilter: (error) => {
         return !error.message.includes('API key');
       },
       onFailure: (error, attempts) => {
-        console.error(`Failed to generate section ${sectionPlan.name} after ${attempts} attempts:`, error);
-        
+        console.error(
+          `Failed to generate section ${sectionPlan.name} after ${attempts} attempts:`,
+          error
+        );
+
         return {
           html: `<section class="error-section ${sectionPlan.type}-section" data-section-id="${sectionPlan.id}">
                   <div class="error-container">
@@ -164,9 +217,9 @@ export async function generateSection(
                   font-size: 0.875rem;
                   color: #718096;
                 }`,
-          js: ''
+          js: '',
         };
-      }
+      },
     }
   );
 }

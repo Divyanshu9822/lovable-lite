@@ -23,7 +23,7 @@ export async function runWithRetries<T>(
     retryDelayBase = RETRY_DELAY_BASE,
     onRetry,
     onFailure,
-    errorFilter = () => true
+    errorFilter = () => true,
   } = options;
 
   let retryCount = 0;
@@ -34,19 +34,19 @@ export async function runWithRetries<T>(
       return await fn();
     } catch (error) {
       lastError = error instanceof Error ? error : new Error('Unknown error');
-      
+
       if (!errorFilter(lastError)) {
         throw lastError;
       }
-      
+
       if (retryCount < retries) {
         if (onRetry) {
           onRetry(lastError, retryCount + 1, retries + 1);
         }
-        
+
         const delay = retryDelayBase * Math.pow(2, retryCount);
-        
-        await new Promise(resolve => setTimeout(resolve, delay));
+
+        await new Promise((resolve) => setTimeout(resolve, delay));
         retryCount++;
       } else {
         if (onFailure) {
@@ -55,11 +55,11 @@ export async function runWithRetries<T>(
             return fallbackResult;
           }
         }
-        
+
         throw lastError;
       }
     }
   }
-  
+
   throw new Error('Failed after multiple attempts. Please try again.');
 }

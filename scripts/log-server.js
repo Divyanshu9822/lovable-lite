@@ -29,20 +29,20 @@ const server = http.createServer((req, res) => {
 
   if (req.method === 'POST' && req.url === '/log') {
     let body = '';
-    
-    req.on('data', chunk => {
+
+    req.on('data', (chunk) => {
       body += chunk.toString();
     });
-    
+
     req.on('end', () => {
       try {
         const logData = JSON.parse(body);
         const timestamp = new Date().toISOString();
         const logEntry = `[${timestamp}] ${logData.message}\n`;
-        
+
         // Append to log file
         fs.appendFileSync(LOG_FILE, logEntry);
-        
+
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: true }));
       } catch (error) {

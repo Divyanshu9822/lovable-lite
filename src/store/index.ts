@@ -8,14 +8,14 @@ import { GenerationState, createGenerationSlice } from './slices/generationSlice
 import { EditorState, createEditorSlice } from './slices/editorSlice';
 import { ProjectsState, createProjectsSlice } from './slices/projectsSlice';
 
-interface AppState extends 
-  AuthState, 
-  ProjectState, 
-  ChatState, 
-  UIState, 
-  GenerationState, 
-  EditorState, 
-  ProjectsState {}
+interface AppState
+  extends AuthState,
+    ProjectState,
+    ChatState,
+    UIState,
+    GenerationState,
+    EditorState,
+    ProjectsState {}
 
 export const useAppStore = create<AppState>()(
   devtools(

@@ -34,7 +34,7 @@ export const CodeEditor = memo(function CodeEditor({ language, value, onChange }
       verticalScrollbarSize: 14,
       horizontalScrollbarSize: 14,
     },
-    theme: 'vs-dark'
+    theme: 'vs-dark',
   };
 
   return (

@@ -9,7 +9,7 @@ interface ProjectLoaderProps {
 export function ProjectLoader({
   isLoadingProject,
   projectLoadError,
-  authLoading
+  authLoading,
 }: ProjectLoaderProps) {
   // Show loading state while checking authentication or loading project
   if (authLoading || isLoadingProject) {

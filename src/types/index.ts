@@ -56,7 +56,18 @@ interface SitePage {
   description: string;
   url: string;
   priority: 'primary' | 'secondary' | 'tertiary';
-  pageType: 'home' | 'about' | 'services' | 'products' | 'contact' | 'blog' | 'pricing' | 'faq' | 'team' | 'portfolio' | 'careers';
+  pageType:
+    | 'home'
+    | 'about'
+    | 'services'
+    | 'products'
+    | 'contact'
+    | 'blog'
+    | 'pricing'
+    | 'faq'
+    | 'team'
+    | 'portfolio'
+    | 'careers';
   sections?: Section[];
 }
 
@@ -89,10 +100,11 @@ export interface MultiPageFiles {
 
 // NEW: Storage-optimized file structure
 export interface ProjectFiles {
-  css: string;           // Global CSS with placeholders
-  js: string;            // Global JS with placeholders
-  pages: {               // HTML files by filename
-    [fileName: string]: string;  // HTML with navbar/footer + placeholders
+  css: string; // Global CSS with placeholders
+  js: string; // Global JS with placeholders
+  pages: {
+    // HTML files by filename
+    [fileName: string]: string; // HTML with navbar/footer + placeholders
   };
 }
 
@@ -107,7 +119,18 @@ export interface PagePlan {
   sections: SectionPlan[];
   globalStyles?: string;
   globalScripts?: string;
-  pageType?: 'home' | 'about' | 'services' | 'products' | 'contact' | 'blog' | 'pricing' | 'faq' | 'team' | 'portfolio' | 'careers';
+  pageType?:
+    | 'home'
+    | 'about'
+    | 'services'
+    | 'products'
+    | 'contact'
+    | 'blog'
+    | 'pricing'
+    | 'faq'
+    | 'team'
+    | 'portfolio'
+    | 'careers';
   url?: string;
 }
 
@@ -122,7 +145,7 @@ export interface SectionPlan {
   contentDensity: 'high' | 'medium' | 'low';
 }
 
-export type SectionType = 
+export type SectionType =
   | 'header'
   | 'hero'
   | 'features'
@@ -174,7 +197,7 @@ export interface Project {
   user_id: string;
   prompt: string;
   storage_folder?: string; // NEW: Storage location reference
-  plan?: SiteMap;         // Keep SiteMap in DB for fast queries
+  plan?: SiteMap; // Keep SiteMap in DB for fast queries
   created_at: string;
   updated_at: string;
 }

@@ -18,7 +18,7 @@ const DEFAULT_FILES: EditorFile[] = [
     <script src="script.js"></script>
 </body>
 </html>`,
-    language: 'html'
+    language: 'html',
   },
   {
     name: 'style.css',
@@ -46,7 +46,7 @@ p {
     font-size: 1.2rem;
     opacity: 0.9;
 }`,
-    language: 'css'
+    language: 'css',
   },
   {
     name: 'script.js',
@@ -57,19 +57,19 @@ console.log('Website loaded successfully!');
 document.addEventListener('DOMContentLoaded', function() {
     console.log('DOM is ready!');
 });`,
-    language: 'javascript'
-  }
+    language: 'javascript',
+  },
 ];
 
 export interface EditorState {
   // Editor state
   files: EditorFile[];
   activeFile: string;
-  
+
   // View state
   viewMode: 'preview' | 'code';
   isFullscreen: boolean;
-  
+
   // Actions
   updateFileContent: (fileName: string, content: string) => void;
   setActiveFile: (fileName: string) => void;
@@ -87,10 +87,8 @@ export const createEditorSlice: StateCreator<EditorState> = (set, get) => ({
   isFullscreen: false,
 
   updateFileContent: (fileName: string, content: string) => {
-    set(state => ({
-      files: state.files.map(file => 
-        file.name === fileName ? { ...file, content } : file
-      )
+    set((state) => ({
+      files: state.files.map((file) => (file.name === fileName ? { ...file, content } : file)),
     }));
   },
 
@@ -100,7 +98,7 @@ export const createEditorSlice: StateCreator<EditorState> = (set, get) => ({
 
   getFileContent: (fileName: string) => {
     const { files } = get();
-    const file = files.find(f => f.name === fileName);
+    const file = files.find((f) => f.name === fileName);
     return file ? file.content : '';
   },
 
@@ -117,7 +115,7 @@ export const createEditorSlice: StateCreator<EditorState> = (set, get) => ({
       files: DEFAULT_FILES,
       activeFile: 'index.html',
       viewMode: 'preview',
-      isFullscreen: false
+      isFullscreen: false,
     });
-  }
+  },
 });

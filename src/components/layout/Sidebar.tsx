@@ -13,9 +13,16 @@ interface SidebarProps {
   onMouseLeave?: () => void;
 }
 
-export function Sidebar({ isVisible, onNewChat, onSelectProject, currentProjectId, onMouseEnter, onMouseLeave }: SidebarProps) {
-  const { 
-    user, 
+export function Sidebar({
+  isVisible,
+  onNewChat,
+  onSelectProject,
+  currentProjectId,
+  onMouseEnter,
+  onMouseLeave,
+}: SidebarProps) {
+  const {
+    user,
     signOut,
     // Projects state
     projects,
@@ -25,7 +32,7 @@ export function Sidebar({ isVisible, onNewChat, onSelectProject, currentProjectI
     loadProjects,
     setProjectToDelete,
     confirmDeleteProject,
-    cancelDeleteProject
+    cancelDeleteProject,
   } = useAppStore();
 
   // Load user projects when sidebar becomes visible
@@ -70,7 +77,7 @@ export function Sidebar({ isVisible, onNewChat, onSelectProject, currentProjectI
     const date = new Date(dateString);
     const now = new Date();
     const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
-    
+
     if (diffInHours < 24) {
       return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     } else if (diffInHours < 24 * 7) {
@@ -109,7 +116,7 @@ export function Sidebar({ isVisible, onNewChat, onSelectProject, currentProjectI
               <h3 className="text-sm font-semibold text-onyx-text-secondary mb-4 uppercase tracking-wide">
                 Your Chats
               </h3>
-              
+
               {isLoadingProjects ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="w-5 h-5 animate-spin text-onyx-text-secondary" />
@@ -151,7 +158,7 @@ export function Sidebar({ isVisible, onNewChat, onSelectProject, currentProjectI
                           </span>
                         </div>
                       </button>
-                      
+
                       {/* Delete button */}
                       <button
                         onClick={(e) => handleDeleteClick(project, e)}
@@ -188,7 +195,7 @@ export function Sidebar({ isVisible, onNewChat, onSelectProject, currentProjectI
                   </div>
                 )}
               </div>
-              
+
               <button
                 onClick={handleSignOut}
                 className="flex items-center gap-2 px-3 py-2 text-sm text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded-lg transition-colors"
@@ -206,9 +213,7 @@ export function Sidebar({ isVisible, onNewChat, onSelectProject, currentProjectI
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
           <div className="bg-onyx-surface border border-onyx-border rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-onyx-text-primary">
-                Delete Project
-              </h3>
+              <h3 className="text-lg font-semibold text-onyx-text-primary">Delete Project</h3>
               <button
                 onClick={handleCancelDelete}
                 className="p-1 hover:bg-onyx-bg-secondary rounded text-onyx-text-secondary hover:text-onyx-text-primary transition-colors"
@@ -216,7 +221,7 @@ export function Sidebar({ isVisible, onNewChat, onSelectProject, currentProjectI
                 <X className="w-5 h-5" />
               </button>
             </div>
-            
+
             <div className="mb-6">
               <p className="text-onyx-text-secondary mb-3">
                 Are you sure you want to delete this project? This action cannot be undone.

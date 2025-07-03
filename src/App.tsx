@@ -4,23 +4,27 @@ import { useAppStore } from './store';
 import { useAuthNavigation } from './hooks/useAuthNavigation';
 import { Header, Sidebar, SidebarTrigger } from './components/layout';
 import { AuthModal } from './components/modals';
-import { LazyWrapper, PerformanceTrackerWrapper, EnhancedPerformanceTracker } from './components/common';
-import { 
-  ENABLE_LAZY_LOADING, 
-  ENABLE_PERFORMANCE_TRACKING, 
-  ENABLE_MEMORY_LOGGING, 
-  LOG_TO_FILE 
+import {
+  LazyWrapper,
+  PerformanceTrackerWrapper,
+  EnhancedPerformanceTracker,
+} from './components/common';
+import {
+  ENABLE_LAZY_LOADING,
+  ENABLE_PERFORMANCE_TRACKING,
+  ENABLE_MEMORY_LOGGING,
+  LOG_TO_FILE,
 } from './config/constants';
 
-const LandingPage = lazy(() => 
-  EnhancedPerformanceTracker.measureAsync('LandingPage-load', () => 
-    import('./pages/LandingPage').then(module => ({ default: module.LandingPage }))
+const LandingPage = lazy(() =>
+  EnhancedPerformanceTracker.measureAsync('LandingPage-load', () =>
+    import('./pages/LandingPage').then((module) => ({ default: module.LandingPage }))
   )
 );
 
-const ProjectPage = lazy(() => 
-  EnhancedPerformanceTracker.measureAsync('ProjectPage-load', () => 
-    import('./pages/ProjectPage').then(module => ({ default: module.ProjectPage }))
+const ProjectPage = lazy(() =>
+  EnhancedPerformanceTracker.measureAsync('ProjectPage-load', () =>
+    import('./pages/ProjectPage').then((module) => ({ default: module.ProjectPage }))
   )
 );
 
@@ -33,23 +37,23 @@ function AppContent() {
   const location = useLocation();
   const navigate = useNavigate();
   const sidebarTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const { isAuthenticated } = useAuthNavigation({ 
-    redirectOnUnauthenticated: false
+  const { isAuthenticated } = useAuthNavigation({
+    redirectOnUnauthenticated: false,
   });
-  
+
   const {
     // UI
     sidebarVisible,
     showAuthModal,
     setSidebarVisible,
     setShowAuthModal,
-    
+
     // Project
     clearProject,
-    
+
     // Chat
     clearChat,
-    
+
     // Generation
     resetGenerationState,
   } = useAppStore();
@@ -126,10 +130,7 @@ function AppContent() {
   return (
     <>
       {isAuthenticated && (
-        <SidebarTrigger
-          onToggle={setSidebarVisible}
-          isVisible={sidebarVisible}
-        />
+        <SidebarTrigger onToggle={setSidebarVisible} isVisible={sidebarVisible} />
       )}
 
       {isAuthenticated && (
@@ -151,60 +152,63 @@ function AppContent() {
       )}
 
       <Routes>
-        <Route path="/" element={
-          <LazyWrapper 
-            enableLazyLoading={ENABLE_LAZY_LOADING}
-            fallback={
-              <div className="h-screen flex items-center justify-center bg-onyx-bg-primary">
-                <div className="text-center">
-                  <div className="w-12 h-12 border-4 border-onyx-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                  <p className="text-onyx-text-secondary">Loading Landing Page...</p>
+        <Route
+          path="/"
+          element={
+            <LazyWrapper
+              enableLazyLoading={ENABLE_LAZY_LOADING}
+              fallback={
+                <div className="h-screen flex items-center justify-center bg-onyx-bg-primary">
+                  <div className="text-center">
+                    <div className="w-12 h-12 border-4 border-onyx-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                    <p className="text-onyx-text-secondary">Loading Landing Page...</p>
+                  </div>
                 </div>
-              </div>
-            }
-          >
-            <div className="absolute top-0 left-0 right-0 z-30">
-              <Header
-                showAuth={!isAuthenticated || !sidebarVisible}
-                onSignInClick={() => setShowAuthModal(true)}
-                onLogoClick={handleNewChat}
-                showBorder={false}
-              />
-            </div>
-            <LandingPage onAuthRequired={handleAuthRequired} />
-          </LazyWrapper>
-        } />
-        <Route path="/project/:projectId" element={
-          <LazyWrapper 
-            enableLazyLoading={ENABLE_LAZY_LOADING}
-            fallback={
-              <div className="h-screen flex items-center justify-center bg-onyx-bg-primary">
-                <div className="text-center">
-                  <div className="w-12 h-12 border-4 border-onyx-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                  <p className="text-onyx-text-secondary">Loading Project Page...</p>
-                </div>
-              </div>
-            }
-          >
-            <ProjectPage
-              onAuthRequired={handleAuthRequired}
-              header={
+              }
+            >
+              <div className="absolute top-0 left-0 right-0 z-30">
                 <Header
                   showAuth={!isAuthenticated || !sidebarVisible}
                   onSignInClick={() => setShowAuthModal(true)}
                   onLogoClick={handleNewChat}
-                  showBorder={true}
+                  showBorder={false}
                 />
+              </div>
+              <LandingPage onAuthRequired={handleAuthRequired} />
+            </LazyWrapper>
+          }
+        />
+        <Route
+          path="/project/:projectId"
+          element={
+            <LazyWrapper
+              enableLazyLoading={ENABLE_LAZY_LOADING}
+              fallback={
+                <div className="h-screen flex items-center justify-center bg-onyx-bg-primary">
+                  <div className="text-center">
+                    <div className="w-12 h-12 border-4 border-onyx-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                    <p className="text-onyx-text-secondary">Loading Project Page...</p>
+                  </div>
+                </div>
               }
-            />
-          </LazyWrapper>
-        } />
+            >
+              <ProjectPage
+                onAuthRequired={handleAuthRequired}
+                header={
+                  <Header
+                    showAuth={!isAuthenticated || !sidebarVisible}
+                    onSignInClick={() => setShowAuthModal(true)}
+                    onLogoClick={handleNewChat}
+                    showBorder={true}
+                  />
+                }
+              />
+            </LazyWrapper>
+          }
+        />
       </Routes>
 
-      <AuthModal
-        isOpen={showAuthModal}
-        onClose={() => setShowAuthModal(false)}
-      />
+      <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} />
     </>
   );
 }
@@ -221,7 +225,7 @@ function App() {
     EnhancedPerformanceTracker.startMeasure('app-initialization');
     const cleanup = initializeAuth();
     EnhancedPerformanceTracker.endMeasure('app-initialization');
-    
+
     return cleanup;
   }, [initializeAuth]);
 

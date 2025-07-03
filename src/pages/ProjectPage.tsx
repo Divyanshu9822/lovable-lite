@@ -53,7 +53,7 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
     editProgress,
 
     // Helper functions
-    hasGeneratedSite: hasGeneratedSiteFromStore
+    hasGeneratedSite: hasGeneratedSiteFromStore,
   } = useAppStore();
 
   const { sendMessage } = useChatFlow();
@@ -62,11 +62,8 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
   useEffect(() => {
     if (currentProject && hasInitialized && projectProcessedRef.current !== currentProject.id) {
       projectProcessedRef.current = currentProject.id;
-      
-      const {
-        restoreSiteStateFromPlan,
-        loadProjectIntoChat,
-      } = useAppStore.getState();
+
+      const { restoreSiteStateFromPlan, loadProjectIntoChat } = useAppStore.getState();
 
       // Check if this is a site project (has SiteMap in plan)
       const isSiteProject = currentProject.plan && 'siteName' in currentProject.plan;
@@ -74,7 +71,7 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
       if (isSiteProject) {
         // Restore site state from plan
         restoreSiteStateFromPlan(currentProject.plan as any);
-        
+
         // Load into chat with site context
         const userMessage = {
           id: `user-${Date.now()}`,
@@ -86,7 +83,8 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
         const assistantMessage = {
           id: `assistant-${Date.now()}`,
           type: 'assistant' as const,
-          content: '✅ Site loaded successfully! You can continue editing or make changes to your website.',
+          content:
+            '✅ Site loaded successfully! You can continue editing or make changes to your website.',
           timestamp: new Date(),
           siteMap: currentProject.plan,
         };

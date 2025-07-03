@@ -9,12 +9,7 @@ import { createSiteZipStructure } from '../services/core/siteCompositionService'
  * @returns Object containing deployment functions
  */
 export function useDeployment() {
-  const {
-    siteFiles,
-    siteMap,
-    setDeployment,
-    showDeployModal,
-  } = useAppStore();
+  const { siteFiles, siteMap, setDeployment, showDeployModal } = useAppStore();
 
   /**
    * Handles deployment of the current site to Netlify.
@@ -24,7 +19,7 @@ export function useDeployment() {
     if (!siteFiles || !siteMap) {
       const errorResult = {
         success: false,
-        error: 'No site available for deployment. Please generate your site first.'
+        error: 'No site available for deployment. Please generate your site first.',
       };
       setDeployment(false, errorResult);
       showDeployModal(true);
@@ -36,12 +31,12 @@ export function useDeployment() {
     try {
       // Create ZIP structure for the entire site
       const zipFiles = createSiteZipStructure(siteFiles);
-      
+
       // Convert to the format expected by deployToNetlify
       const deployFiles = Object.entries(zipFiles).map(([name, content]) => ({
         name,
         content,
-        language: name.endsWith('.html') ? 'html' : name.endsWith('.css') ? 'css' : 'javascript'
+        language: name.endsWith('.html') ? 'html' : name.endsWith('.css') ? 'css' : 'javascript',
       }));
 
       const result = await deployToNetlify(deployFiles);
@@ -50,7 +45,7 @@ export function useDeployment() {
     } catch (error) {
       const errorResult = {
         success: false,
-        error: error instanceof Error ? error.message : 'An unexpected error occurred'
+        error: error instanceof Error ? error.message : 'An unexpected error occurred',
       };
       setDeployment(false, errorResult);
       showDeployModal(true);

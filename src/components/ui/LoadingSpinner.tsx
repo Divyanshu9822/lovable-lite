@@ -11,27 +11,23 @@ export function LoadingSpinner({ size = 'md', className = '', text }: LoadingSpi
   const sizeClasses = {
     sm: 'w-4 h-4',
     md: 'w-5 h-5',
-    lg: 'w-6 h-6'
+    lg: 'w-6 h-6',
   };
 
   const textSizeClasses = {
     sm: 'text-xs',
     md: 'text-sm',
-    lg: 'text-base'
+    lg: 'text-base',
   };
 
   if (text) {
     return (
       <div className={`flex items-center gap-2 ${className}`}>
         <Loader2 className={`${sizeClasses[size]} animate-spin text-onyx-primary`} />
-        <span className={`${textSizeClasses[size]} text-onyx-text-secondary`}>
-          {text}
-        </span>
+        <span className={`${textSizeClasses[size]} text-onyx-text-secondary`}>{text}</span>
       </div>
     );
   }
 
-  return (
-    <Loader2 className={`${sizeClasses[size]} animate-spin text-onyx-primary ${className}`} />
-  );
+  return <Loader2 className={`${sizeClasses[size]} animate-spin text-onyx-primary ${className}`} />;
 }

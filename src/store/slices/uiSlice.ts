@@ -14,16 +14,16 @@ export interface UIState {
   showDeployResult: boolean;
   deployResult: DeployResult | null;
   isDeploying: boolean;
-  
+
   // Sidebar trigger state
   isSidebarHovering: boolean;
-  
+
   // User menu state
   isUserMenuOpen: boolean;
-  
+
   // Loading states for various operations
   isCreatingProject: boolean;
-  
+
   // Actions
   setSidebarVisible: (visible: boolean) => void;
   setShowAuthModal: (show: boolean) => void;
@@ -62,7 +62,7 @@ export const createUISlice: StateCreator<UIState> = (set, get) => ({
     set({
       isDeploying,
       deployResult: result !== undefined ? result : get().deployResult,
-      showDeployResult: false // Reset modal when starting new deployment
+      showDeployResult: false, // Reset modal when starting new deployment
     });
   },
 

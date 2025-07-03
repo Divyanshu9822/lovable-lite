@@ -26,11 +26,11 @@ export function EditProgress({ progress, siteName, affectedPages = [] }: EditPro
   useEffect(() => {
     if (affectedPages.length > 0) {
       const pagesWithActiveEdits = affectedPages
-        .filter(page => page.sections.some(section => section.status === 'editing'))
-        .map(page => page.id);
-      
+        .filter((page) => page.sections.some((section) => section.status === 'editing'))
+        .map((page) => page.id);
+
       if (pagesWithActiveEdits.length > 0) {
-        setExpandedPages(prev => new Set([...prev, ...pagesWithActiveEdits]));
+        setExpandedPages((prev) => new Set([...prev, ...pagesWithActiveEdits]));
       }
     }
   }, [affectedPages]);
@@ -50,7 +50,7 @@ export function EditProgress({ progress, siteName, affectedPages = [] }: EditPro
   };
 
   const togglePageExpansion = (pageId: string) => {
-    setExpandedPages(prev => {
+    setExpandedPages((prev) => {
       const newSet = new Set(prev);
       if (newSet.has(pageId)) {
         newSet.delete(pageId);
@@ -70,12 +70,8 @@ export function EditProgress({ progress, siteName, affectedPages = [] }: EditPro
         <div className="flex items-center gap-3">
           <Edit3 className="w-5 h-5 text-onyx-primary animate-pulse" />
           <div>
-            <p className="text-sm font-medium text-onyx-text-primary">
-              {getStageTitle()}
-            </p>
-            <p className="text-xs text-onyx-text-secondary">
-              {getStageDescription()}
-            </p>
+            <p className="text-sm font-medium text-onyx-text-primary">{getStageTitle()}</p>
+            <p className="text-xs text-onyx-text-secondary">{getStageDescription()}</p>
           </div>
         </div>
 
@@ -86,9 +82,7 @@ export function EditProgress({ progress, siteName, affectedPages = [] }: EditPro
               <span className="text-onyx-text-secondary">
                 Progress: {progress.current}/{progress.total} sections
               </span>
-              <span className="text-onyx-text-secondary">
-                {Math.round(progressPercentage)}%
-              </span>
+              <span className="text-onyx-text-secondary">{Math.round(progressPercentage)}%</span>
             </div>
             <div className="w-full bg-onyx-bg-secondary rounded-full h-2">
               <div
@@ -104,9 +98,11 @@ export function EditProgress({ progress, siteName, affectedPages = [] }: EditPro
           <div className="space-y-2">
             {affectedPages.map((page) => {
               const isExpanded = expandedPages.has(page.id);
-              const completedSections = page.sections.filter(s => s.status === 'completed').length;
+              const completedSections = page.sections.filter(
+                (s) => s.status === 'completed'
+              ).length;
               const totalSections = page.sections.length;
-              const hasActiveSections = page.sections.some(s => s.status === 'editing');
+              const hasActiveSections = page.sections.some((s) => s.status === 'editing');
               const allCompleted = completedSections === totalSections;
 
               return (
@@ -124,10 +120,15 @@ export function EditProgress({ progress, siteName, affectedPages = [] }: EditPro
                         <Clock className="w-4 h-4 text-onyx-text-disabled" />
                       )}
                       <div className="text-left">
-                        <span className={`text-sm font-medium block ${
-                          allCompleted ? 'text-onyx-text-primary' :
-                          hasActiveSections ? 'text-onyx-primary' : 'text-onyx-text-disabled'
-                        }`}>
+                        <span
+                          className={`text-sm font-medium block ${
+                            allCompleted
+                              ? 'text-onyx-text-primary'
+                              : hasActiveSections
+                                ? 'text-onyx-primary'
+                                : 'text-onyx-text-disabled'
+                          }`}
+                        >
                           {page.title} {hasActiveSections && '(Editing)'}
                         </span>
                         <span className="text-xs text-onyx-text-secondary">
@@ -141,7 +142,7 @@ export function EditProgress({ progress, siteName, affectedPages = [] }: EditPro
                       <ChevronRight className="w-4 h-4 text-onyx-text-secondary" />
                     )}
                   </button>
-                  
+
                   {isExpanded && (
                     <div className="px-3 pb-3 bg-onyx-surface">
                       <div className="space-y-1 pt-2">
@@ -154,10 +155,15 @@ export function EditProgress({ progress, siteName, affectedPages = [] }: EditPro
                             ) : (
                               <Clock className="w-3 h-3 text-onyx-text-disabled" />
                             )}
-                            <span className={`${
-                              section.status === 'completed' ? 'text-onyx-text-primary' :
-                              section.status === 'editing' ? 'text-onyx-primary font-medium' : 'text-onyx-text-disabled'
-                            }`}>
+                            <span
+                              className={`${
+                                section.status === 'completed'
+                                  ? 'text-onyx-text-primary'
+                                  : section.status === 'editing'
+                                    ? 'text-onyx-primary font-medium'
+                                    : 'text-onyx-text-disabled'
+                              }`}
+                            >
                               {section.name}
                             </span>
                           </div>

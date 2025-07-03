@@ -6,7 +6,7 @@ import {
   SHARED_NAVBAR_SYSTEM_PROMPT,
   SHARED_FOOTER_SYSTEM_PROMPT,
   getSharedNavbarPrompt,
-  getSharedFooterPrompt
+  getSharedFooterPrompt,
 } from '../../prompts/sharedComponentPrompts';
 
 /**
@@ -16,10 +16,10 @@ export async function generateSharedNavbar(siteMap: SiteMap): Promise<SharedComp
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(SHARED_NAVBAR_SYSTEM_PROMPT);
-      
+
       const contextPrompt = getSharedNavbarPrompt(siteMap);
       const responseText = await generateContent(contextPrompt);
-      
+
       const parsedResponse = JSON.parse(responseText);
 
       if (!parsedResponse.html) {
@@ -40,7 +40,7 @@ export async function generateSharedNavbar(siteMap: SiteMap): Promise<SharedComp
         css: formattedCss,
         js: formattedJs,
         isGenerated: true,
-        isGenerating: false
+        isGenerating: false,
       };
     },
     {
@@ -52,7 +52,7 @@ export async function generateSharedNavbar(siteMap: SiteMap): Promise<SharedComp
       },
       onFailure: (error, attempts) => {
         console.error(`Failed to generate shared navbar after ${attempts} attempts:`, error);
-        
+
         return {
           id: `shared-navbar-${Date.now()}`,
           name: 'Site Navigation',
@@ -63,9 +63,12 @@ export async function generateSharedNavbar(siteMap: SiteMap): Promise<SharedComp
                       <h1>${siteMap.siteName}</h1>
                     </div>
                     <div class="navbar-links">
-                      ${siteMap.pages.map(page => 
-                        `<a href="${page.url}" class="navbar-link">${page.pageType.charAt(0).toUpperCase() + page.pageType.slice(1)}</a>`
-                      ).join('\n                      ')}
+                      ${siteMap.pages
+                        .map(
+                          (page) =>
+                            `<a href="${page.url}" class="navbar-link">${page.pageType.charAt(0).toUpperCase() + page.pageType.slice(1)}</a>`
+                        )
+                        .join('\n                      ')}
                     </div>
                   </div>
                 </nav>`,
@@ -102,9 +105,9 @@ export async function generateSharedNavbar(siteMap: SiteMap): Promise<SharedComp
                 }`,
           js: '',
           isGenerated: true,
-          isGenerating: false
+          isGenerating: false,
         };
-      }
+      },
     }
   );
 }
@@ -116,10 +119,10 @@ export async function generateSharedFooter(siteMap: SiteMap): Promise<SharedComp
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(SHARED_FOOTER_SYSTEM_PROMPT);
-      
+
       const contextPrompt = getSharedFooterPrompt(siteMap);
       const responseText = await generateContent(contextPrompt);
-      
+
       const parsedResponse = JSON.parse(responseText);
 
       if (!parsedResponse.html) {
@@ -140,7 +143,7 @@ export async function generateSharedFooter(siteMap: SiteMap): Promise<SharedComp
         css: formattedCss,
         js: formattedJs,
         isGenerated: true,
-        isGenerating: false
+        isGenerating: false,
       };
     },
     {
@@ -152,7 +155,7 @@ export async function generateSharedFooter(siteMap: SiteMap): Promise<SharedComp
       },
       onFailure: (error, attempts) => {
         console.error(`Failed to generate shared footer after ${attempts} attempts:`, error);
-        
+
         const currentYear = new Date().getFullYear();
         return {
           id: `shared-footer-${Date.now()}`,
@@ -165,9 +168,11 @@ export async function generateSharedFooter(siteMap: SiteMap): Promise<SharedComp
                       <p>${siteMap.siteDescription}</p>
                     </div>
                     <div class="footer-links">
-                      ${siteMap.pages.map(page => 
-                        `<a href="${page.url}" class="footer-link">${page.title}</a>`
-                      ).join('\n                      ')}
+                      ${siteMap.pages
+                        .map(
+                          (page) => `<a href="${page.url}" class="footer-link">${page.title}</a>`
+                        )
+                        .join('\n                      ')}
                     </div>
                     <div class="footer-copyright">
                       <p>&copy; ${currentYear} ${siteMap.siteName}. All rights reserved.</p>
@@ -218,9 +223,9 @@ export async function generateSharedFooter(siteMap: SiteMap): Promise<SharedComp
                 }`,
           js: '',
           isGenerated: true,
-          isGenerating: false
+          isGenerating: false,
         };
-      }
+      },
     }
   );
 }

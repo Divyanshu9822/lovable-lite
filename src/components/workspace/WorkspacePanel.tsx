@@ -27,12 +27,13 @@ export const WorkspacePanel = memo(function WorkspacePanel({
   isCodeEditorCollapsed,
   hasGeneratedSite,
   onToggleCodeEditor,
-  onDeploy
+  onDeploy,
 }: WorkspacePanelProps) {
   return (
     <div
-      className={`${isCodeEditorCollapsed ? 'w-full' : 'w-3/5'
-        } transition-all duration-300 ease-in-out overflow-hidden bg-onyx-bg-secondary absolute right-0 top-0 bottom-0`}
+      className={`${
+        isCodeEditorCollapsed ? 'w-full' : 'w-3/5'
+      } transition-all duration-300 ease-in-out overflow-hidden bg-onyx-bg-secondary absolute right-0 top-0 bottom-0`}
     >
       {hasGeneratedSite ? (
         <EditorAndPreviewPanel

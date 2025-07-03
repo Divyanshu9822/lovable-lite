@@ -7,11 +7,11 @@ export interface ProjectsState {
   projects: ProjectSummary[];
   isLoadingProjects: boolean;
   projectsError: string | null;
-  
+
   // Delete state
   deletingProjectId: string | null;
   projectToDelete: ProjectSummary | null;
-  
+
   // Actions
   loadProjects: () => Promise<void>;
   setProjectToDelete: (project: ProjectSummary | null) => void;
@@ -30,18 +30,18 @@ export const createProjectsSlice: StateCreator<ProjectsState> = (set, get) => ({
 
   loadProjects: async () => {
     set({ isLoadingProjects: true, projectsError: null });
-    
+
     try {
       const userProjects = await ProjectService.getUserProjects();
-      set({ 
+      set({
         projects: userProjects,
-        isLoadingProjects: false 
+        isLoadingProjects: false,
       });
     } catch (error) {
       console.error('Error loading projects:', error);
-      set({ 
+      set({
         isLoadingProjects: false,
-        projectsError: error instanceof Error ? error.message : 'Failed to load projects'
+        projectsError: error instanceof Error ? error.message : 'Failed to load projects',
       });
     }
   },
@@ -55,23 +55,22 @@ export const createProjectsSlice: StateCreator<ProjectsState> = (set, get) => ({
     if (!projectToDelete) return;
 
     set({ deletingProjectId: projectToDelete.id });
-    
+
     try {
       // Delete project using ProjectService directly
       await ProjectService.deleteProject(projectToDelete.id);
-      
+
       // Remove the project from the local state
-      set(state => ({
-        projects: state.projects.filter(p => p.id !== projectToDelete.id),
+      set((state) => ({
+        projects: state.projects.filter((p) => p.id !== projectToDelete.id),
         projectToDelete: null,
-        deletingProjectId: null
+        deletingProjectId: null,
       }));
-      
+
       // Notify parent component if callback provided
       if (onProjectDeleted) {
         onProjectDeleted(projectToDelete.id);
       }
-      
     } catch (error) {
       console.error('Error deleting project:', error);
       set({ deletingProjectId: null });
@@ -80,13 +79,13 @@ export const createProjectsSlice: StateCreator<ProjectsState> = (set, get) => ({
   },
 
   cancelDeleteProject: () => {
-    set({ 
+    set({
       projectToDelete: null,
-      deletingProjectId: null 
+      deletingProjectId: null,
     });
   },
 
   refreshProjects: async () => {
     await get().loadProjects();
-  }
+  },
 });

@@ -14,13 +14,13 @@ export function SidebarTrigger({ onToggle, isVisible }: SidebarTriggerProps) {
     const handleMouseMove = (e: MouseEvent) => {
       const isAtLeftEdge = e.clientX <= 10;
       const isOverSidebar = e.clientX <= 320; // Sidebar width is 320px (w-80)
-      
+
       // Clear any pending hide timeout
       if (hideTimeoutRef.current) {
         clearTimeout(hideTimeoutRef.current);
         hideTimeoutRef.current = null;
       }
-      
+
       if (isAtLeftEdge && !isVisible) {
         setSidebarHovering(true);
         onToggle(true);

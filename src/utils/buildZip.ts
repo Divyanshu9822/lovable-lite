@@ -18,14 +18,14 @@ export interface SiteFiles {
  */
 export async function buildZip(project: ProjectFiles): Promise<Blob> {
   const zip = new JSZip();
-  
+
   let htmlContent = project.html;
-  
+
   // Remove existing stylesheet and script references
   htmlContent = htmlContent.replace(/<link[^>]*rel=["']stylesheet["'][^>]*>/gi, '');
   htmlContent = htmlContent.replace(/<link[^>]*href=["']style\.css["'][^>]*>/gi, '');
   htmlContent = htmlContent.replace(/<script[^>]*src=["']script\.js["'][^>]*><\/script>/gi, '');
-  
+
   // Add CSS link if CSS content exists
   if (project.css && project.css.trim()) {
     const cssLink = '<link rel="stylesheet" href="style.css">';
@@ -37,7 +37,7 @@ export async function buildZip(project: ProjectFiles): Promise<Blob> {
       htmlContent = htmlContent.replace('<html>', `<html>\n<head>\n  ${cssLink}\n</head>`);
     }
   }
-  
+
   // Add JS script if JS content exists
   if (project.js && project.js.trim()) {
     const jsScript = '<script src="script.js"></script>';
@@ -47,12 +47,12 @@ export async function buildZip(project: ProjectFiles): Promise<Blob> {
       htmlContent = htmlContent + `\n${jsScript}`;
     }
   }
-  
+
   // Add files to ZIP
   zip.file('index.html', htmlContent);
   zip.file('style.css', project.css);
   zip.file('script.js', project.js);
-  
+
   return await zip.generateAsync({ type: 'blob' });
 }
 
@@ -63,11 +63,11 @@ export async function buildZip(project: ProjectFiles): Promise<Blob> {
  */
 export async function buildSiteZip(siteFiles: SiteFiles): Promise<Blob> {
   const zip = new JSZip();
-  
+
   // Add all files to the ZIP
   Object.entries(siteFiles).forEach(([fileName, content]) => {
     zip.file(fileName, content);
   });
-  
+
   return await zip.generateAsync({ type: 'blob' });
 }

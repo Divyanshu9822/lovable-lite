@@ -13,12 +13,15 @@ export function useSectionUpdateHandler() {
    * Handles regeneration of a specific section.
    * @param sectionId - The unique identifier of the section to regenerate
    */
-  const handleRegenerateSection = useCallback(async (sectionId: string) => {
-    const userMessage = messages.find(m => m.type === 'user');
-    if (userMessage) {
-      console.log('Regenerate section:', sectionId);
-    }
-  }, [messages]);
+  const handleRegenerateSection = useCallback(
+    async (sectionId: string) => {
+      const userMessage = messages.find((m) => m.type === 'user');
+      if (userMessage) {
+        console.log('Regenerate section:', sectionId);
+      }
+    },
+    [messages]
+  );
 
   return {
     handleRegenerateSection,

@@ -23,19 +23,19 @@ export class StorageService {
     files: ProjectFiles
   ): Promise<void> {
     const folderPath = this.getProjectStoragePath(userId, projectId);
-    
+
     try {
       // Upload global CSS
       await this.uploadFile(`${folderPath}/style.css`, files.css, 'text/css');
-      
+
       // Upload global JS
       await this.uploadFile(`${folderPath}/script.js`, files.js, 'text/javascript');
-      
+
       // Upload all HTML pages
-      const uploadPromises = Object.entries(files.pages).map(([fileName, content]) => 
+      const uploadPromises = Object.entries(files.pages).map(([fileName, content]) =>
         this.uploadFile(`${folderPath}/${fileName}`, content, 'text/html')
       );
-      
+
       await Promise.all(uploadPromises);
     } catch (error) {
       console.error('Error uploading project files:', error);
@@ -48,17 +48,14 @@ export class StorageService {
   /**
    * Downloads all project files from storage
    */
-  static async downloadProjectFiles(
-    userId: string,
-    projectId: string
-  ): Promise<ProjectFiles> {
+  static async downloadProjectFiles(userId: string, projectId: string): Promise<ProjectFiles> {
     const folderPath = this.getProjectStoragePath(userId, projectId);
-    
+
     try {
       // Download global files
       const [cssContent, jsContent] = await Promise.all([
         this.downloadFile(`${folderPath}/style.css`),
-        this.downloadFile(`${folderPath}/script.js`)
+        this.downloadFile(`${folderPath}/script.js`),
       ]);
 
       // List and download all HTML files
@@ -70,8 +67,8 @@ export class StorageService {
         throw new Error(`Failed to list project files: ${listError.message}`);
       }
 
-      const htmlFiles = fileList?.filter(file => file.name.endsWith('.html')) || [];
-      
+      const htmlFiles = fileList?.filter((file) => file.name.endsWith('.html')) || [];
+
       const pagePromises = htmlFiles.map(async (file) => {
         const content = await this.downloadFile(`${folderPath}/${file.name}`);
         return [file.name, content] as [string, string];
@@ -83,7 +80,7 @@ export class StorageService {
       return {
         css: cssContent,
         js: jsContent,
-        pages
+        pages,
       };
     } catch (error) {
       console.error('Error downloading project files:', error);
@@ -102,7 +99,7 @@ export class StorageService {
   ): Promise<void> {
     const folderPath = this.getProjectStoragePath(userId, projectId);
     const filePath = `${folderPath}/${fileName}`;
-    
+
     try {
       const mimeType = this.getMimeType(fileName);
       await this.uploadFile(filePath, content, mimeType);
@@ -117,7 +114,7 @@ export class StorageService {
    */
   static async deleteProjectFiles(userId: string, projectId: string): Promise<void> {
     const folderPath = this.getProjectStoragePath(userId, projectId);
-    
+
     try {
       // List all files in the project folder
       const { data: fileList, error: listError } = await supabase.storage
@@ -134,7 +131,7 @@ export class StorageService {
       }
 
       // Delete all files
-      const filePaths = fileList.map(file => `${folderPath}/${file.name}`);
+      const filePaths = fileList.map((file) => `${folderPath}/${file.name}`);
       const { error: deleteError } = await supabase.storage
         .from(this.BUCKET_NAME)
         .remove(filePaths);
@@ -154,11 +151,9 @@ export class StorageService {
    */
   static async projectFilesExist(userId: string, projectId: string): Promise<boolean> {
     const folderPath = this.getProjectStoragePath(userId, projectId);
-    
+
     try {
-      const { data, error } = await supabase.storage
-        .from(this.BUCKET_NAME)
-        .list(folderPath);
+      const { data, error } = await supabase.storage.from(this.BUCKET_NAME).list(folderPath);
 
       if (error) {
         return false;
@@ -182,7 +177,7 @@ export class StorageService {
       .from(this.BUCKET_NAME)
       .upload(filePath, new Blob([content], { type: mimeType }), {
         upsert: true,
-        contentType: mimeType
+        contentType: mimeType,
       });
 
     if (error) {
@@ -194,9 +189,7 @@ export class StorageService {
    * Private helper to download a single file
    */
   private static async downloadFile(filePath: string): Promise<string> {
-    const { data, error } = await supabase.storage
-      .from(this.BUCKET_NAME)
-      .download(filePath);
+    const { data, error } = await supabase.storage.from(this.BUCKET_NAME).download(filePath);
 
     if (error) {
       throw new Error(`Failed to download ${filePath}: ${error.message}`);

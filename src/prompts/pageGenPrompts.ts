@@ -158,7 +158,7 @@ IMPORTANT:
  * @returns The complete prompt for the planning model
  */
 export const getPagePlanningPrompt = (
-  prompt: string, 
+  prompt: string,
   siteContext: {
     siteName: string;
     siteDescription: string;
@@ -188,7 +188,7 @@ Site Context:
 - Domain: ${siteContext.domain}
 - Audience: ${siteContext.audience}
 - Tone: ${siteContext.tone}
-- Pages in Site: ${siteContext.pages.map(p => `${p.title} (${p.url}) - ${p.description} [${p.pageType}]`).join(', ')}
+- Pages in Site: ${siteContext.pages.map((p) => `${p.title} (${p.url}) - ${p.description} [${p.pageType}]`).join(', ')}
 
 Page to Plan:
 - Title: ${siteContext.title}
@@ -233,10 +233,10 @@ Section to Generate:
 - Content Density: ${sectionPlan.contentDensity}
 
 Page Structure:
-${pagePlan.sections.map(s => `- ${s.name} (${s.type}): ${s.description}`).join('\n')}
+${pagePlan.sections.map((s) => `- ${s.name} (${s.type}): ${s.description}`).join('\n')}
 
 Already Generated Sections:
-${generatedSections.length > 0 ? generatedSections.map(s => `- ${s.name}`).join('\n') : 'None yet'}
+${generatedSections.length > 0 ? generatedSections.map((s) => `- ${s.name}`).join('\n') : 'None yet'}
 
 Generate a beautiful, professional ${sectionPlan.type} section that fits perfectly with the overall page theme and requirements. Ensure visual consistency with the specified domain (${pagePlan.domain}) and tone (${pagePlan.tone}).`;
 };

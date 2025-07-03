@@ -17,40 +17,41 @@ interface EditorPanelProps {
 const FILE_ICONS = {
   'global-css': Palette,
   'global-js': Code,
-  'html': FileText
+  html: FileText,
 } as const;
 
 const FILE_COLORS = {
   'global-css': 'text-blue-400',
-  'global-js': 'text-yellow-400', 
-  'html': 'text-orange-400'
+  'global-js': 'text-yellow-400',
+  html: 'text-orange-400',
 } as const;
 
-export function EditorPanel({ 
-  siteMap, 
-  onPopOut, 
-  onDownload, 
-  onDeploy, 
-  onFullscreen 
+export function EditorPanel({
+  siteMap,
+  onPopOut,
+  onDownload,
+  onDeploy,
+  onFullscreen,
 }: EditorPanelProps) {
-  const {
-    selectedFile,
-    viewMode,
-    setSelectedFile,
-    siteFiles
-  } = useAppStore();
+  const { selectedFile, viewMode, setSelectedFile, siteFiles } = useAppStore();
 
-  const handleFileSelect = useCallback((fileType: string, pageId?: string) => {
-    setSelectedFile(fileType, pageId);
-  }, [setSelectedFile]);
+  const handleFileSelect = useCallback(
+    (fileType: string, pageId?: string) => {
+      setSelectedFile(fileType, pageId);
+    },
+    [setSelectedFile]
+  );
 
-  const handleCodeUpdate = useCallback((newCode: string) => {
-    if (!selectedFile) return;
+  const handleCodeUpdate = useCallback(
+    (newCode: string) => {
+      if (!selectedFile) return;
 
-    // For now, we'll handle updates through the store
-    // In a full implementation, you'd want to update specific sections or page content
-    console.log('Code update for site:', selectedFile, newCode);
-  }, [selectedFile]);
+      // For now, we'll handle updates through the store
+      // In a full implementation, you'd want to update specific sections or page content
+      console.log('Code update for site:', selectedFile, newCode);
+    },
+    [selectedFile]
+  );
 
   const editorContent = useMemo(() => {
     if (!selectedFile || !siteFiles) return '';
@@ -68,7 +69,7 @@ export function EditorPanel({
 
   const editorLanguage = useMemo(() => {
     if (!selectedFile) return 'text';
-    
+
     if (selectedFile.type.includes('css')) return 'css';
     if (selectedFile.type.includes('js')) return 'javascript';
     if (selectedFile.type === 'html') return 'html';
@@ -80,35 +81,35 @@ export function EditorPanel({
 
     if (selectedFile.type === 'global-css') return 'style.css';
     if (selectedFile.type === 'global-js') return 'script.js';
-    
+
     if (selectedFile.pageId) {
-      const page = siteMap.pages.find(p => p.id === selectedFile.pageId);
+      const page = siteMap.pages.find((p) => p.id === selectedFile.pageId);
       if (page) {
         const baseName = page.url === '/' ? 'index' : page.url.replace('/', '');
         if (selectedFile.type === 'html') return `${baseName}.html`;
       }
     }
-    
+
     return 'untitled';
   }, [selectedFile, siteMap]);
 
   const getFileIcon = () => {
     if (!selectedFile) return FileText;
-    
+
     if (selectedFile.type === 'global-css') return FILE_ICONS['global-css'];
     if (selectedFile.type === 'global-js') return FILE_ICONS['global-js'];
     if (selectedFile.type === 'html') return FILE_ICONS['html'];
-    
+
     return FileText;
   };
 
   const getFileColor = () => {
     if (!selectedFile) return 'text-gray-400';
-    
+
     if (selectedFile.type === 'global-css') return FILE_COLORS['global-css'];
     if (selectedFile.type === 'global-js') return FILE_COLORS['global-js'];
     if (selectedFile.type === 'html') return FILE_COLORS['html'];
-    
+
     return 'text-gray-400';
   };
 
@@ -117,8 +118,8 @@ export function EditorPanel({
     // Preview Mode - Only show the preview, no file explorer
     return (
       <div className="h-full">
-        <PreviewPanel 
-          siteMap={siteMap} 
+        <PreviewPanel
+          siteMap={siteMap}
           onPopOut={onPopOut}
           onDownload={onDownload}
           onDeploy={onDeploy}
@@ -132,11 +133,7 @@ export function EditorPanel({
   return (
     <div className="h-full flex bg-[#0e0e0e]">
       {/* File Explorer */}
-      <FileExplorer
-        siteMap={siteMap}
-        onFileSelect={handleFileSelect}
-        selectedFile={selectedFile}
-      />
+      <FileExplorer siteMap={siteMap} onFileSelect={handleFileSelect} selectedFile={selectedFile} />
 
       {/* Code Editor Area */}
       <div className="flex-1 flex flex-col bg-[#0e0e0e]">
@@ -144,8 +141,8 @@ export function EditorPanel({
         {selectedFile && (
           <div className="bg-[#1a1a1a] border-b border-[#2d2d30] flex">
             <div className="flex items-center gap-2 px-4 py-2 bg-[#0e0e0e] border-t-2 border-t-[#007acc] text-[13px] font-mono text-[#cccccc]">
-              {React.createElement(getFileIcon(), { 
-                className: `w-4 h-4 ${getFileColor()}` 
+              {React.createElement(getFileIcon(), {
+                className: `w-4 h-4 ${getFileColor()}`,
               })}
               <span>{fileName}</span>
               <span className="w-2 h-2 rounded-full bg-[#f14c4c] ml-1"></span>

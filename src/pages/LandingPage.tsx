@@ -13,14 +13,14 @@ interface LandingPageProps {
 
 export const LandingPage = memo(function LandingPage({ onAuthRequired }: LandingPageProps) {
   const navigate = useNavigate();
-  const { requireAuth, authLoading } = useAuthNavigation({ 
-    redirectOnUnauthenticated: false // Don't redirect on landing page
+  const { requireAuth, authLoading } = useAuthNavigation({
+    redirectOnUnauthenticated: false, // Don't redirect on landing page
   });
-  
+
   const {
     // Project
     createProject,
-    
+
     // Chat
     clearChat,
     clearProject,
@@ -28,28 +28,39 @@ export const LandingPage = memo(function LandingPage({ onAuthRequired }: Landing
 
   const { isCreatingProject, setCreatingProject } = useAppStore();
 
-  const handleSendMessage = useCallback(async (content: string) => {
-    if (!requireAuth(() => {})) {
-      onAuthRequired();
-      return;
-    }
+  const handleSendMessage = useCallback(
+    async (content: string) => {
+      if (!requireAuth(() => {})) {
+        onAuthRequired();
+        return;
+      }
 
-    setCreatingProject(true);
-    try {
-      // Clear any existing state
-      clearChat();
-      clearProject();
-      
-      // Create new project and navigate to it with performance tracking
-      const project = await EnhancedPerformanceTracker.measureAsync('project-creation', () => 
-        createProject(content)
-      );
-      navigate(`/project/${project.id}`);
-    } catch (error) {
-      console.error('Failed to create project:', error);
-      setCreatingProject(false);
-    }
-  }, [requireAuth, onAuthRequired, setCreatingProject, clearChat, clearProject, createProject, navigate]);
+      setCreatingProject(true);
+      try {
+        // Clear any existing state
+        clearChat();
+        clearProject();
+
+        // Create new project and navigate to it with performance tracking
+        const project = await EnhancedPerformanceTracker.measureAsync('project-creation', () =>
+          createProject(content)
+        );
+        navigate(`/project/${project.id}`);
+      } catch (error) {
+        console.error('Failed to create project:', error);
+        setCreatingProject(false);
+      }
+    },
+    [
+      requireAuth,
+      onAuthRequired,
+      setCreatingProject,
+      clearChat,
+      clearProject,
+      createProject,
+      navigate,
+    ]
+  );
 
   return (
     <div

@@ -28,9 +28,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
       <div className="space-y-6">
         {/* Description */}
         <div className="text-center">
-          <p className="text-onyx-text-secondary">
-            Create beautiful landing pages with AI
-          </p>
+          <p className="text-onyx-text-secondary">Create beautiful landing pages with AI</p>
         </div>
 
         {/* GitHub Sign In Button */}
