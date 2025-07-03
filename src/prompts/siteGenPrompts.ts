@@ -1,5 +1,3 @@
-import { SiteMap } from '../types';
-
 /**
  * System prompt for site planning - determines overall site structure
  */
@@ -69,71 +67,4 @@ Consider:
 - How should internal navigation work between pages?
 
 Create an appropriate site structure with the right pages for this specific request. Ensure all internal navigation uses proper relative URLs (e.g., "/about" not "about.html").`;
-};
-
-/**
- * Enhanced section generation prompt with site context and navigation awareness
- */
-export const getSiteAwareSectionPrompt = (
-  sectionPlan: any,
-  pagePlan: any,
-  originalPrompt: string,
-  generatedSections: any[],
-  siteContext: SiteMap
-): string => {
-  const pageLinks = siteContext.pages.map(page => 
-    `- ${page.title}: Use href="${page.url}" (e.g., href="/about" for About page)`
-  ).join('\n');
-  
-  return `
-Original Request: ${originalPrompt}
-
-Site Context:
-- Site Name: ${siteContext.siteName}
-- Site Description: ${siteContext.siteDescription}
-- Domain: ${siteContext.domain}
-- Audience: ${siteContext.audience}
-- Tone: ${siteContext.tone}
-
-Page Context:
-- Page Type: ${pagePlan.pageType}
-- Title: ${pagePlan.title}
-- Description: ${pagePlan.description}
-- URL: ${pagePlan.url || '/'}
-
-Section to Generate:
-- Type: ${sectionPlan.type}
-- Name: ${sectionPlan.name}
-- Description: ${sectionPlan.description}
-- Requirements: ${sectionPlan.requirements?.join(', ') || 'None specified'}
-- Visual Priority: ${sectionPlan.visualPriority}
-- Content Density: ${sectionPlan.contentDensity}
-
-Available Pages for Navigation:
-${pageLinks}
-
-Already Generated Sections on This Page:
-${generatedSections.length > 0 ? generatedSections.map(s => `- ${s.name}`).join('\n') : 'None yet'}
-
-Generate the HTML, CSS, and JavaScript for this section. When creating navigation or links to other pages in the site, use the proper relative URLs provided above (e.g., href="/about", href="/contact"). Ensure the section fits well with the overall site design and page purpose.
-
-IMPORTANT NAVIGATION RULES:
-- Use relative URLs for internal links (e.g., href="/about" NOT href="about.html")
-- For external links, use full URLs with target="_blank"
-- Ensure navigation is consistent with the site's structure
-- Include proper hover states and active states for navigation elements
-- Make sure all internal links point to valid pages in the site structure
-
-IMPORTANT STYLING RULES:
-- Include comprehensive CSS that will work across all pages
-- Use consistent color schemes, typography, and spacing
-- Ensure responsive design works on all device sizes
-- Include proper hover effects and transitions
-- Make sure styles don't conflict with other sections
-
-IMPORTANT FUNCTIONALITY RULES:
-- Include any necessary JavaScript for interactivity
-- Ensure scripts work properly across different pages
-- Handle navigation events appropriately
-- Include proper error handling and fallbacks`;
 };

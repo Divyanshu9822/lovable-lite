@@ -8,7 +8,7 @@ import { GenerationState, createGenerationSlice } from './slices/generationSlice
 import { EditorState, createEditorSlice } from './slices/editorSlice';
 import { ProjectsState, createProjectsSlice } from './slices/projectsSlice';
 
-export interface AppState extends 
+interface AppState extends 
   AuthState, 
   ProjectState, 
   ChatState, 

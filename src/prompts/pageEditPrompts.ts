@@ -203,7 +203,3 @@ ${section.js || ''}
 
 Please modify this section according to the user's request while maintaining the overall site design coherence and functionality. Make changes appropriate to the identified change scope (${sectionEditPlan?.changeScope || 'content'}). Consider how this section fits within the broader site context and ensure consistency with the site's design system.`;
 };
-
-// Legacy exports for backward compatibility (these are now site-aware)
-export const getEditPlanningPrompt = getSiteEditPlanningPrompt;
-export const getEditSectionPrompt = getSiteEditSectionPrompt;

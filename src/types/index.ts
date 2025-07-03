@@ -17,22 +17,10 @@ export interface GeneratedFiles {
   js: string;
 }
 
-export interface ChatState {
-  messages: Message[];
-  isLoading: boolean;
-  error: string | null;
-  currentLoadingMessageId: string | null;
-}
-
 export interface EditorFile {
   name: string;
   content: string;
   language: string;
-}
-
-export interface EditorState {
-  files: EditorFile[];
-  activeFile: string;
 }
 
 // Multi-page site types
@@ -62,7 +50,7 @@ export interface SharedComponent {
   isInEditPlan?: boolean;
 }
 
-export interface SitePage {
+interface SitePage {
   id: string;
   title: string;
   description: string;

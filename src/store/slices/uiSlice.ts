@@ -1,6 +1,6 @@
 import { StateCreator } from 'zustand';
 
-export interface DeployResult {
+interface DeployResult {
   success: boolean;
   deployUrl?: string;
   claimUrl?: string;
