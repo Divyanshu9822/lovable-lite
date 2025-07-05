@@ -1,3 +1,8 @@
+/**
+ * Authentication state management
+ * Handles GitHub OAuth and user state
+ */
+
 import { StateCreator } from 'zustand';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
@@ -58,8 +63,14 @@ export const createAuthSlice: StateCreator<AuthState> = (set, get) => ({
       if (typeof state.clearProject === 'function') {
         (state.clearProject as () => void)();
       }
-      if (typeof state.resetGenerationState === 'function') {
-        (state.resetGenerationState as () => void)();
+      if (typeof state.resetProgress === 'function') {
+        (state.resetProgress as () => void)();
+      }
+      if (typeof state.clearFiles === 'function') {
+        (state.clearFiles as () => void)();
+      }
+      if (typeof state.resetSiteState === 'function') {
+        (state.resetSiteState as () => void)();
       }
     } catch (error) {
       console.error('Sign-out error:', error);

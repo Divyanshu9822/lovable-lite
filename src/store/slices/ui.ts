@@ -1,3 +1,8 @@
+/**
+ * UI state management
+ * Handles modal visibility, toasts, loading overlays, and UI interactions
+ */
+
 import { StateCreator } from 'zustand';
 
 interface DeployResult {
@@ -8,18 +13,25 @@ interface DeployResult {
 }
 
 export interface UIState {
-  sidebarVisible: boolean;
+  // Modal states
   showAuthModal: boolean;
-  isCodeEditorCollapsed: boolean;
   showDeployResult: boolean;
-  deployResult: DeployResult | null;
-  isDeploying: boolean;
 
-  // Sidebar trigger state
+  // Sidebar states
+  sidebarVisible: boolean;
   isSidebarHovering: boolean;
+
+  // Editor states
+  isCodeEditorCollapsed: boolean;
+  viewMode: 'preview' | 'code';
+  isFullscreen: boolean;
 
   // User menu state
   isUserMenuOpen: boolean;
+
+  // Deployment states
+  isDeploying: boolean;
+  deployResult: DeployResult | null;
 
   // Loading states for various operations
   isCreatingProject: boolean;
@@ -28,23 +40,34 @@ export interface UIState {
   setSidebarVisible: (visible: boolean) => void;
   setShowAuthModal: (show: boolean) => void;
   toggleCodeEditor: () => void;
+  setViewMode: (mode: 'preview' | 'code') => void;
+  setFullscreen: (fullscreen: boolean) => void;
   setDeployment: (isDeploying: boolean, result?: DeployResult | null) => void;
   showDeployModal: (show: boolean) => void;
   setSidebarHovering: (hovering: boolean) => void;
   setUserMenuOpen: (open: boolean) => void;
   setCreatingProject: (creating: boolean) => void;
+
+  // Utility actions
+  resetUIState: () => void;
 }
 
-export const createUISlice: StateCreator<UIState> = (set, get) => ({
-  sidebarVisible: false,
+const initialState = {
   showAuthModal: false,
-  isCodeEditorCollapsed: false,
   showDeployResult: false,
-  deployResult: null,
-  isDeploying: false,
+  sidebarVisible: false,
   isSidebarHovering: false,
+  isCodeEditorCollapsed: false,
+  viewMode: 'preview' as const,
+  isFullscreen: false,
   isUserMenuOpen: false,
+  isDeploying: false,
+  deployResult: null,
   isCreatingProject: false,
+};
+
+export const createUISlice: StateCreator<UIState> = (set, get) => ({
+  ...initialState,
 
   setSidebarVisible: (visible: boolean) => {
     set({ sidebarVisible: visible });
@@ -56,6 +79,14 @@ export const createUISlice: StateCreator<UIState> = (set, get) => ({
 
   toggleCodeEditor: () => {
     set((state) => ({ isCodeEditorCollapsed: !state.isCodeEditorCollapsed }));
+  },
+
+  setViewMode: (mode: 'preview' | 'code') => {
+    set({ viewMode: mode });
+  },
+
+  setFullscreen: (fullscreen: boolean) => {
+    set({ isFullscreen: fullscreen });
   },
 
   setDeployment: (isDeploying: boolean, result?: DeployResult | null) => {
@@ -80,5 +111,9 @@ export const createUISlice: StateCreator<UIState> = (set, get) => ({
 
   setCreatingProject: (creating: boolean) => {
     set({ isCreatingProject: creating });
+  },
+
+  resetUIState: () => {
+    set({ ...initialState });
   },
 });

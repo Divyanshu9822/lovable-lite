@@ -55,7 +55,9 @@ function AppContent() {
     clearChat,
 
     // Generation
-    resetGenerationState,
+    resetProgress,
+    clearFiles,
+    resetSiteState,
   } = useAppStore();
 
   const isWorkspaceView = location.pathname.startsWith('/project/');
@@ -69,7 +71,9 @@ function AppContent() {
     const { setCreatingProject } = useAppStore.getState();
     clearChat();
     clearProject();
-    resetGenerationState();
+    resetProgress();
+    clearFiles();
+    resetSiteState();
     setCreatingProject(false);
     navigate('/');
     setSidebarVisible(false);
@@ -87,7 +91,9 @@ function AppContent() {
     if (projectId !== currentProjectId) {
       clearChat();
       clearProject();
-      resetGenerationState();
+      resetProgress();
+      clearFiles();
+      resetSiteState();
       navigate(`/project/${projectId}`);
     }
     setSidebarVisible(false);

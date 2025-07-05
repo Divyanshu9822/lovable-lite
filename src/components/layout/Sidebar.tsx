@@ -25,7 +25,7 @@ export function Sidebar({
     user,
     signOut,
     // Projects state
-    projects,
+    userProjects,
     isLoadingProjects,
     deletingProjectId,
     projectToDelete,
@@ -121,7 +121,7 @@ export function Sidebar({
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="w-5 h-5 animate-spin text-onyx-text-secondary" />
                 </div>
-              ) : projects.length === 0 ? (
+              ) : userProjects.length === 0 ? (
                 <div className="text-center py-8">
                   <MessageSquare className="w-8 h-8 text-onyx-text-disabled mx-auto mb-3" />
                   <p className="text-sm text-onyx-text-secondary">No chats yet</p>
@@ -131,7 +131,7 @@ export function Sidebar({
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {projects.map((project) => (
+                  {userProjects.map((project) => (
                     <div
                       key={project.id}
                       className={`relative group rounded-lg transition-colors ${

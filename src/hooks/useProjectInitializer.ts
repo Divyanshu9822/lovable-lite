@@ -37,14 +37,16 @@ export function useProjectInitializer() {
       initializationRef.current = true;
       loadingProjectRef.current = projectId;
 
-      const { resetGenerationState, clearChat } = useAppStore.getState();
+      const { resetProgress, clearFiles, resetSiteState, clearChat } = useAppStore.getState();
 
       const currentMessages = useAppStore.getState().messages;
       if (currentMessages.length === 0) {
         clearChat();
       }
 
-      resetGenerationState();
+      resetProgress();
+      clearFiles();
+      resetSiteState();
 
       initializeProject(projectId)
         .then(async () => {

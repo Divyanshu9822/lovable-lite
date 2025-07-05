@@ -70,8 +70,8 @@ export function EditorAndPreviewPanel({
   const editorLanguage = useMemo(() => {
     if (!selectedFile) return 'text';
 
-    if (selectedFile.type.includes('css')) return 'css';
-    if (selectedFile.type.includes('js')) return 'javascript';
+    if (selectedFile.type === 'global-css' || selectedFile.type === 'css') return 'css';
+    if (selectedFile.type === 'global-js' || selectedFile.type === 'js') return 'javascript';
     if (selectedFile.type === 'html') return 'html';
     return 'text';
   }, [selectedFile]);

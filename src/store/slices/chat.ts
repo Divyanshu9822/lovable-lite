@@ -1,3 +1,8 @@
+/**
+ * Chat state management
+ * Handles chat messages, input, and status for the AI conversation interface
+ */
+
 import { StateCreator } from 'zustand';
 import { Message } from '../../types';
 
@@ -13,13 +18,23 @@ export interface ChatState {
   setLoading: (loading: boolean, messageId?: string) => void;
   setError: (error: string | null) => void;
   clearChat: () => void;
+
+  // Utility actions
+  getLastMessage: () => Message | null;
+  getMessageById: (messageId: string) => Message | null;
+  removeMessage: (messageId: string) => void;
+  resetChatState: () => void;
 }
 
-export const createChatSlice: StateCreator<ChatState> = (set) => ({
+const initialState = {
   messages: [],
   isLoading: false,
   error: null,
   currentLoadingMessageId: null,
+};
+
+export const createChatSlice: StateCreator<ChatState> = (set, get) => ({
+  ...initialState,
 
   addMessage: (message: Message) => {
     set((state) => {
@@ -61,11 +76,26 @@ export const createChatSlice: StateCreator<ChatState> = (set) => ({
   },
 
   clearChat: () => {
-    set({
-      messages: [],
-      isLoading: false,
-      error: null,
-      currentLoadingMessageId: null,
-    });
+    set({ ...initialState });
+  },
+
+  getLastMessage: () => {
+    const { messages } = get();
+    return messages.length > 0 ? messages[messages.length - 1] : null;
+  },
+
+  getMessageById: (messageId: string) => {
+    const { messages } = get();
+    return messages.find((msg) => msg.id === messageId) || null;
+  },
+
+  removeMessage: (messageId: string) => {
+    set((state) => ({
+      messages: state.messages.filter((msg) => msg.id !== messageId),
+    }));
+  },
+
+  resetChatState: () => {
+    set({ ...initialState });
   },
 });

@@ -15,10 +15,10 @@ export function useWorkspaceSync() {
   const hasGeneratedSite = siteMap !== null;
 
   useEffect(() => {
-    if ((hasSiteMap || hasGeneratedSite) && getComposedSiteFiles) {
+    if ((hasSiteMap || hasGeneratedSite) && getComposedSiteFiles && siteMap) {
       const fetchComposedSiteFiles = async () => {
         try {
-          const files = await getComposedSiteFiles();
+          const files = await getComposedSiteFiles(siteMap);
           setSiteFiles(files);
         } catch (error) {
           console.error('Error fetching composed site files:', error);
@@ -27,7 +27,7 @@ export function useWorkspaceSync() {
 
       fetchComposedSiteFiles();
     }
-  }, [hasSiteMap, hasGeneratedSite, getComposedSiteFiles, setSiteFiles]);
+  }, [hasSiteMap, hasGeneratedSite, getComposedSiteFiles, setSiteFiles, siteMap]);
 
   return {
     hasGeneratedSite,
