@@ -1,18 +1,22 @@
-import { SiteMap, SharedComponent } from '../../types';
-import { createContentGenerator } from '../llm/geminiClient';
-import { runWithRetries } from '../../utils/retryWithLimit';
-import { formatCode } from '../../utils/codeFormatter';
+import { SiteMap, SharedComponent } from '../../../types';
+import { createContentGenerator } from '../../llm/geminiClient';
+import { runWithRetries } from '../../infrastructure/retry';
+import { validateSiteMap } from '../../infrastructure/validation';
+import { isApiKeyError } from '../../infrastructure/errors';
+import { formatCode } from '../../../utils/codeFormatter';
 import {
   SHARED_NAVBAR_SYSTEM_PROMPT,
   SHARED_FOOTER_SYSTEM_PROMPT,
   getSharedNavbarPrompt,
   getSharedFooterPrompt,
-} from '../../prompts/sharedComponentPrompts';
+} from '../../../prompts/sharedComponentPrompts';
 
 /**
  * Generates a shared navbar component for the site
  */
 export async function generateSharedNavbar(siteMap: SiteMap): Promise<SharedComponent> {
+  validateSiteMap(siteMap);
+
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(SHARED_NAVBAR_SYSTEM_PROMPT);
@@ -48,7 +52,7 @@ export async function generateSharedNavbar(siteMap: SiteMap): Promise<SharedComp
         console.warn(`Error generating shared navbar (attempt ${attempt}/${maxAttempts}):`, error);
       },
       errorFilter: (error) => {
-        return !error.message.includes('API key');
+        return !isApiKeyError(error);
       },
       onFailure: (error, attempts) => {
         console.error(`Failed to generate shared navbar after ${attempts} attempts:`, error);
@@ -116,6 +120,8 @@ export async function generateSharedNavbar(siteMap: SiteMap): Promise<SharedComp
  * Generates a shared footer component for the site
  */
 export async function generateSharedFooter(siteMap: SiteMap): Promise<SharedComponent> {
+  validateSiteMap(siteMap);
+
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(SHARED_FOOTER_SYSTEM_PROMPT);
@@ -151,7 +157,7 @@ export async function generateSharedFooter(siteMap: SiteMap): Promise<SharedComp
         console.warn(`Error generating shared footer (attempt ${attempt}/${maxAttempts}):`, error);
       },
       errorFilter: (error) => {
-        return !error.message.includes('API key');
+        return !isApiKeyError(error);
       },
       onFailure: (error, attempts) => {
         console.error(`Failed to generate shared footer after ${attempts} attempts:`, error);

@@ -7,10 +7,10 @@ import {
   SectionPlan,
   PagePlan,
 } from '../../types';
-import { generatePagePlan, generateSection } from '../../services/core/pageGenerationService';
-import { generateSitePlan } from '../../services/core/sitePlanningService';
-import { composeSite } from '../../services/core/siteCompositionService';
-import { identifyEditTargets, executeEditPlan } from '../../services/core/siteEditService';
+import { generatePagePlan, generateSection } from '../../services/core';
+import { composeSite } from '../../services/core';
+import { identifyEditTargets, executeEditPlan } from '../../services/core';
+import { SiteGenerationOrchestrator } from '../../services/core';
 import {
   parseSectionsFromFiles,
   hasPlaceholders,
@@ -313,135 +313,36 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
   },
 
   generateSite: async (prompt: string) => {
-    set({
-      isGeneratingSite: true,
-      siteProgress: {
-        stage: 'planning',
-        currentPage: null,
-        currentSection: null,
-        completedPages: [],
-        totalPages: 0,
-        currentPageProgress: { current: 0, total: 0 },
-      },
-    });
-
     try {
-      // Step 1: Generate site plan (now includes shared components)
-      set({
-        siteProgress: {
-          stage: 'shared-components',
-          currentPage: null,
-          currentSection: 'Generating shared navigation and footer...',
-          completedPages: [],
-          totalPages: 0,
-          currentPageProgress: { current: 0, total: 0 },
-          sharedComponentsProgress: {
-            current: 0,
-            total: 2,
-            currentComponent: 'navbar',
-          },
-        },
+      // Use the SiteGenerationOrchestrator with dependency injection
+      await SiteGenerationOrchestrator.executeSiteGenerationFlow(prompt, {
+        setSiteProgress: (progress) =>
+          set({
+            siteProgress: {
+              ...progress,
+              currentPage: progress.currentPage ?? null,
+              currentSection: progress.currentSection ?? null,
+              sharedComponentsProgress: progress.sharedComponentsProgress
+                ? {
+                    ...progress.sharedComponentsProgress,
+                    currentComponent: progress.sharedComponentsProgress.currentComponent as
+                      | 'navbar'
+                      | 'footer'
+                      | undefined,
+                  }
+                : undefined,
+            },
+          }),
+        setSiteMap: (siteMap) => set({ siteMap }),
+        setSiteFiles: (files) => set({ siteFiles: files }),
+        setIsGeneratingSite: (isGenerating) => set({ isGeneratingSite: isGenerating }),
+        setSelectedFile: (file) => set({ selectedFile: file }),
+        planAllPages: get().planAllPages,
+        generateAllPageSections: get().generateAllPageSections,
+        saveProjectToStorage: get().saveProjectToStorage,
       });
-
-      const siteMap = await generateSitePlan(prompt);
-
-      set({
-        siteMap,
-        siteProgress: {
-          stage: 'pages',
-          currentPage: null,
-          currentSection: null,
-          completedPages: [],
-          totalPages: siteMap.pages.length,
-          currentPageProgress: { current: 0, total: 0 },
-          sharedComponentsProgress: {
-            current: 2,
-            total: 2,
-          },
-        },
-      });
-
-      // Step 2: Plan all pages first
-      const pagesWithPlans = await get().planAllPages(siteMap, prompt);
-
-      // Step 3: Initialize all pages with their planned sections immediately
-      set((state) => {
-        if (!state.siteMap) return state;
-
-        const updatedPages = state.siteMap.pages.map((page) => {
-          const pageWithPlan = pagesWithPlans.find((p) => p.id === page.id);
-          if (pageWithPlan && pageWithPlan.plan.sections) {
-            const initialSections: Section[] = pageWithPlan.plan.sections.map(
-              (sectionPlan: SectionPlan) => ({
-                id: sectionPlan.id,
-                type: sectionPlan.type,
-                name: sectionPlan.name,
-                html: '',
-                css: '',
-                js: '',
-                isGenerated: false,
-                isGenerating: false,
-              })
-            );
-
-            return {
-              ...page,
-              sections: initialSections,
-            };
-          }
-          return page;
-        });
-
-        return {
-          siteMap: {
-            ...state.siteMap,
-            pages: updatedPages,
-          },
-        };
-      });
-
-      // Step 4: Generate sections for each planned page
-      const pagesWithContent = await get().generateAllPageSections(pagesWithPlans, prompt);
-
-      // Step 5: Update site map with generated content
-      const completedSiteMap = {
-        ...siteMap,
-        pages: pagesWithContent,
-      };
-
-      set({
-        siteMap: completedSiteMap,
-        selectedFile: { type: 'html', pageId: completedSiteMap.pages[0]?.id },
-        siteProgress: {
-          stage: 'complete',
-          currentPage: null,
-          currentSection: null,
-          completedPages: completedSiteMap.pages.map((p) => p.id),
-          totalPages: completedSiteMap.pages.length,
-          currentPageProgress: { current: 0, total: 0 },
-        },
-        isGeneratingSite: false,
-      });
-
-      // Step 6: Compose files for editor and preview
-      const composedFiles = await get().getComposedSiteFiles();
-      set({ siteFiles: composedFiles });
-
-      // Step 7: Save to storage - this is the key fix!
-      await get().saveProjectToStorage();
     } catch (error) {
       console.error('Error generating site:', error);
-      set({
-        isGeneratingSite: false,
-        siteProgress: {
-          stage: 'planning',
-          currentPage: null,
-          currentSection: null,
-          completedPages: [],
-          totalPages: 0,
-          currentPageProgress: { current: 0, total: 0 },
-        },
-      });
       throw error;
     }
   },

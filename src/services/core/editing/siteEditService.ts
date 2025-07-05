@@ -1,15 +1,17 @@
-import { SiteMap, Section, EditPlan } from '../../types';
-import { formatCode } from '../../utils/codeFormatter';
-import { createContentGenerator } from '../llm/geminiClient';
-import { runWithRetries } from '../../utils/retryWithLimit';
-import { MAX_PARALLEL_LLM_REQUESTS } from '../../config/constants';
+import { SiteMap, Section, EditPlan } from '../../../types';
+import { formatCode } from '../../../utils/codeFormatter';
+import { createContentGenerator } from '../../llm/geminiClient';
+import { runWithRetries } from '../../infrastructure/retry';
+import { validatePrompt, validateSiteMap } from '../../infrastructure/validation';
+import { isApiKeyError } from '../../infrastructure/errors';
+import { MAX_PARALLEL_LLM_REQUESTS } from '../../../config/constants';
 import {
   EDIT_PLANNING_SYSTEM_PROMPT,
   SECTION_EDIT_SYSTEM_PROMPT,
   getSiteEditPlanningPrompt,
   getSiteEditSectionPrompt,
-} from '../../prompts/pageEditPrompts';
-import { wrapSectionCode } from '../../utils/sectionPlaceholders';
+} from '../../../prompts/pageEditPrompts';
+import { wrapSectionCode } from '../../../utils/sectionPlaceholders';
 
 /**
  * Analyzes user edit request and identifies which sections need to be modified across the entire site.
@@ -19,6 +21,9 @@ import { wrapSectionCode } from '../../utils/sectionPlaceholders';
  * @returns Promise resolving to an edit plan with target sections across pages
  */
 export async function identifyEditTargets(userPrompt: string, siteMap: SiteMap): Promise<EditPlan> {
+  validatePrompt(userPrompt);
+  validateSiteMap(siteMap);
+
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(EDIT_PLANNING_SYSTEM_PROMPT);
@@ -82,6 +87,9 @@ export async function regenerateSection(
   pageId: string,
   editPlan: EditPlan
 ): Promise<{ html: string; css: string; js: string; changeLog: string[] }> {
+  validatePrompt(userPrompt);
+  validateSiteMap(siteMap);
+
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(SECTION_EDIT_SYSTEM_PROMPT);
@@ -133,7 +141,7 @@ export async function regenerateSection(
         );
       },
       errorFilter: (error) => {
-        return !error.message.includes('API key');
+        return !isApiKeyError(error);
       },
       onFailure: (error, attempts) => {
         console.error(`Failed to edit section ${section.name} after ${attempts} attempts:`, error);
@@ -163,6 +171,9 @@ export async function executeEditPlan(
   siteMap: SiteMap,
   updateProgress: (sectionId: string, status: 'editing' | 'updated' | 'failed') => void
 ): Promise<Map<string, { html: string; css: string; js: string }>> {
+  validatePrompt(userPrompt);
+  validateSiteMap(siteMap);
+
   const results = new Map<string, { html: string; css: string; js: string }>();
 
   const editPlan = await identifyEditTargets(userPrompt, siteMap);

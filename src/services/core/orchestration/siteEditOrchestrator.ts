@@ -1,21 +1,34 @@
-import { useAppStore } from '../../store';
-import { Message } from '../../types';
+import { SiteMap, Message } from '../../../types';
+import { createErrorMessage } from '../../infrastructure/errors';
+import { validatePrompt, validateSiteMap } from '../../infrastructure/validation';
 
-export class ChatFlowService {
+export interface SiteEditDependencies {
+  editSiteByPrompt: (
+    prompt: string
+  ) => Promise<{ affectedPages: string[]; changeDescription: string }>;
+  isEditing: boolean;
+}
+
+/**
+ * Orchestrates the complete site edit flow.
+ * Manages site-wide editing with proper state management and progress tracking.
+ */
+export class SiteEditOrchestrator {
   /**
-   * Orchestrates the complete site edit flow.
-   * Manages site-wide editing with proper state management and progress tracking.
+   * Executes the site edit flow with dependency injection
    * @param prompt - The user prompt to edit the site
+   * @param dependencies - Injected dependencies for editing operations
    */
   static async executeSiteEditFlow(
-    prompt: string
+    prompt: string,
+    dependencies: SiteEditDependencies
   ): Promise<{ affectedPages: string[]; changeDescription: string }> {
-    const store = useAppStore.getState();
-
     try {
-      const editResult = await store.editSiteByPrompt(prompt);
+      validatePrompt(prompt);
 
-      await this.waitForSiteEditCompletion();
+      const editResult = await dependencies.editSiteByPrompt(prompt);
+
+      await this.waitForSiteEditCompletion(dependencies);
 
       return editResult;
     } catch (error) {
@@ -26,18 +39,16 @@ export class ChatFlowService {
 
   /**
    * Wait for site edit to complete.
-   * Polls the store state until editing is finished or times out.
-   * @returns Promise that resolves when edit completes
+   * Polls the dependencies state until editing is finished or times out.
    */
-  private static waitForSiteEditCompletion(): Promise<void> {
+  private static waitForSiteEditCompletion(dependencies: SiteEditDependencies): Promise<void> {
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
         reject(new Error('Site edit timeout'));
       }, 300000); // 5 minutes for site edits
 
       const checkEdit = () => {
-        const state = useAppStore.getState();
-        if (!state.isEditing) {
+        if (!dependencies.isEditing) {
           clearTimeout(timeout);
           resolve();
         } else {
@@ -52,19 +63,12 @@ export class ChatFlowService {
   /**
    * Create success message for site edit.
    * Builds a formatted success message for site edit operations with change details.
-   * @param editResult - The result of the site edit operation
-   * @returns Formatted edit success message object
    */
-  static createSiteEditSuccessMessage(editResult: {
-    affectedPages: string[];
-    changeDescription: string;
-  }): Message {
-    const state = useAppStore.getState();
-    const siteMap = state.siteMap;
-
-    if (!siteMap) {
-      throw new Error('No site map available');
-    }
+  static createSiteEditSuccessMessage(
+    editResult: { affectedPages: string[]; changeDescription: string },
+    siteMap: SiteMap
+  ): Message {
+    validateSiteMap(siteMap);
 
     const affectedPageNames = editResult.affectedPages.map((pageId) => {
       const page = siteMap.pages.find((p) => p.id === pageId);
@@ -92,13 +96,8 @@ export class ChatFlowService {
    */
   private static getUpdatedSectionsFromPages(
     affectedPageIds: string[],
-    siteMap: {
-      pages: Array<{
-        id: string;
-        sections?: Array<{ id: string; name: string; isGenerated?: boolean }>;
-      }>;
-    }
-  ) {
+    siteMap: SiteMap
+  ): Array<{ id: string; name: string }> {
     const updatedSections: Array<{ id: string; name: string }> = [];
 
     affectedPageIds.forEach((pageId) => {
@@ -121,15 +120,8 @@ export class ChatFlowService {
   /**
    * Create error message.
    * Builds a formatted error message from an error object.
-   * @param error - The error that occurred
-   * @returns Formatted error message object
    */
   static createErrorMessage(error: Error): Message {
-    return {
-      id: (Date.now() + 1).toString(),
-      type: 'assistant',
-      content: error.message || 'An error occurred while processing your request.',
-      timestamp: new Date(),
-    };
+    return createErrorMessage(error);
   }
 }

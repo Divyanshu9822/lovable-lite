@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
 import { useAuthNavigation } from './useAuthNavigation';
 import { Message } from '../types';
-import { ChatFlowService } from '../services/core/chatFlowService';
+import { SiteEditOrchestrator, SiteGenerationOrchestrator } from '../services/core';
 
 /**
  * Hook that manages chat flow functionality including message sending and generation workflows.
@@ -102,14 +102,10 @@ export function useChatFlow() {
           }
         }
 
-        // Create success message with site map
-        const successMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          type: 'assistant',
-          content: `✅ Site generated successfully!\n\nCreated ${finalSiteMap?.pages.length || 0} pages for your ${finalSiteMap?.siteName || 'website'}. You can now preview each page and edit the content using the file explorer.`,
-          timestamp: new Date(),
-          siteMap: finalSiteMap || undefined,
-        };
+        // Create success message with site map using the orchestrator
+        const successMessage = SiteGenerationOrchestrator.createSiteGenerationSuccessMessage(
+          finalSiteMap!
+        );
 
         // Update the processing message with the success content
         const { updateMessage } = useAppStore.getState();
@@ -121,7 +117,7 @@ export function useChatFlow() {
 
         setLoading(false);
       } catch (error) {
-        const errorMessage = ChatFlowService.createErrorMessage(
+        const errorMessage = SiteGenerationOrchestrator.createErrorMessage(
           error instanceof Error
             ? error
             : new Error('An error occurred while generating your site.')
@@ -172,10 +168,17 @@ export function useChatFlow() {
 
       try {
         // Start the edit process (this will automatically save to storage)
-        const editResult = await ChatFlowService.executeSiteEditFlow(content);
+        const store = useAppStore.getState();
+        const editResult = await SiteEditOrchestrator.executeSiteEditFlow(content, {
+          editSiteByPrompt: store.editSiteByPrompt,
+          isEditing: store.isEditing,
+        });
 
         // Create success message with edit details
-        const successMessage = ChatFlowService.createSiteEditSuccessMessage(editResult);
+        const successMessage = SiteEditOrchestrator.createSiteEditSuccessMessage(
+          editResult,
+          store.siteMap!
+        );
 
         // Update the edit message with success content
         updateMessage(editMessageId, {
@@ -187,7 +190,7 @@ export function useChatFlow() {
 
         setLoading(false);
       } catch (error) {
-        const errorMessage = ChatFlowService.createErrorMessage(
+        const errorMessage = SiteEditOrchestrator.createErrorMessage(
           error instanceof Error
             ? error
             : new Error('An error occurred while processing your edits.')

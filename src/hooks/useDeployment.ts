@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useAppStore } from '../store';
 import { deployToNetlify } from '../services/deployment/netlify';
-import { createSiteZipStructure } from '../services/core/siteCompositionService';
+import { createSiteZipStructure } from '../services/core';
 
 /**
  * Hook to handle deployment operations for multi-page sites.

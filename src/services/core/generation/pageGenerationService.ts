@@ -1,11 +1,16 @@
-import { PagePlan, SectionPlan, SectionType, Section } from '../../types';
-import { createContentGenerator } from '../llm/geminiClient';
-import { runWithRetries } from '../../utils/retryWithLimit';
-import { PAGE_PLANNING_SYSTEM_PROMPT, getPagePlanningPrompt } from '../../prompts/pageGenPrompts';
+import { PagePlan, SectionPlan, SectionType, Section } from '../../../types';
+import { createContentGenerator } from '../../llm/geminiClient';
+import { runWithRetries } from '../../infrastructure/retry';
+import { validatePrompt, validateGeneratedContent } from '../../infrastructure/validation';
+import { isApiKeyError } from '../../infrastructure/errors';
+import {
+  PAGE_PLANNING_SYSTEM_PROMPT,
+  getPagePlanningPrompt,
+} from '../../../prompts/pageGenPrompts';
 import {
   SECTION_GENERATION_SYSTEM_PROMPT,
   getSectionGenerationPrompt,
-} from '../../prompts/pageGenPrompts';
+} from '../../../prompts/pageGenPrompts';
 
 /**
  * Analyzes user requirements and generates a structured page plan with sections.
@@ -36,6 +41,8 @@ export async function generatePagePlan(
     pageType: string;
   }
 ): Promise<PagePlan> {
+  validatePrompt(prompt);
+
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(PAGE_PLANNING_SYSTEM_PROMPT);
@@ -122,7 +129,7 @@ export async function generatePagePlan(
         console.warn(`Error generating page plan (attempt ${attempt}/${maxAttempts}):`, error);
       },
       errorFilter: (error) => {
-        return !error.message.includes('API key');
+        return !isApiKeyError(error);
       },
     }
   );
@@ -143,6 +150,8 @@ export async function generateSection(
   originalPrompt: string,
   generatedSections: Section[] = []
 ): Promise<{ html: string; css: string; js: string }> {
+  validatePrompt(originalPrompt);
+
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(SECTION_GENERATION_SYSTEM_PROMPT);
@@ -158,9 +167,7 @@ export async function generateSection(
 
       const parsedResponse = JSON.parse(responseText);
 
-      if (!parsedResponse.html) {
-        throw new Error('Invalid section response format: missing HTML');
-      }
+      validateGeneratedContent(parsedResponse);
 
       return {
         html: parsedResponse.html,
@@ -176,7 +183,7 @@ export async function generateSection(
         );
       },
       errorFilter: (error) => {
-        return !error.message.includes('API key');
+        return !isApiKeyError(error);
       },
       onFailure: (error, attempts) => {
         console.error(

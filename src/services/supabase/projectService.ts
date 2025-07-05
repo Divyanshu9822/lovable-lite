@@ -1,7 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import { Project, ProjectSummary, SiteMap, MultiPageFiles } from '../../types';
 import { StorageService } from './storageService';
-import { convertToStorageFormat, convertFromStorageFormat } from '../core/siteCompositionService';
+import { convertToStorageFormat, convertFromStorageFormat } from '../core';
 
 export class ProjectService {
   /**

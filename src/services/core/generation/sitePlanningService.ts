@@ -1,13 +1,19 @@
-import { SiteMap } from '../../types';
-import { createContentGenerator } from '../llm/geminiClient';
-import { runWithRetries } from '../../utils/retryWithLimit';
-import { SITE_PLANNING_SYSTEM_PROMPT, getSitePlanningPrompt } from '../../prompts/siteGenPrompts';
+import { SiteMap } from '../../../types';
+import { createContentGenerator } from '../../llm/geminiClient';
+import { runWithRetries } from '../../infrastructure/retry';
+import { validatePrompt } from '../../infrastructure/validation';
+import {
+  SITE_PLANNING_SYSTEM_PROMPT,
+  getSitePlanningPrompt,
+} from '../../../prompts/siteGenPrompts';
 import { generateSharedNavbar, generateSharedFooter } from './sharedComponentService';
 
 /**
  * Analyzes user requirements and generates a complete site structure with shared components
  */
 export async function generateSitePlan(prompt: string): Promise<SiteMap> {
+  validatePrompt(prompt);
+
   return runWithRetries(
     async () => {
       const generateContent = createContentGenerator(SITE_PLANNING_SYSTEM_PROMPT);

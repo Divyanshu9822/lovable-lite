@@ -1,11 +1,14 @@
-import { SiteMap, MultiPageFiles, ProjectFiles } from '../../types';
-import { formatCode } from '../../utils/codeFormatter';
-import { wrapSectionCode } from '../../utils/sectionPlaceholders';
+import { SiteMap, MultiPageFiles, ProjectFiles } from '../../../types';
+import { formatCode } from '../../../utils/codeFormatter';
+import { wrapSectionCode } from '../../../utils/sectionPlaceholders';
+import { validateSiteMap } from '../../infrastructure/validation';
 
 /**
  * Composes a complete site from the site map with proper styling and navigation
  */
 export async function composeSite(siteMap: SiteMap): Promise<MultiPageFiles> {
+  validateSiteMap(siteMap);
+
   const pages: { [pageId: string]: { html: string; css: string; js: string } } = {};
 
   // Collect all CSS and JS from all pages for complete styling (with placeholders)
@@ -247,6 +250,8 @@ export function convertToStorageFormat(
   multiPageFiles: MultiPageFiles,
   siteMap: SiteMap
 ): ProjectFiles {
+  validateSiteMap(siteMap);
+
   const pages: { [fileName: string]: string } = {};
 
   // Convert page IDs to filenames
@@ -270,6 +275,8 @@ export function convertFromStorageFormat(
   projectFiles: ProjectFiles,
   siteMap: SiteMap
 ): MultiPageFiles {
+  validateSiteMap(siteMap);
+
   const pages: { [pageId: string]: { html: string; css: string; js: string } } = {};
 
   // Convert filenames back to page IDs
@@ -322,24 +329,4 @@ function getPageIdFromFileName(fileName: string, siteMap: SiteMap): string | nul
 
   const page = siteMap.pages.find((p) => p.url === url);
   return page?.id || null;
-}
-
-/**
- * Creates a ZIP-ready file structure for sites with proper file names
- */
-export function createSiteZipStructure(siteFiles: MultiPageFiles): { [fileName: string]: string } {
-  const zipFiles: { [fileName: string]: string } = {};
-
-  // Add global files with complete styling and functionality
-  zipFiles['style.css'] = siteFiles.globalStyles;
-  zipFiles['script.js'] = siteFiles.globalScripts;
-
-  // Add page files with proper naming
-  Object.entries(siteFiles.pages).forEach(([pageId, pageFiles], index) => {
-    // Find the corresponding page in the site map to get the URL
-    const fileName = index === 0 ? 'index.html' : `${pageId}.html`;
-    zipFiles[fileName] = pageFiles.html;
-  });
-
-  return zipFiles;
 }
