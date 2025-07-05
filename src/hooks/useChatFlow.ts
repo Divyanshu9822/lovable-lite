@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
 import { useAuthNavigation } from './useAuthNavigation';
@@ -28,23 +28,11 @@ export function useChatFlow() {
     currentLoadingMessageId,
 
     // Site
-    siteMap,
-    isGeneratingSite,
-    siteProgress,
     generateSite,
     hasGeneratedSite,
     isEditing,
     editProgress,
   } = useAppStore();
-
-  const siteState = useMemo(
-    () => ({
-      siteMap,
-      isGeneratingSite,
-      siteProgress,
-    }),
-    [siteMap, isGeneratingSite, siteProgress]
-  );
 
   /**
    * Starts site generation with storage integration
@@ -300,7 +288,6 @@ export function useChatFlow() {
   return {
     sendMessage,
     startGenerationWithPrompt,
-    siteState,
     currentLoadingMessageId,
 
     // Site specific
