@@ -1,6 +1,7 @@
-import React, { useRef, useEffect, memo } from 'react';
-import { MessageBubble } from './MessageBubble';
+import React, { memo } from 'react';
+import { ChatMessages } from './ChatMessages';
 import { ChatInput } from './ChatInput';
+import { useChatPanel } from '../../hooks/useChatPanel';
 import { Message, MultiPageGenerationProgress } from '../../types';
 
 interface ChatPanelProps {
@@ -43,12 +44,7 @@ export const ChatPanel = memo(function ChatPanel({
   onAuthRequired,
   onRegenerateSection,
 }: ChatPanelProps) {
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  // Auto-scroll to bottom when messages change
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  const { messagesEndRef } = useChatPanel(messages);
 
   return (
     <div
@@ -57,74 +53,17 @@ export const ChatPanel = memo(function ChatPanel({
       } overflow-hidden transition-all duration-300 ease-in-out absolute left-0 top-0 bottom-0 z-10 bg-onyx-surface border-r border-onyx-border`}
     >
       <div className="flex flex-col h-full">
-        {/* Scrollable chat area */}
-        <div className="flex-1 overflow-y-auto">
-          <div className="p-6 space-y-6 bg-onyx-bg-primary">
-            {messages.map((message) => {
-              const shouldShowSiteProgress = message.id === currentLoadingMessageId && siteProgress;
-              const shouldShowEditProgress =
-                message.id === currentLoadingMessageId && isEditing && editProgress;
-
-              return (
-                <MessageBubble
-                  key={message.id}
-                  message={message}
-                  siteProgress={shouldShowSiteProgress ? siteProgress : undefined}
-                  editProgress={shouldShowEditProgress ? editProgress : undefined}
-                  isEditing={shouldShowEditProgress}
-                  onRegenerateSection={onRegenerateSection}
-                />
-              );
-            })}
-
-            {/* Loading indicator */}
-            {isLoading && !currentLoadingMessageId && (
-              <div className="flex justify-start">
-                <div className="flex items-start gap-3 max-w-full w-full">
-                  <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 bg-onyx-text-secondary rounded-full animate-bounce"></div>
-                      <div
-                        className="w-2 h-2 bg-onyx-text-secondary rounded-full animate-bounce"
-                        style={{ animationDelay: '0.1s' }}
-                      ></div>
-                      <div
-                        className="w-2 h-2 bg-onyx-text-secondary rounded-full animate-bounce"
-                        style={{ animationDelay: '0.2s' }}
-                      ></div>
-                      <span className="ml-2 text-onyx-text-secondary text-sm">
-                        {hasMessages
-                          ? 'Processing your changes...'
-                          : 'Generating your web application...'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Placeholder loading message */}
-            {currentLoadingMessageId && !messages.some((m) => m.id === currentLoadingMessageId) && (
-              <div className="flex justify-start">
-                <div className="flex items-start gap-3 max-w-full w-full">
-                  <MessageBubble
-                    message={{
-                      id: currentLoadingMessageId,
-                      type: 'assistant',
-                      content: '',
-                      timestamp: new Date(),
-                    }}
-                    siteProgress={siteProgress}
-                    editProgress={editProgress}
-                    isEditing={isEditing}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div ref={messagesEndRef} />
-          </div>
-        </div>
+        <ChatMessages
+          messages={messages}
+          isLoading={isLoading}
+          currentLoadingMessageId={currentLoadingMessageId}
+          siteProgress={siteProgress}
+          editProgress={editProgress}
+          isEditing={isEditing}
+          hasMessages={hasMessages}
+          onRegenerateSection={onRegenerateSection}
+          messagesEndRef={messagesEndRef}
+        />
 
         {/* Bottom Chat Input */}
         <div className="flex-shrink-0 border-t border-onyx-border bg-onyx-bg-primary">

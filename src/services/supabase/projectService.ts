@@ -1,24 +1,14 @@
 import { supabase } from '../../lib/supabase';
-import {
-  Project,
-  ProjectSummary,
-  GeneratedFiles,
-  PagePlan,
-  SiteMap,
-  MultiPageFiles,
-} from '../../types';
+import { Project, ProjectSummary, SiteMap, MultiPageFiles } from '../../types';
 import { StorageService } from './storageService';
 import { convertToStorageFormat, convertFromStorageFormat } from '../core/siteCompositionService';
 
 export class ProjectService {
   /**
-   * Creates a new project with storage integration
+   * Creates a minimal project for navigation purposes only
+   * This will be replaced with storage project during generation
    */
-  static async createProject(
-    prompt: string,
-    files?: GeneratedFiles,
-    plan?: PagePlan
-  ): Promise<Project> {
+  static async createProject(prompt: string): Promise<Project> {
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -27,25 +17,16 @@ export class ProjectService {
       throw new Error('User must be authenticated to create a project');
     }
 
-    // For backward compatibility, handle both old GeneratedFiles and new SiteMap
-    let projectData: Partial<Project> = {
-      user_id: user.id,
-      prompt,
-      plan: (plan as unknown as SiteMap) || null,
-    };
-
-    // If we have files but no plan, this is a legacy single-page project
-    if (files && !plan) {
-      // Store legacy files directly in database for now
-      // TODO: Migrate these to storage in a future update
-      projectData = {
-        ...projectData,
-        // Note: html, css, js fields have been removed from schema
-        // Legacy projects will need special handling
-      };
-    }
-
-    const { data, error } = await supabase.from('projects').insert(projectData).select().single();
+    const { data, error } = await supabase
+      .from('projects')
+      .insert({
+        user_id: user.id,
+        prompt,
+        plan: null,
+        storage_folder: null, // Will be replaced during generation
+      })
+      .select()
+      .single();
 
     if (error) {
       console.error('Error creating project:', error);
@@ -339,59 +320,6 @@ export class ProjectService {
    */
   static projectUsesStorage(project: Project): boolean {
     return !!project.storage_folder;
-  }
-
-  /**
-   * Migrates a legacy project to storage (for future use)
-   */
-  static async migrateProjectToStorage(): Promise<Project> {
-    // TODO: Implement migration from legacy database fields to storage
-    // This will be used to gradually migrate existing projects
-    throw new Error('Migration not yet implemented');
-  }
-
-  /**
-   * Legacy method - maintained for backward compatibility
-   */
-  static async updateProject(
-    projectId: string,
-    files: GeneratedFiles,
-    plan?: PagePlan
-  ): Promise<Project> {
-    // This method is kept for backward compatibility
-    // New code should use updateProjectFiles or updateProjectFile
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      throw new Error('User must be authenticated to update project');
-    }
-
-    const updateData: {
-      updated_at: string;
-      plan?: PagePlan;
-    } = {
-      updated_at: new Date().toISOString(),
-    };
-
-    if (plan) {
-      updateData.plan = plan;
-    }
-
-    const { data, error } = await supabase
-      .from('projects')
-      .update(updateData)
-      .eq('id', projectId)
-      .select()
-      .single();
-
-    if (error) {
-      console.error('Error updating project:', error);
-      throw new Error('Failed to update project');
-    }
-
-    return data;
   }
 
   /**

@@ -81,7 +81,7 @@ export function useChatFlow() {
       setLoading(true, processingMessageId);
 
       try {
-        // Generate the site (this will automatically save to storage)
+        // Generate the site (this will automatically save to storage if currentProject exists)
         await generateSite(prompt);
 
         // Get the final site map from state
@@ -89,13 +89,27 @@ export function useChatFlow() {
         const finalSiteMap = finalState.siteMap;
         const finalSiteFiles = finalState.siteFiles;
 
-        // Create project with storage after generation is complete
+        // Always replace temporary project with storage project
         if (finalSiteMap && finalSiteFiles) {
           try {
-            await createProjectWithStorage(prompt, finalSiteFiles, finalSiteMap);
-            console.log('Project created and saved to storage successfully');
+            if (finalState.currentProject && !finalState.currentProject.storage_folder) {
+              // Replace temporary project with storage project
+              const oldProjectId = finalState.currentProject.id;
+              await createProjectWithStorage(prompt, finalSiteFiles, finalSiteMap);
+              // Delete the temporary project
+              await finalState.deleteProject(oldProjectId);
+              console.log('Project created and saved to storage successfully');
+            } else if (finalState.currentProject?.storage_folder) {
+              // Update existing storage project
+              await finalState.updateProjectFiles(finalSiteFiles, finalSiteMap);
+              console.log('Project files updated in storage');
+            } else {
+              // Fallback: create new storage project
+              await createProjectWithStorage(prompt, finalSiteFiles, finalSiteMap);
+              console.log('Project created and saved to storage successfully');
+            }
           } catch (storageError) {
-            console.error('Error creating project with storage:', storageError);
+            console.error('Error saving project to storage:', storageError);
             // Continue with success message even if storage fails
           }
         }
@@ -217,7 +231,7 @@ export function useChatFlow() {
       const isOnHomePage = window.location.pathname === '/';
 
       if (isOnHomePage) {
-        // For home page, create a temporary project first then navigate
+        // For home page, navigate to a new project page and let the generation happen there
         const userMessage: Message = {
           id: Date.now().toString(),
           type: 'user',
@@ -231,6 +245,7 @@ export function useChatFlow() {
 
         try {
           // Create a minimal project first to get an ID for navigation
+          // Use a temporary project that will be replaced with storage project during generation
           const tempProject = await useAppStore.getState().createProject(content);
           navigate(`/project/${tempProject.id}`);
           return;

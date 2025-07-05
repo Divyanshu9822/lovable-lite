@@ -1014,31 +1014,30 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     const state = get();
     const { siteMap, siteFiles } = state;
 
-    // Get project slice methods
-    const projectSlice = state as unknown as {
-      currentProject: { id: string; prompt: string; plan?: SiteMap } | null;
-      createProjectWithStorage: (
-        prompt: string,
-        files: MultiPageFiles,
-        siteMap: SiteMap
-      ) => Promise<{ id: string; prompt: string; plan?: SiteMap }>;
-      updateProjectFiles: (files: MultiPageFiles, siteMap?: SiteMap) => Promise<{ id: string; prompt: string; plan?: SiteMap }>;
+    // Access the full store state to get project methods
+    const fullState = state as typeof state & {
+      currentProject?: { storage_folder?: string };
+      updateProjectFiles?: (files: MultiPageFiles, siteMap: SiteMap) => Promise<void>;
     };
 
-    if (siteMap && siteFiles) {
+    if (
+      siteMap &&
+      siteFiles &&
+      fullState.currentProject?.storage_folder &&
+      fullState.updateProjectFiles
+    ) {
       try {
-        if (projectSlice.currentProject) {
-          // Update existing project
-          await projectSlice.updateProjectFiles(siteFiles, siteMap);
-          console.log('Project files updated in storage');
-        } else {
-          // This shouldn't happen in normal flow, but handle it gracefully
-          console.warn('No current project found when trying to save to storage');
-        }
+        // Update existing project files in storage
+        await fullState.updateProjectFiles(siteFiles, siteMap);
+        console.log('Project files updated in storage');
       } catch (error) {
         console.error('Error saving project to storage:', error);
         // Don't throw - this is a background operation
       }
+    } else {
+      console.warn(
+        'Cannot save to storage: project must have storage_folder and updateProjectFiles method'
+      );
     }
   },
 
@@ -1048,7 +1047,10 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     const projectSlice = state as unknown as {
       loadProjectWithFiles: (
         projectId: string
-      ) => Promise<{ project: { id: string; prompt: string; plan?: SiteMap }; files: MultiPageFiles | null }>;
+      ) => Promise<{
+        project: { id: string; prompt: string; plan?: SiteMap };
+        files: MultiPageFiles | null;
+      }>;
     };
 
     try {
