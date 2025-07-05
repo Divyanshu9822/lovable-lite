@@ -1045,9 +1045,7 @@ export const createGenerationSlice: StateCreator<GenerationState> = (set, get) =
     // Get project slice methods
     const state = get();
     const projectSlice = state as unknown as {
-      loadProjectWithFiles: (
-        projectId: string
-      ) => Promise<{
+      loadProjectWithFiles: (projectId: string) => Promise<{
         project: { id: string; prompt: string; plan?: SiteMap };
         files: MultiPageFiles | null;
       }>;

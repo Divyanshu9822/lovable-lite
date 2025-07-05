@@ -90,7 +90,15 @@ export class ChatFlowService {
   /**
    * Extract updated sections information from affected pages
    */
-  private static getUpdatedSectionsFromPages(affectedPageIds: string[], siteMap: { pages: Array<{ id: string; sections?: Array<{ id: string; name: string; isGenerated?: boolean }> }> }) {
+  private static getUpdatedSectionsFromPages(
+    affectedPageIds: string[],
+    siteMap: {
+      pages: Array<{
+        id: string;
+        sections?: Array<{ id: string; name: string; isGenerated?: boolean }>;
+      }>;
+    }
+  ) {
     const updatedSections: Array<{ id: string; name: string }> = [];
 
     affectedPageIds.forEach((pageId) => {
