@@ -316,13 +316,6 @@ export class ProjectService {
   }
 
   /**
-   * Checks if a project uses the new storage system
-   */
-  static projectUsesStorage(project: Project): boolean {
-    return !!project.storage_folder;
-  }
-
-  /**
    * Generates a truncated title from a prompt
    */
   static generateProjectTitle(prompt: string): string {

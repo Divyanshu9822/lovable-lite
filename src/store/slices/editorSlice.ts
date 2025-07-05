@@ -71,36 +71,16 @@ export interface EditorState {
   isFullscreen: boolean;
 
   // Actions
-  updateFileContent: (fileName: string, content: string) => void;
-  setActiveFile: (fileName: string) => void;
-  getFileContent: (fileName: string) => string;
   setViewMode: (mode: 'preview' | 'code') => void;
   setFullscreen: (fullscreen: boolean) => void;
-  resetEditor: () => void;
 }
 
-export const createEditorSlice: StateCreator<EditorState> = (set, get) => ({
+export const createEditorSlice: StateCreator<EditorState> = (set) => ({
   // Initial state
   files: DEFAULT_FILES,
   activeFile: 'index.html',
   viewMode: 'preview',
   isFullscreen: false,
-
-  updateFileContent: (fileName: string, content: string) => {
-    set((state) => ({
-      files: state.files.map((file) => (file.name === fileName ? { ...file, content } : file)),
-    }));
-  },
-
-  setActiveFile: (fileName: string) => {
-    set({ activeFile: fileName });
-  },
-
-  getFileContent: (fileName: string) => {
-    const { files } = get();
-    const file = files.find((f) => f.name === fileName);
-    return file ? file.content : '';
-  },
 
   setViewMode: (mode: 'preview' | 'code') => {
     set({ viewMode: mode });
@@ -108,14 +88,5 @@ export const createEditorSlice: StateCreator<EditorState> = (set, get) => ({
 
   setFullscreen: (fullscreen: boolean) => {
     set({ isFullscreen: fullscreen });
-  },
-
-  resetEditor: () => {
-    set({
-      files: DEFAULT_FILES,
-      activeFile: 'index.html',
-      viewMode: 'preview',
-      isFullscreen: false,
-    });
   },
 });

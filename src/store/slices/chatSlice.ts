@@ -1,5 +1,5 @@
 import { StateCreator } from 'zustand';
-import { Message, PagePlan, GeneratedFiles } from '../../types';
+import { Message } from '../../types';
 
 export interface ChatState {
   messages: Message[];
@@ -13,7 +13,6 @@ export interface ChatState {
   setLoading: (loading: boolean, messageId?: string) => void;
   setError: (error: string | null) => void;
   clearChat: () => void;
-  loadProjectIntoChat: (prompt: string, files: GeneratedFiles, pagePlan?: PagePlan) => void;
 }
 
 export const createChatSlice: StateCreator<ChatState> = (set) => ({
@@ -68,41 +67,5 @@ export const createChatSlice: StateCreator<ChatState> = (set) => ({
       error: null,
       currentLoadingMessageId: null,
     });
-  },
-
-  loadProjectIntoChat: (prompt: string, files: GeneratedFiles, pagePlan?: PagePlan) => {
-    // Only show messages if there are actual files (not empty project)
-    if (files.html || files.css || files.js) {
-      const userMessage: Message = {
-        id: `user-${Date.now()}`,
-        type: 'user',
-        content: prompt,
-        timestamp: new Date(),
-      };
-
-      const assistantMessage: Message = {
-        id: `assistant-${Date.now()}`,
-        type: 'assistant',
-        content:
-          '✅ Project loaded successfully! You can continue editing or make changes to your landing page.',
-        timestamp: new Date(),
-        generatedFiles: files,
-        pagePlan: pagePlan,
-      };
-
-      set({
-        messages: [userMessage, assistantMessage],
-        isLoading: false,
-        error: null,
-        currentLoadingMessageId: null,
-      });
-    } else {
-      set({
-        messages: [],
-        isLoading: false,
-        error: null,
-        currentLoadingMessageId: null,
-      });
-    }
   },
 });
