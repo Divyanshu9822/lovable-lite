@@ -1,13 +1,10 @@
 import JSZip from 'jszip';
 
-export interface ProjectFiles {
+// Simple project files interface for ZIP building (different from types/index.ts ProjectFiles)
+export interface SimpleProjectFiles {
   html: string;
   css: string;
   js: string;
-}
-
-export interface SiteFiles {
-  [fileName: string]: string;
 }
 
 /**
@@ -16,7 +13,7 @@ export interface SiteFiles {
  * @param project - Object containing html, css, and js content
  * @returns Promise resolving to ZIP file blob ready for download or upload
  */
-export async function buildZip(project: ProjectFiles): Promise<Blob> {
+export async function buildZip(project: SimpleProjectFiles): Promise<Blob> {
   const zip = new JSZip();
 
   let htmlContent = project.html;
@@ -61,7 +58,7 @@ export async function buildZip(project: ProjectFiles): Promise<Blob> {
  * @param siteFiles - Object containing all site files by name
  * @returns Promise resolving to ZIP file blob ready for download or upload
  */
-export async function buildSiteZip(siteFiles: SiteFiles): Promise<Blob> {
+export async function buildSiteZip(siteFiles: { [fileName: string]: string }): Promise<Blob> {
   const zip = new JSZip();
 
   // Add all files to the ZIP

@@ -5,9 +5,4 @@ export {
   getPageFileName,
 } from './siteCompositionService';
 
-export {
-  createSiteZipStructure,
-  createSiteZipStructureWithUrls,
-  validateZipStructure,
-  addReadmeToZipStructure,
-} from './zipPackagingService';
+export { createSiteZipStructure } from './zipPackagingService';
