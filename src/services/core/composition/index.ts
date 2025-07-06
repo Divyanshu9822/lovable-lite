@@ -3,6 +3,6 @@ export {
   convertToStorageFormat,
   convertFromStorageFormat,
   getPageFileName,
-} from './siteCompositionService';
+} from '@/services/core/composition/siteCompositionService';
 
-export { createSiteZipStructure } from './zipPackagingService';
+export { createSiteZipStructure } from '@/services/core/composition/zipPackagingService';

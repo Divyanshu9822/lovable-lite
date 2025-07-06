@@ -1,6 +1,6 @@
-import { SiteMap, Message } from '../../../types';
-import { createErrorMessage } from '../../infrastructure/errors';
-import { validatePrompt, validateSiteMap } from '../../infrastructure/validation';
+import { SiteMap, Message } from '@/types';
+import { createErrorMessage } from '@/services/infrastructure/errors';
+import { validatePrompt, validateSiteMap } from '@/services/infrastructure/validation';
 
 export interface SiteEditDependencies {
   editSiteByPrompt: (

@@ -1,4 +1,4 @@
-import { Message } from '../../../types';
+import { Message } from '@/types';
 
 /**
  * Creates a standardized error message for the chat interface

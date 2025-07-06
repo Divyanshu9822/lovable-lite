@@ -1,17 +1,17 @@
-import { SiteMap, Section, EditPlan } from '../../../types';
-import { formatCode } from '../../../utils/codeFormatter';
-import { createContentGenerator } from '../../llm/geminiClient';
-import { runWithRetries } from '../../../utils/retryWithLimit';
-import { validatePrompt, validateSiteMap } from '../../infrastructure/validation';
-import { isApiKeyError } from '../../infrastructure/errors';
-import { MAX_PARALLEL_LLM_REQUESTS } from '../../../config/constants';
+import { SiteMap, Section, EditPlan } from '@/types';
+import { formatCode } from '@/utils/codeFormatter';
+import { createContentGenerator } from '@/services/llm/geminiClient';
+import { runWithRetries } from '@/utils/retryWithLimit';
+import { validatePrompt, validateSiteMap } from '@/services/infrastructure/validation';
+import { isApiKeyError } from '@/services/infrastructure/errors';
+import { MAX_PARALLEL_LLM_REQUESTS } from '@/config/constants';
 import {
   EDIT_PLANNING_SYSTEM_PROMPT,
   SECTION_EDIT_SYSTEM_PROMPT,
   getSiteEditPlanningPrompt,
   getSiteEditSectionPrompt,
-} from '../../../prompts/pageEditPrompts';
-import { wrapSectionCode } from '../../../utils/sectionPlaceholders';
+} from '@/prompts/pageEditPrompts';
+import { wrapSectionCode } from '@/utils/sectionPlaceholders';
 
 /**
  * Analyzes user edit request and identifies which sections need to be modified across the entire site.

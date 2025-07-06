@@ -1,3 +1,3 @@
-export { BaseModal } from './BaseModal';
-export { AuthModal } from './AuthModal';
-export { DeploymentModal } from './DeploymentModal';
+export { BaseModal } from '@/components/modals/BaseModal';
+export { AuthModal } from '@/components/modals/AuthModal';
+export { DeploymentModal } from '@/components/modals/DeploymentModal';

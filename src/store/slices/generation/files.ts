@@ -4,8 +4,8 @@
  */
 
 import { StateCreator } from 'zustand';
-import { SiteMap, MultiPageFiles } from '../../../types';
-import { composeSite } from '../../../services/core/composition';
+import { SiteMap, MultiPageFiles } from '@/types';
+import { composeSite } from '@/services/core/composition';
 
 export interface FilesState {
   // File state

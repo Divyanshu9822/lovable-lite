@@ -1,4 +1,4 @@
-import { SiteMap, Section, EditPlan } from '../types';
+import { SiteMap, Section, EditPlan } from '@/types';
 
 /**
  * Improved system prompt template for planning section edits across a multi-page site

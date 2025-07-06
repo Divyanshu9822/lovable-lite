@@ -1,7 +1,7 @@
-import { SiteMap, MultiPageFiles, ProjectFiles } from '../../../types';
-import { formatCode } from '../../../utils/codeFormatter';
-import { wrapSectionCode } from '../../../utils/sectionPlaceholders';
-import { validateSiteMap } from '../../infrastructure/validation';
+import { SiteMap, MultiPageFiles, ProjectFiles } from '@/types';
+import { formatCode } from '@/utils/codeFormatter';
+import { wrapSectionCode } from '@/utils/sectionPlaceholders';
+import { validateSiteMap } from '@/services/infrastructure/validation';
 
 /**
  * Composes a complete site from the site map with proper styling and navigation

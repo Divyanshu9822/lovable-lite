@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { useAppStore } from '../../store';
+import { useAppStore } from '@/store';
 
 interface SidebarTriggerProps {
   onToggle: (visible: boolean) => void;

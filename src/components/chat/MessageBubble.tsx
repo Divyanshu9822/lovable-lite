@@ -1,8 +1,8 @@
 import React, { memo } from 'react';
 import { User, Bot } from 'lucide-react';
-import { Message, MultiPageGenerationProgress as ProgressType } from '../../types';
-import { SiteGenerationProgress } from '../progress/SiteGenerationProgress';
-import { EditProgress } from '../progress/EditProgress';
+import { Message, MultiPageGenerationProgress as ProgressType } from '@/types';
+import { SiteGenerationProgress } from '@/components/progress/SiteGenerationProgress';
+import { EditProgress } from '@/components/progress/EditProgress';
 
 interface MessageBubbleProps {
   message: Message;

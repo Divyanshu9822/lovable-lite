@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useAppStore } from '../store';
+import { useAppStore } from '@/store';
 
 /**
  * Hook to handle section-related operations.

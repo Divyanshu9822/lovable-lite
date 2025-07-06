@@ -7,20 +7,26 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 
 // Import all slice creators
-import { AuthState, createAuthSlice } from './slices/auth';
-import { UIState, createUISlice } from './slices/ui';
-import { ProjectsState, createProjectsSlice } from './slices/projects';
-import { ChatState, createChatSlice } from './slices/chat';
+import { AuthState, createAuthSlice } from '@/store/slices/auth';
+import { UIState, createUISlice } from '@/store/slices/ui';
+import { ProjectsState, createProjectsSlice } from '@/store/slices/projects';
+import { ChatState, createChatSlice } from '@/store/slices/chat';
 
 // Import shared slices
-import { LoadingState, createLoadingSlice } from './slices/shared/loading';
-import { ErrorState, createErrorSlice } from './slices/shared/errors';
+import { LoadingState, createLoadingSlice } from '@/store/slices/shared/loading';
+import { ErrorState, createErrorSlice } from '@/store/slices/shared/errors';
 
 // Import generation slices
-import { GenerationProgressState, createProgressSlice } from './slices/generation/progress';
-import { FilesState, createFilesSlice } from './slices/generation/files';
-import { SiteGenerationState, createSiteGenerationSlice } from './slices/generation/siteGeneration';
-import { EditOperationsState, createEditOperationsSlice } from './slices/generation/editOperations';
+import { GenerationProgressState, createProgressSlice } from '@/store/slices/generation/progress';
+import { FilesState, createFilesSlice } from '@/store/slices/generation/files';
+import {
+  SiteGenerationState,
+  createSiteGenerationSlice,
+} from '@/store/slices/generation/siteGeneration';
+import {
+  EditOperationsState,
+  createEditOperationsSlice,
+} from '@/store/slices/generation/editOperations';
 
 // Combined app state interface
 interface AppState

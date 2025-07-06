@@ -1,7 +1,7 @@
 import React from 'react';
 import { CheckCircle, AlertCircle, Copy } from 'lucide-react';
-import { BaseModal } from './BaseModal';
-import { Button } from '../ui/Button';
+import { BaseModal } from '@/components/modals/BaseModal';
+import { Button } from '@/components/ui/Button';
 
 interface DeployResult {
   success: boolean;

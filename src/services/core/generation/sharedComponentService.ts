@@ -1,15 +1,15 @@
-import { SiteMap, SharedComponent } from '../../../types';
-import { createContentGenerator } from '../../llm/geminiClient';
-import { runWithRetries } from '../../../utils/retryWithLimit';
-import { validateSiteMap } from '../../infrastructure/validation';
-import { isApiKeyError } from '../../infrastructure/errors';
-import { formatCode } from '../../../utils/codeFormatter';
+import { SiteMap, SharedComponent } from '@/types';
+import { createContentGenerator } from '@/services/llm/geminiClient';
+import { runWithRetries } from '@/utils/retryWithLimit';
+import { validateSiteMap } from '@/services/infrastructure/validation';
+import { isApiKeyError } from '@/services/infrastructure/errors';
+import { formatCode } from '@/utils/codeFormatter';
 import {
   SHARED_NAVBAR_SYSTEM_PROMPT,
   SHARED_FOOTER_SYSTEM_PROMPT,
   getSharedNavbarPrompt,
   getSharedFooterPrompt,
-} from '../../../prompts/sharedComponentPrompts';
+} from '@/prompts/sharedComponentPrompts';
 
 /**
  * Generates a shared navbar component for the site

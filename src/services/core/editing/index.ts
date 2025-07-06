@@ -1,1 +1,5 @@
-export { identifyEditTargets, regenerateSection, executeEditPlan } from './siteEditService';
+export {
+  identifyEditTargets,
+  regenerateSection,
+  executeEditPlan,
+} from '@/services/core/editing/siteEditService';

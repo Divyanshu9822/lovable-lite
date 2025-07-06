@@ -1,6 +1,6 @@
 import React from 'react';
 import { User, LogOut, ChevronDown } from 'lucide-react';
-import { useAppStore } from '../../store';
+import { useAppStore } from '@/store';
 
 export function UserMenu() {
   const { user, signOut, isUserMenuOpen, setUserMenuOpen } = useAppStore();

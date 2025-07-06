@@ -1,8 +1,8 @@
 import React from 'react';
-import { useAuthNavigation } from '../../hooks/useAuthNavigation';
-import { UserMenu } from '../common/UserMenu';
+import { useAuthNavigation } from '@/hooks/useAuthNavigation';
+import { UserMenu } from '@/components/common/UserMenu';
 import { LogIn } from 'lucide-react';
-import icon from '../../assets/icon.jpg';
+import icon from '@/assets/icon.jpg';
 
 interface HeaderProps {
   showAuth?: boolean;

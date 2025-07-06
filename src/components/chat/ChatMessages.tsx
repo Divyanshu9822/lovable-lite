@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
-import { MessageBubble } from './MessageBubble';
-import { Message, MultiPageGenerationProgress } from '../../types';
+import { MessageBubble } from '@/components/chat/MessageBubble';
+import { Message, MultiPageGenerationProgress } from '@/types';
 
 interface ChatMessagesProps {
   messages: Message[];

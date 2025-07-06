@@ -1,8 +1,8 @@
 import React, { memo } from 'react';
-import { ChatMessages } from './ChatMessages';
-import { ChatInput } from './ChatInput';
-import { useChatPanel } from '../../hooks/useChatPanel';
-import { Message, MultiPageGenerationProgress } from '../../types';
+import { ChatMessages } from '@/components/chat/ChatMessages';
+import { ChatInput } from '@/components/chat/ChatInput';
+import { useChatPanel } from '@/hooks/useChatPanel';
+import { Message, MultiPageGenerationProgress } from '@/types';
 
 interface ChatPanelProps {
   messages: Message[];

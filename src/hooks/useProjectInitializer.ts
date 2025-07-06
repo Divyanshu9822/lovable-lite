@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useAppStore } from '../store';
-import { useChatFlow } from './useChatFlow';
+import { useAppStore } from '@/store';
+import { useChatFlow } from '@/hooks/useChatFlow';
 
 /**
  * Hook to handle project initialization logic.

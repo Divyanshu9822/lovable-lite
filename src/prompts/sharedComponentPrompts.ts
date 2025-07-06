@@ -1,4 +1,4 @@
-import { SiteMap } from '../types';
+import { SiteMap } from '@/types';
 
 /**
  * System prompt for generating shared navbar component

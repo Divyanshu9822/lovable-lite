@@ -1,6 +1,6 @@
 import React, { memo, useCallback } from 'react';
 import { Eye, Code } from 'lucide-react';
-import { useAppStore } from '../../store';
+import { useAppStore } from '@/store';
 
 export const ViewModeToggle = memo(function ViewModeToggle() {
   const { viewMode, setViewMode } = useAppStore();

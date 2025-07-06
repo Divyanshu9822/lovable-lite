@@ -1,12 +1,12 @@
-import { SiteMap } from '../../../types';
-import { createContentGenerator } from '../../llm/geminiClient';
-import { runWithRetries } from '../../../utils/retryWithLimit';
-import { validatePrompt } from '../../infrastructure/validation';
+import { SiteMap } from '@/types';
+import { createContentGenerator } from '@/services/llm/geminiClient';
+import { runWithRetries } from '@/utils/retryWithLimit';
+import { validatePrompt } from '@/services/infrastructure/validation';
+import { SITE_PLANNING_SYSTEM_PROMPT, getSitePlanningPrompt } from '@/prompts/siteGenPrompts';
 import {
-  SITE_PLANNING_SYSTEM_PROMPT,
-  getSitePlanningPrompt,
-} from '../../../prompts/siteGenPrompts';
-import { generateSharedNavbar, generateSharedFooter } from './sharedComponentService';
+  generateSharedNavbar,
+  generateSharedFooter,
+} from '@/services/core/generation/sharedComponentService';
 
 /**
  * Analyzes user requirements and generates a complete site structure with shared components

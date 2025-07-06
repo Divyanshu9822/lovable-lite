@@ -4,13 +4,13 @@
  */
 
 import { StateCreator } from 'zustand';
-import { SiteMap, MultiPageFiles, MultiPageGenerationProgress } from '../../../types';
-import { identifyEditTargets, executeEditPlan } from '../../../services/core/editing';
+import { SiteMap, MultiPageFiles, MultiPageGenerationProgress } from '@/types';
+import { identifyEditTargets, executeEditPlan } from '@/services/core/editing';
 import {
   parseSectionsFromFiles,
   hasPlaceholders,
   unwrapSectionCode,
-} from '../../../utils/sectionPlaceholders';
+} from '@/utils/sectionPlaceholders';
 
 export interface EditOperationsState {
   // Actions

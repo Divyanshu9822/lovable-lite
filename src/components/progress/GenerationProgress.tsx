@@ -1,6 +1,6 @@
 import React from 'react';
 import { Loader2, CheckCircle, Clock, Edit3 } from 'lucide-react';
-import { PageState } from '../../types';
+import { PageState } from '@/types';
 
 interface GenerationProgressProps {
   pageState: PageState;

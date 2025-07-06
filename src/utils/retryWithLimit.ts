@@ -1,4 +1,4 @@
-import { MAX_LLM_RETRIES, RETRY_DELAY_BASE } from '../config/constants';
+import { MAX_LLM_RETRIES, RETRY_DELAY_BASE } from '@/config/constants';
 
 /**
  * Runs a function with retry logic and exponential backoff.

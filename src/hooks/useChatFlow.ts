@@ -1,9 +1,9 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAppStore } from '../store';
-import { useAuthNavigation } from './useAuthNavigation';
-import { Message } from '../types';
-import { SiteEditOrchestrator, SiteGenerationOrchestrator } from '../services/core/orchestration';
+import { useAppStore } from '@/store';
+import { useAuthNavigation } from '@/hooks/useAuthNavigation';
+import { Message } from '@/types';
+import { SiteEditOrchestrator, SiteGenerationOrchestrator } from '@/services/core/orchestration';
 
 /**
  * Hook that manages chat flow functionality including message sending and generation workflows.

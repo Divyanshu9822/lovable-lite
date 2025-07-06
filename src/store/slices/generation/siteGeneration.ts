@@ -11,10 +11,10 @@ import {
   PagePlan,
   MultiPageFiles,
   MultiPageGenerationProgress,
-} from '../../../types';
-import { generatePagePlan, generateSection } from '../../../services/core/generation';
-import { SiteGenerationOrchestrator } from '../../../services/core/orchestration';
-import { MAX_PARALLEL_LLM_REQUESTS } from '../../../config/constants';
+} from '@/types';
+import { generatePagePlan, generateSection } from '@/services/core/generation';
+import { SiteGenerationOrchestrator } from '@/services/core/orchestration';
+import { MAX_PARALLEL_LLM_REQUESTS } from '@/config/constants';
 
 // Dependencies interface for type safety
 interface SiteGenerationDependencies {

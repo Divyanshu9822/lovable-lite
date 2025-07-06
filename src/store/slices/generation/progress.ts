@@ -4,8 +4,8 @@
  */
 
 import { StateCreator } from 'zustand';
-import { MultiPageGenerationProgress } from '../../../types';
-import { ProgressState, createProgressState } from '../shared/patterns';
+import { MultiPageGenerationProgress } from '@/types';
+import { ProgressState, createProgressState } from '@/store/slices/shared/patterns';
 
 export interface GenerationProgressState {
   // Site generation progress

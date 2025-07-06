@@ -1,11 +1,11 @@
 import { useEffect, useCallback } from 'react';
-import { useAppStore } from '../store';
-import { useChatFlow } from './useChatFlow';
-import { useProjectInitializer } from './useProjectInitializer';
-import { useWorkspaceSync } from './useWorkspaceSync';
-import { useSectionUpdateHandler } from './useSectionUpdateHandler';
-import { useDeployment } from './useDeployment';
-import { useAuthNavigation } from './useAuthNavigation';
+import { useAppStore } from '@/store';
+import { useChatFlow } from '@/hooks/useChatFlow';
+import { useProjectInitializer } from '@/hooks/useProjectInitializer';
+import { useWorkspaceSync } from '@/hooks/useWorkspaceSync';
+import { useSectionUpdateHandler } from '@/hooks/useSectionUpdateHandler';
+import { useDeployment } from '@/hooks/useDeployment';
+import { useAuthNavigation } from '@/hooks/useAuthNavigation';
 
 export const useProjectPageLogic = (onAuthRequired: () => void) => {
   // Custom hooks for business logic

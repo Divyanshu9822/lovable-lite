@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useAppStore } from '../store';
+import { useAppStore } from '@/store';
 
 /**
  * Hook to handle workspace synchronization for multi-page sites.

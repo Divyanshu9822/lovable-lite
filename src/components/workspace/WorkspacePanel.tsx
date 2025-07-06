@@ -1,10 +1,10 @@
 import React, { memo, useCallback } from 'react';
-import { EditorAndPreviewPanel } from './EditorAndPreviewPanel';
-import { ChatToggle } from './ChatToggle';
-import { ViewModeToggle } from './ViewModeToggle';
-import { EmptyState } from './EmptyState';
-import { useAppStore } from '../../store';
-import { useEditorToolbar } from '../../hooks/useEditorToolbar';
+import { EditorAndPreviewPanel } from '@/components/workspace/EditorAndPreviewPanel';
+import { ChatToggle } from '@/components/workspace/ChatToggle';
+import { ViewModeToggle } from '@/components/workspace/ViewModeToggle';
+import { EmptyState } from '@/components/workspace/EmptyState';
+import { useAppStore } from '@/store';
+import { useEditorToolbar } from '@/hooks/useEditorToolbar';
 
 interface WorkspacePanelProps {
   isCodeEditorCollapsed: boolean;

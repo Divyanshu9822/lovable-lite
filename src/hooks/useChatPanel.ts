@@ -1,5 +1,5 @@
 import { useRef, useEffect } from 'react';
-import { Message } from '../types';
+import { Message } from '@/types';
 
 export const useChatPanel = (messages: Message[]) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);

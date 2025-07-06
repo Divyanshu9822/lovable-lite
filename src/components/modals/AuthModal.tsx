@@ -1,8 +1,8 @@
 import React from 'react';
 import { Github } from 'lucide-react';
-import { useAppStore } from '../../store';
-import { BaseModal } from './BaseModal';
-import { Button } from '../ui/Button';
+import { useAppStore } from '@/store';
+import { BaseModal } from '@/components/modals/BaseModal';
+import { Button } from '@/components/ui/Button';
 
 interface AuthModalProps {
   isOpen: boolean;

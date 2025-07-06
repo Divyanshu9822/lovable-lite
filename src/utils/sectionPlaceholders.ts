@@ -1,4 +1,4 @@
-import { Section, PagePlan } from '../types';
+import { Section, PagePlan } from '@/types';
 
 export const PLACEHOLDER_PATTERNS = {
   html: {

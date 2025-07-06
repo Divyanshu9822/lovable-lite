@@ -1,4 +1,4 @@
-import { MultiPageFiles } from '../../../types';
+import { MultiPageFiles } from '@/types';
 
 /**
  * Creates a ZIP-ready file structure for sites with proper file names

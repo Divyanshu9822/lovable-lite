@@ -1,5 +1,8 @@
-export { SiteEditOrchestrator, type SiteEditDependencies } from './siteEditOrchestrator';
+export {
+  SiteEditOrchestrator,
+  type SiteEditDependencies,
+} from '@/services/core/orchestration/siteEditOrchestrator';
 export {
   SiteGenerationOrchestrator,
   type SiteGenerationDependencies,
-} from './siteGenerationOrchestrator';
+} from '@/services/core/orchestration/siteGenerationOrchestrator';

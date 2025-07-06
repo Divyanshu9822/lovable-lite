@@ -1,11 +1,11 @@
 import React, { memo } from 'react';
-import { useAppStore } from '../store';
-import { useProjectPageLogic } from '../hooks/useProjectPageLogic';
-import { ProjectLoader } from '../components/common';
-import { ChatPanel } from '../components/chat';
-import { WorkspacePanel } from '../components/workspace';
-import { DeploymentModal } from '../components/modals';
-import bg from '../assets/bg.png';
+import { useAppStore } from '@/store';
+import { useProjectPageLogic } from '@/hooks/useProjectPageLogic';
+import { ProjectLoader } from '@/components/common';
+import { ChatPanel } from '@/components/chat';
+import { WorkspacePanel } from '@/components/workspace';
+import { DeploymentModal } from '@/components/modals';
+import bg from '@/assets/bg.png';
 
 interface ProjectPageProps {
   onAuthRequired: () => void;

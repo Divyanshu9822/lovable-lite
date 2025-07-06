@@ -1,5 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
-import { LLM_MODEL_NAME } from '../../config/constants';
+import { LLM_MODEL_NAME } from '@/config/constants';
 
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 

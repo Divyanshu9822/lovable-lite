@@ -1,8 +1,8 @@
-import { SiteMap, MultiPageFiles, Message, PagePlan, Section, SectionType } from '../../../types';
-import { generateSitePlan } from '../generation/sitePlanningService';
-import { composeSite } from '../composition/siteCompositionService';
-import { validatePrompt, validateSiteMap } from '../../infrastructure/validation';
-import { createErrorMessage } from '../../infrastructure/errors';
+import { SiteMap, MultiPageFiles, Message, PagePlan, Section, SectionType } from '@/types';
+import { generateSitePlan } from '@/services/core/generation/sitePlanningService';
+import { composeSite } from '@/services/core/composition/siteCompositionService';
+import { validatePrompt, validateSiteMap } from '@/services/infrastructure/validation';
+import { createErrorMessage } from '@/services/infrastructure/errors';
 
 export interface SiteGenerationDependencies {
   // Progress tracking

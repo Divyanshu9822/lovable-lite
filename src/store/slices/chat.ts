@@ -4,7 +4,7 @@
  */
 
 import { StateCreator } from 'zustand';
-import { Message } from '../../types';
+import { Message } from '@/types';
 
 export interface ChatState {
   messages: Message[];

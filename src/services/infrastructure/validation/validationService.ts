@@ -1,4 +1,4 @@
-import { SiteMap, Section, PagePlan, SectionPlan } from '../../../types';
+import { SiteMap, Section, PagePlan, SectionPlan } from '@/types';
 
 /**
  * Validates that a site map has all required properties

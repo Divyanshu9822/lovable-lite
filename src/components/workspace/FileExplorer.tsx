@@ -1,6 +1,6 @@
 import React from 'react';
 import { FileText, Palette, Code } from 'lucide-react';
-import { SiteMap } from '../../types';
+import { SiteMap } from '@/types';
 
 interface FileExplorerProps {
   siteMap: SiteMap;

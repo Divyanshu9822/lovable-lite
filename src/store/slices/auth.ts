@@ -5,7 +5,7 @@
 
 import { StateCreator } from 'zustand';
 import { User, Session } from '@supabase/supabase-js';
-import { supabase } from '../../lib/supabase';
+import { supabase } from '@/lib/supabase';
 
 export interface AuthState {
   user: User | null;

@@ -1,4 +1,4 @@
-import { PagePlan, SectionPlan, Section } from '../types';
+import { PagePlan, SectionPlan, Section } from '@/types';
 
 /**
  * Improved system prompt template for planning a landing page structure

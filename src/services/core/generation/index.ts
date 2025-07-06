@@ -1,3 +1,9 @@
-export { generatePagePlan, generateSection } from './pageGenerationService';
-export { generateSitePlan } from './sitePlanningService';
-export { generateSharedNavbar, generateSharedFooter } from './sharedComponentService';
+export {
+  generatePagePlan,
+  generateSection,
+} from '@/services/core/generation/pageGenerationService';
+export { generateSitePlan } from '@/services/core/generation/sitePlanningService';
+export {
+  generateSharedNavbar,
+  generateSharedFooter,
+} from '@/services/core/generation/sharedComponentService';

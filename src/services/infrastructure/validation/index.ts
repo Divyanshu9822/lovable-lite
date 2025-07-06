@@ -5,4 +5,4 @@ export {
   validateSectionPlan,
   validatePrompt,
   validateGeneratedContent,
-} from './validationService';
+} from '@/services/infrastructure/validation/validationService';

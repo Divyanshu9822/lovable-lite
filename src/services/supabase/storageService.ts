@@ -1,5 +1,5 @@
-import { supabase } from '../../lib/supabase';
-import { ProjectFiles } from '../../types';
+import { supabase } from '@/lib/supabase';
+import { ProjectFiles } from '@/types';
 
 /**
  * Service for managing project files in Supabase Storage

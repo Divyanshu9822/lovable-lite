@@ -9,8 +9,8 @@ import {
   ChevronDown,
   ChevronRight,
 } from 'lucide-react';
-import { MultiPageGenerationProgress as ProgressType } from '../../types';
-import { useAppStore } from '../../store';
+import { MultiPageGenerationProgress as ProgressType } from '@/types';
+import { useAppStore } from '@/store';
 
 interface SiteGenerationProgressProps {
   progress: ProgressType;

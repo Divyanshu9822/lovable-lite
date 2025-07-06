@@ -1,6 +1,6 @@
 import { useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAppStore } from '../store';
+import { useAppStore } from '@/store';
 
 interface UseAuthNavigationOptions {
   redirectTo?: string;
