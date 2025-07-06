@@ -1,6 +1,6 @@
 import { SiteMap, SharedComponent } from '../../../types';
 import { createContentGenerator } from '../../llm/geminiClient';
-import { runWithRetries } from '../../infrastructure/retry';
+import { runWithRetries } from '../../../utils/retryWithLimit';
 import { validateSiteMap } from '../../infrastructure/validation';
 import { isApiKeyError } from '../../infrastructure/errors';
 import { formatCode } from '../../../utils/codeFormatter';

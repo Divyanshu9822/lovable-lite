@@ -1,7 +1,7 @@
 import { SiteMap, Section, EditPlan } from '../../../types';
 import { formatCode } from '../../../utils/codeFormatter';
 import { createContentGenerator } from '../../llm/geminiClient';
-import { runWithRetries } from '../../infrastructure/retry';
+import { runWithRetries } from '../../../utils/retryWithLimit';
 import { validatePrompt, validateSiteMap } from '../../infrastructure/validation';
 import { isApiKeyError } from '../../infrastructure/errors';
 import { MAX_PARALLEL_LLM_REQUESTS } from '../../../config/constants';

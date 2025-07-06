@@ -1,6 +1,6 @@
 import { SiteMap } from '../../../types';
 import { createContentGenerator } from '../../llm/geminiClient';
-import { runWithRetries } from '../../infrastructure/retry';
+import { runWithRetries } from '../../../utils/retryWithLimit';
 import { validatePrompt } from '../../infrastructure/validation';
 import {
   SITE_PLANNING_SYSTEM_PROMPT,
