@@ -12,8 +12,8 @@ import {
   MultiPageFiles,
   MultiPageGenerationProgress,
 } from '../../../types';
-import { generatePagePlan, generateSection } from '../../../services/core';
-import { SiteGenerationOrchestrator } from '../../../services/core';
+import { generatePagePlan, generateSection } from '../../../services/core/generation';
+import { SiteGenerationOrchestrator } from '../../../services/core/orchestration';
 import { MAX_PARALLEL_LLM_REQUESTS } from '../../../config/constants';
 
 // Dependencies interface for type safety

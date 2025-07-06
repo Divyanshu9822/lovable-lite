@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useAppStore } from '../store';
-import { createSiteZipStructure } from '../services/core';
+import { createSiteZipStructure } from '../services/core/composition';
 import { buildSiteZip } from '../utils/buildZip';
 import { EnhancedPerformanceTracker } from '../components/common/PerformanceTracker';
 

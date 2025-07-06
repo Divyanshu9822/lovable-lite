@@ -5,7 +5,7 @@
 
 import { StateCreator } from 'zustand';
 import { SiteMap, MultiPageFiles, MultiPageGenerationProgress } from '../../../types';
-import { identifyEditTargets, executeEditPlan } from '../../../services/core';
+import { identifyEditTargets, executeEditPlan } from '../../../services/core/editing';
 import {
   parseSectionsFromFiles,
   hasPlaceholders,
