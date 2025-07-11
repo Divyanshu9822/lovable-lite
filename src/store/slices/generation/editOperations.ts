@@ -489,7 +489,8 @@ export const createEditOperationsSlice: StateCreator<EditOperationsState> = (set
 
       state.setSiteMap(restoredSiteMap);
       state.setSiteFiles(siteFiles);
-      state.setSelectedFile('html', restoredSiteMap.pages[0]?.id);
+      // Don't automatically select a file - let the user choose
+      // state.setSelectedFile('html', restoredSiteMap.pages[0]?.id);
       state.setEditing(false);
       state.setSiteProgress({
         stage: 'complete',
@@ -505,11 +506,12 @@ export const createEditOperationsSlice: StateCreator<EditOperationsState> = (set
         state.setSiteMap(siteMap);
       }
       state.setSiteFiles(siteFiles);
-      if (siteMap && siteMap.pages[0]) {
-        state.setSelectedFile('html', siteMap.pages[0].id);
-      } else {
-        state.setSelectedFile('html');
-      }
+      // Don't automatically select a file - let the user choose
+      // if (siteMap && siteMap.pages[0]) {
+      //   state.setSelectedFile('html', siteMap.pages[0].id);
+      // } else {
+      //   state.setSelectedFile('html');
+      // }
       state.setEditing(false);
       state.setSiteProgress({
         stage: 'planning',
