@@ -1,11 +1,11 @@
 /**
- * Edit operations management
- * Manages prompt-based edits to site sections with wrapping/unwrapping mechanism
+ * Edit operations state management
+ * Handles site editing state - business logic moved to controllers
  */
 
 import { StateCreator } from 'zustand';
 import { SiteMap, MultiPageFiles, MultiPageGenerationProgress } from '@/types';
-import { identifyEditTargets, executeEditPlan } from '@/services/core/editing';
+import { SiteEditController } from '@/services/core/controllers';
 import {
   parseSectionsFromFiles,
   hasPlaceholders,
@@ -61,246 +61,22 @@ export const createEditOperationsSlice: StateCreator<EditOperationsState> = (set
     }
 
     try {
-      state.setEditing(true);
-      state.setEditProgress({
-        current: 0,
-        total: 0,
-        currentSection: 'Planning site edits...',
-        affectedPages: [],
-      });
-
-      // Step 1: Plan which pages and sections to edit across the entire site
-      const siteEditPlan = await identifyEditTargets(userPrompt, siteMap);
-
-      if (siteEditPlan.sections.length === 0) {
-        throw new Error('Could not identify any sections to edit. Please be more specific.');
-      }
-
-      // Step 2: Build affected pages structure for progress tracking
-      const affectedPagesMap = new Map<
-        string,
+      // Create controller with dependencies
+      const controller = new SiteEditController(
         {
-          id: string;
-          title: string;
-          sections: Array<{
-            id: string;
-            name: string;
-            status: 'pending' | 'editing' | 'completed';
-          }>;
+          setEditing: state.setEditing,
+          setEditProgress: state.setEditProgress,
+          setSiteMap: state.setSiteMap,
+          setSiteFiles: state.setSiteFiles,
+        },
+        {
+          getComposedSiteFiles: state.getComposedSiteFiles,
+          saveProjectToStorage: state.saveProjectToStorage,
         }
-      >();
+      );
 
-      siteEditPlan.sections.forEach((planSection) => {
-        for (const page of siteMap.pages) {
-          const section = page.sections?.find((s) => s.id === planSection.sectionId);
-          if (section) {
-            if (!affectedPagesMap.has(page.id)) {
-              affectedPagesMap.set(page.id, {
-                id: page.id,
-                title: page.title,
-                sections: [],
-              });
-            }
-            affectedPagesMap.get(page.id)!.sections.push({
-              id: section.id,
-              name: section.name,
-              status: 'pending',
-            });
-            break;
-          }
-        }
-      });
-
-      const affectedPages = Array.from(affectedPagesMap.values());
-
-      // Step 3: Mark sections that are part of the edit plan across all pages
-      const updatedSiteMap = {
-        ...siteMap,
-        pages: siteMap.pages.map((page) => {
-          const updatedSections =
-            page.sections?.map((section) => {
-              const isInEditPlan = siteEditPlan.sections.some((es) => es.sectionId === section.id);
-              return {
-                ...section,
-                isInEditPlan: isInEditPlan,
-                isGenerating: false,
-                isGenerated: isInEditPlan ? false : section.isGenerated,
-              };
-            }) || [];
-
-          return {
-            ...page,
-            sections: updatedSections,
-          };
-        }),
-      };
-
-      state.setSiteMap(updatedSiteMap);
-      state.setEditProgress({
-        current: 0,
-        total: siteEditPlan.sections.length,
-        currentSection: 'Planning complete',
-        affectedPages: affectedPages,
-      });
-
-      // Step 4: Create a progress update function
-      const updateProgress = (sectionId: string, status: 'editing' | 'updated' | 'failed') => {
-        const currentState = get() as unknown as EditOperationsDependencies;
-        const currentSiteMap = currentState.siteMap;
-
-        if (!currentSiteMap) return;
-
-        let completedCount = 0;
-        const updatedPages = currentSiteMap.pages.map((page) => ({
-          ...page,
-          sections:
-            page.sections?.map((section) => {
-              if (section.id === sectionId) {
-                return {
-                  ...section,
-                  isGenerating: status === 'editing',
-                  isGenerated: status === 'updated',
-                };
-              }
-              if (section.isInEditPlan && section.isGenerated) {
-                completedCount++;
-              }
-              return section;
-            }) || [],
-        }));
-
-        if (status === 'updated') {
-          completedCount++;
-        }
-
-        // Update affected pages status
-        const updatedAffectedPages =
-          affectedPages?.map((page) => ({
-            ...page,
-            sections: page.sections.map((section) => {
-              if (section.id === sectionId) {
-                return {
-                  ...section,
-                  status:
-                    status === 'editing'
-                      ? ('editing' as const)
-                      : status === 'updated'
-                        ? ('completed' as const)
-                        : ('pending' as const),
-                };
-              }
-              return section;
-            }),
-          })) || [];
-
-        currentState.setSiteMap({
-          ...currentSiteMap,
-          pages: updatedPages,
-        });
-
-        currentState.setEditProgress({
-          current: completedCount,
-          total: siteEditPlan.sections.length,
-          currentSection: status === 'editing' ? `Editing section...` : undefined,
-          affectedPages: updatedAffectedPages,
-        });
-      };
-
-      // Step 5: Execute edits across all affected pages
-      const editResults = await executeEditPlan(userPrompt, siteMap, updateProgress);
-
-      // Step 6: Update all sections with edited code (including shared components)
-      const finalState = get() as unknown as EditOperationsDependencies;
-      const finalSiteMap = finalState.siteMap;
-
-      if (!finalSiteMap) {
-        throw new Error('Site map lost during editing process');
-      }
-
-      // Check if shared components were edited
-      const editedNavbar = editResults.get(finalSiteMap.sharedNavbar?.id || '');
-      const editedFooter = editResults.get(finalSiteMap.sharedFooter?.id || '');
-
-      const finalUpdatedSiteMap = {
-        ...finalSiteMap,
-        // Update shared navbar if edited
-        sharedNavbar: editedNavbar
-          ? {
-              ...finalSiteMap.sharedNavbar!,
-              html: editedNavbar.html,
-              css: editedNavbar.css,
-              js: editedNavbar.js,
-              isGenerated: true,
-              isGenerating: false,
-            }
-          : finalSiteMap.sharedNavbar,
-        // Update shared footer if edited
-        sharedFooter: editedFooter
-          ? {
-              ...finalSiteMap.sharedFooter!,
-              html: editedFooter.html,
-              css: editedFooter.css,
-              js: editedFooter.js,
-              isGenerated: true,
-              isGenerating: false,
-            }
-          : finalSiteMap.sharedFooter,
-        // Update page sections
-        pages: finalSiteMap.pages.map((page) => ({
-          ...page,
-          sections:
-            page.sections?.map((section) => {
-              const editedSection = editResults.get(section.id);
-              if (editedSection) {
-                // Unwrap the section code from placeholders for storage in state
-                const unwrappedHtml = unwrapSectionCode(editedSection.html, section.id, 'html');
-                const unwrappedCss = unwrapSectionCode(editedSection.css, section.id, 'css');
-                const unwrappedJs = unwrapSectionCode(editedSection.js, section.id, 'js');
-
-                return {
-                  ...section,
-                  html: unwrappedHtml || editedSection.html,
-                  css: unwrappedCss || editedSection.css,
-                  js: unwrappedJs || editedSection.js,
-                  isGenerating: false,
-                  isGenerated: true,
-                  isInEditPlan: false,
-                };
-              }
-              return {
-                ...section,
-                isInEditPlan: false,
-              };
-            }) || [],
-        })),
-      };
-
-      finalState.setSiteMap(finalUpdatedSiteMap);
-      finalState.setEditing(false);
-      finalState.setEditProgress({
-        current: siteEditPlan.sections.length,
-        total: siteEditPlan.sections.length,
-        affectedPages: affectedPages.map((page) => ({
-          ...page,
-          sections: page.sections.map((section) => ({
-            ...section,
-            status: 'completed' as const,
-          })),
-        })),
-      });
-
-      // Recompose site files after edits
-      const composedFiles = await finalState.getComposedSiteFiles(finalUpdatedSiteMap);
-      finalState.setSiteFiles(composedFiles);
-
-      // Save changes to storage
-      await finalState.saveProjectToStorage();
-
-      // Return information about the edited sections
-      return {
-        affectedPages: Array.from(affectedPagesMap.keys()),
-        changeDescription: siteEditPlan.summary,
-      };
+      // Execute edit
+      return await controller.editSite(userPrompt, siteMap);
     } catch (error) {
       console.error('Error editing site:', error);
 

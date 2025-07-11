@@ -2,8 +2,93 @@ import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '@/store';
 import { useAuthNavigation } from '@/hooks/useAuthNavigation';
-import { Message } from '@/types';
-import { SiteEditOrchestrator, SiteGenerationOrchestrator } from '@/services/core/orchestration';
+import { Message, SiteMap } from '@/types';
+import { validateSiteMap } from '@/services/infrastructure/validation';
+
+/**
+ * Create success message for site generation
+ */
+function createSiteGenerationSuccessMessage(siteMap: SiteMap): Message {
+  validateSiteMap(siteMap);
+
+  const successMessage = `✅ Site generated successfully!\n\nCreated ${siteMap.pages.length} pages for your ${siteMap.siteName}. You can now preview each page and edit the content using the file explorer.`;
+
+  return {
+    id: (Date.now() + 1).toString(),
+    type: 'assistant',
+    content: successMessage,
+    timestamp: new Date(),
+    siteMap: siteMap,
+  };
+}
+
+/**
+ * Create success message for site edit
+ */
+function createSiteEditSuccessMessage(
+  editResult: { affectedPages: string[]; changeDescription: string },
+  siteMap: SiteMap
+): Message {
+  validateSiteMap(siteMap);
+
+  const affectedPageNames = editResult.affectedPages.map((pageId) => {
+    const page = siteMap.pages.find((p) => p.id === pageId);
+    return page?.title || pageId;
+  });
+
+  let editSuccessMessage = `✅ Site updated successfully!\n\n`;
+  editSuccessMessage += `Applied changes across ${editResult.affectedPages.length} page(s): ${affectedPageNames.join(', ')}.\n\n`;
+  editSuccessMessage += `Changes made: ${editResult.changeDescription}`;
+
+  return {
+    id: (Date.now() + 1).toString(),
+    type: 'assistant',
+    content: editSuccessMessage,
+    timestamp: new Date(),
+    siteMap: siteMap,
+    editResult: {
+      updatedSections: getUpdatedSectionsFromPages(editResult.affectedPages, siteMap),
+    },
+  };
+}
+
+/**
+ * Extract updated sections information from affected pages
+ */
+function getUpdatedSectionsFromPages(
+  affectedPageIds: string[],
+  siteMap: SiteMap
+): Array<{ id: string; name: string }> {
+  const updatedSections: Array<{ id: string; name: string }> = [];
+
+  affectedPageIds.forEach((pageId) => {
+    const page = siteMap.pages.find((p) => p.id === pageId);
+    if (page && page.sections) {
+      page.sections.forEach((section) => {
+        if (section.isGenerated) {
+          updatedSections.push({
+            id: section.id,
+            name: section.name,
+          });
+        }
+      });
+    }
+  });
+
+  return updatedSections;
+}
+
+/**
+ * Create error message
+ */
+function createErrorMessage(error: Error): Message {
+  return {
+    id: (Date.now() + 1).toString(),
+    type: 'assistant',
+    content: `❌ Error: ${error.message}`,
+    timestamp: new Date(),
+  };
+}
 
 /**
  * Hook that manages chat flow functionality including message sending and generation workflows.
@@ -102,10 +187,8 @@ export function useChatFlow() {
           }
         }
 
-        // Create success message with site map using the orchestrator
-        const successMessage = SiteGenerationOrchestrator.createSiteGenerationSuccessMessage(
-          finalSiteMap!
-        );
+        // Create success message with site map
+        const successMessage = createSiteGenerationSuccessMessage(finalSiteMap!);
 
         // Update the processing message with the success content
         const { updateMessage } = useAppStore.getState();
@@ -117,7 +200,7 @@ export function useChatFlow() {
 
         setLoading(false);
       } catch (error) {
-        const errorMessage = SiteGenerationOrchestrator.createErrorMessage(
+        const errorMessage = createErrorMessage(
           error instanceof Error
             ? error
             : new Error('An error occurred while generating your site.')
@@ -169,16 +252,10 @@ export function useChatFlow() {
       try {
         // Start the edit process (this will automatically save to storage)
         const store = useAppStore.getState();
-        const editResult = await SiteEditOrchestrator.executeSiteEditFlow(content, {
-          editSiteByPrompt: store.editSiteByPrompt,
-          isEditing: store.isEditing,
-        });
+        const editResult = await store.editSiteByPrompt(content);
 
         // Create success message with edit details
-        const successMessage = SiteEditOrchestrator.createSiteEditSuccessMessage(
-          editResult,
-          store.siteMap!
-        );
+        const successMessage = createSiteEditSuccessMessage(editResult, store.siteMap!);
 
         // Update the edit message with success content
         updateMessage(editMessageId, {
@@ -190,7 +267,7 @@ export function useChatFlow() {
 
         setLoading(false);
       } catch (error) {
-        const errorMessage = SiteEditOrchestrator.createErrorMessage(
+        const errorMessage = createErrorMessage(
           error instanceof Error
             ? error
             : new Error('An error occurred while processing your edits.')
