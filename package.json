@@ -4,15 +4,15 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "client": "vite",
+    "dev": "concurrently \"node server/preview-server.js\" \"vite\"",
     "build": "vite build",
     "lint": "eslint .",
     "format": "prettier --write .",
     "preview": "vite preview",
-    "logger": "node server/logger.js",
-    "previewer": "node server/preview.js",
-    "dev:with-logs": "concurrently \"npm run logger\" \"npm run dev\"",
-    "dev:full": "concurrently \"npm run logger\" \"npm run previewer\" \"npm run dev\"",
+    "performance-logger": "node server/performance-logger.js",
+    "preview-server": "node server/preview-server.js",
+    "dev:full": "concurrently \"npm run performance-logger\" \"npm run preview-server\" \"npm run client\"",
     "prepare": "husky"
   },
   "dependencies": {
