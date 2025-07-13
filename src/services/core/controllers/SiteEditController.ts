@@ -78,7 +78,12 @@ export class SiteEditController {
       );
 
       // Step 4: Execute the edits
-      const editResults = await this.executeEdits(editPlan, preparedSiteMap, prompt);
+      const editResults = await this.executeEdits(
+        editPlan,
+        preparedSiteMap,
+        prompt,
+        affectedPagesStructure
+      );
 
       // Step 5: Apply edits to site map
       const updatedSiteMap = await this.updateSiteMap(preparedSiteMap, editResults);
@@ -267,15 +272,49 @@ export class SiteEditController {
   private async executeEdits(
     editPlan: EditPlan,
     siteMap: SiteMap,
-    prompt: string
+    prompt: string,
+    initialAffectedPages: Array<{
+      id: string;
+      title: string;
+      sections: Array<{
+        id: string;
+        name: string;
+        status: 'pending' | 'editing' | 'completed';
+      }>;
+    }>
   ): Promise<Map<string, { html: string; css: string; js: string }>> {
-    // Create progress update function
+    let currentSiteMap = siteMap;
+    let completedCount = 0;
+    let currentAffectedPages = [...initialAffectedPages];
+
+    // Create enhanced progress update function
     const updateProgress = (sectionId: string, status: 'editing' | 'updated' | 'failed') => {
-      let completedCount = 0;
-      const currentSiteMap = siteMap;
+      // Find section name for progress display
+      let sectionName = '';
+      let currentSection = status === 'editing' ? 'Editing section...' : undefined;
 
-      if (!currentSiteMap) return;
+      // Look for section in pages
+      for (const page of currentSiteMap.pages) {
+        const section = page.sections?.find((s) => s.id === sectionId);
+        if (section) {
+          sectionName = section.name;
+          currentSection = status === 'editing' ? `Editing ${section.name}...` : undefined;
+          break;
+        }
+      }
 
+      // Check shared components
+      if (!sectionName) {
+        if (currentSiteMap.sharedNavbar?.id === sectionId) {
+          sectionName = currentSiteMap.sharedNavbar.name;
+          currentSection = status === 'editing' ? `Editing ${sectionName}...` : undefined;
+        } else if (currentSiteMap.sharedFooter?.id === sectionId) {
+          sectionName = currentSiteMap.sharedFooter.name;
+          currentSection = status === 'editing' ? `Editing ${sectionName}...` : undefined;
+        }
+      }
+
+      // Update site map with section state changes
       const updatedPages = currentSiteMap.pages.map((page) => ({
         ...page,
         sections:
@@ -287,26 +326,64 @@ export class SiteEditController {
                 isGenerated: status === 'updated',
               };
             }
-            if (section.isInEditPlan && section.isGenerated) {
-              completedCount++;
-            }
             return section;
           }) || [],
+      }));
+
+      // Update shared components if they're being edited
+      let updatedNavbar = currentSiteMap.sharedNavbar;
+      let updatedFooter = currentSiteMap.sharedFooter;
+
+      if (currentSiteMap.sharedNavbar?.id === sectionId) {
+        updatedNavbar = {
+          ...currentSiteMap.sharedNavbar,
+          isGenerating: status === 'editing',
+          isGenerated: status === 'updated',
+        };
+      }
+
+      if (currentSiteMap.sharedFooter?.id === sectionId) {
+        updatedFooter = {
+          ...currentSiteMap.sharedFooter,
+          isGenerating: status === 'editing',
+          isGenerated: status === 'updated',
+        };
+      }
+
+      // Update affected pages structure for EditProgress component
+      currentAffectedPages = currentAffectedPages.map((page) => ({
+        ...page,
+        sections: page.sections.map((section) => {
+          if (section.id === sectionId) {
+            return {
+              ...section,
+              status:
+                status === 'editing' ? 'editing' : status === 'updated' ? 'completed' : 'pending',
+            };
+          }
+          return section;
+        }),
       }));
 
       if (status === 'updated') {
         completedCount++;
       }
 
-      this.progressTracker.setSiteMap({
+      // Update the current site map
+      currentSiteMap = {
         ...currentSiteMap,
         pages: updatedPages,
-      });
+        sharedNavbar: updatedNavbar,
+        sharedFooter: updatedFooter,
+      };
 
+      // Update progress tracker with both site map and affected pages
+      this.progressTracker.setSiteMap(currentSiteMap);
       this.progressTracker.setEditProgress({
         current: completedCount,
         total: editPlan.sections.length,
-        currentSection: status === 'editing' ? `Editing section...` : undefined,
+        currentSection: currentSection,
+        affectedPages: currentAffectedPages,
       });
     };
 

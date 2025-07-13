@@ -290,7 +290,8 @@ export class SiteGenerationController {
         currentSiteMap,
         pageWithPlan.plan.sections,
         pageWithPlan.plan,
-        prompt
+        prompt,
+        pageWithPlan.id
       );
 
       // Update current site map with generated sections
@@ -322,27 +323,47 @@ export class SiteGenerationController {
    * Generate sections in parallel for a single page
    */
   private async generateSectionsInParallel(
-    siteMap: SiteMap,
+    currentSiteMap: SiteMap,
     sectionPlans: SectionPlan[],
     plan: PagePlan,
-    originalPrompt: string
+    originalPrompt: string,
+    pageId: string
   ): Promise<Section[]> {
-    const sections: Section[] = [];
+    // Find the current page to get its initial sections
+    const currentPage = currentSiteMap.pages.find((p) => p.id === pageId);
+    const sections: Section[] = currentPage?.sections || [];
     let completedCount = 0;
 
     // Process sections in batches to respect concurrency limit
     for (let i = 0; i < sectionPlans.length; i += MAX_PARALLEL_LLM_REQUESTS) {
       const batch = sectionPlans.slice(i, i + MAX_PARALLEL_LLM_REQUESTS);
 
+      // Mark all sections in this batch as generating
+      batch.forEach((sectionPlan) => {
+        const sectionIndex = sections.findIndex((s) => s.id === sectionPlan.id);
+        if (sectionIndex !== -1) {
+          sections[sectionIndex] = { ...sections[sectionIndex], isGenerating: true };
+        }
+        // Update site map to show section is generating
+        this.updateSiteMapSectionState(currentSiteMap, pageId, sectionPlan.id, {
+          isGenerating: true,
+        });
+      });
+
       const batchPromises = batch.map(async (sectionPlan) => {
         try {
-          // Update progress
+          // Update progress with current section name
           this.progressTracker.setSiteProgress({
             stage: 'sections',
-            currentPage: null,
+            currentPage: currentPage?.title || null,
             currentSection: sectionPlan.name,
-            completedPages: [],
-            totalPages: sectionPlans.length,
+            completedPages: currentSiteMap.pages
+              .slice(
+                0,
+                currentSiteMap.pages.findIndex((p) => p.id === pageId)
+              )
+              .map((p) => p.id),
+            totalPages: currentSiteMap.pages.length,
             currentPageProgress: {
               current: completedCount,
               total: sectionPlans.length,
@@ -370,9 +391,22 @@ export class SiteGenerationController {
             isGenerating: false,
           };
 
-          sections.push(section);
-          completedCount++;
+          // Update the section in the array
+          const sectionIndex = sections.findIndex((s) => s.id === sectionPlan.id);
+          if (sectionIndex !== -1) {
+            sections[sectionIndex] = section;
+          }
 
+          // Update site map to show section is completed
+          this.updateSiteMapSectionState(currentSiteMap, pageId, sectionPlan.id, {
+            html: sectionCode.html,
+            css: sectionCode.css,
+            js: sectionCode.js,
+            isGenerated: true,
+            isGenerating: false,
+          });
+
+          completedCount++;
           return section;
         } catch (error) {
           console.error(`Error generating section ${sectionPlan.name}:`, error);
@@ -389,7 +423,19 @@ export class SiteGenerationController {
             isGenerating: false,
           };
 
-          sections.push(failedSection);
+          // Update the section in the array
+          const sectionIndex = sections.findIndex((s) => s.id === sectionPlan.id);
+          if (sectionIndex !== -1) {
+            sections[sectionIndex] = failedSection;
+          }
+
+          // Update site map to show section failed
+          this.updateSiteMapSectionState(currentSiteMap, pageId, sectionPlan.id, {
+            html: failedSection.html,
+            isGenerated: false,
+            isGenerating: false,
+          });
+
           return failedSection;
         }
       });
@@ -398,6 +444,32 @@ export class SiteGenerationController {
     }
 
     return sections;
+  }
+
+  /**
+   * Helper method to update section state in site map
+   */
+  private updateSiteMapSectionState(
+    siteMap: SiteMap,
+    pageId: string,
+    sectionId: string,
+    updates: Partial<Section>
+  ): void {
+    const updatedSiteMap = {
+      ...siteMap,
+      pages: siteMap.pages.map((page) =>
+        page.id === pageId
+          ? {
+              ...page,
+              sections:
+                page.sections?.map((section) =>
+                  section.id === sectionId ? { ...section, ...updates } : section
+                ) || [],
+            }
+          : page
+      ),
+    };
+    this.progressTracker.setSiteMap(updatedSiteMap);
   }
 
   /**
