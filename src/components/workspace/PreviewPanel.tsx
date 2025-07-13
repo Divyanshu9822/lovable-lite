@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { SiteMap } from '@/types';
-import { ExternalLink, Download, Globe, Maximize2, RotateCcw } from 'lucide-react';
+import { ExternalLink, Download, Globe, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
 import { StaticSiteService } from '@/services/core/generation';
 import { useAppStore } from '@/store';
 
@@ -16,8 +16,15 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
   const [inputValue, setInputValue] = useState('/');
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
-  // Get site files from store
+  // Get site files and progress state from store
   const siteFiles = useAppStore((state) => state.siteFiles);
+  const isGeneratingSite = useAppStore((state) => state.isGeneratingSite);
+  const isEditing = useAppStore((state) => state.isEditing);
+  const siteProgress = useAppStore((state) => state.siteProgress);
+  const isFullscreen = useAppStore((state) => state.isFullscreen);
+
+  // Check if any operations are in progress
+  const isOperationInProgress = isGeneratingSite || isEditing || siteProgress.stage !== 'complete';
 
   // Find current page based on URL
   const currentPage = useMemo(() => {
@@ -273,48 +280,64 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
             />
           </div>
 
-          {/* Tool buttons aligned to the right */}
+          {/* Tool buttons aligned to the right - Disabled during operations */}
           <div className="flex items-center gap-1">
             {/* Open in new tab - Simple anchor tag */}
             <a
-              href="http://localhost:5001/"
+              href={isOperationInProgress ? undefined : 'http://localhost:5001/'}
               target="_blank"
               rel="noopener noreferrer"
               className={`p-1.5 transition-colors rounded inline-flex items-center justify-center ${
-                siteFiles
-                  ? 'text-blue-600 hover:text-blue-700 hover:bg-blue-50'
+                isOperationInProgress
+                  ? 'text-gray-400 cursor-not-allowed'
                   : 'text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-primary'
               }`}
-              title="Open static site in new tab (localhost:5001)"
+              title="Open in new tab"
+              onClick={isOperationInProgress ? (e) => e.preventDefault() : undefined}
             >
               <ExternalLink className="w-4 h-4" />
             </a>
 
             {/* Download */}
             <button
-              onClick={handleDownload}
-              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-primary rounded transition-colors"
-              title="Download"
+              onClick={isOperationInProgress ? undefined : handleDownload}
+              disabled={isOperationInProgress}
+              className={`p-1.5 rounded transition-colors ${
+                isOperationInProgress
+                  ? 'text-gray-400 cursor-not-allowed'
+                  : 'text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-primary'
+              }`}
+              title="Download Project"
             >
               <Download className="w-4 h-4" />
             </button>
 
             {/* Deploy */}
             <button
-              onClick={handleDeploy}
-              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-primary rounded transition-colors"
-              title="Deploy to Netlify"
+              onClick={isOperationInProgress ? undefined : handleDeploy}
+              disabled={isOperationInProgress}
+              className={`p-1.5 rounded transition-colors ${
+                isOperationInProgress
+                  ? 'text-gray-400 cursor-not-allowed'
+                  : 'text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-primary'
+              }`}
+              title="Deploy"
             >
               <Globe className="w-4 h-4" />
             </button>
 
             {/* Fullscreen */}
             <button
-              onClick={handleFullscreen}
-              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-primary rounded transition-colors"
-              title="Enter fullscreen"
+              onClick={isOperationInProgress ? undefined : handleFullscreen}
+              disabled={isOperationInProgress}
+              className={`p-1.5 rounded transition-colors ${
+                isOperationInProgress
+                  ? 'text-gray-400 cursor-not-allowed'
+                  : 'text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-primary'
+              }`}
+              title={isFullscreen ? 'Exit Fullscreen' : 'Enter fullscreen'}
             >
-              <Maximize2 className="w-4 h-4" />
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>
           </div>
         </div>
