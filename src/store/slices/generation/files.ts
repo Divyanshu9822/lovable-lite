@@ -6,6 +6,7 @@
 import { StateCreator } from 'zustand';
 import { SiteMap, MultiPageFiles } from '@/types';
 import { composeSite } from '@/services/core/composition';
+import { StaticSiteService } from '@/services/core/generation';
 
 export interface FilesState {
   // File state
@@ -21,6 +22,7 @@ export interface FilesState {
   getComposedSiteFiles: (siteMap: SiteMap) => Promise<MultiPageFiles>;
   hasGeneratedFiles: () => boolean;
   clearFiles: () => void;
+  syncToPreviewServer: (siteMap: SiteMap) => Promise<void>;
 
   // File utilities
   getSelectedFileContent: () => string | null;
@@ -52,7 +54,40 @@ export const createFilesSlice: StateCreator<FilesState> = (set, get) => ({
 
     const composedFiles = await composeSite(siteMap);
     set({ siteFiles: composedFiles });
+
+    // Auto-sync to preview server after composing files
+    try {
+      const { syncToPreviewServer } = get();
+      await syncToPreviewServer(siteMap);
+    } catch (error) {
+      console.warn('Failed to sync to preview server:', error);
+      // Don't throw - this shouldn't break the main flow
+    }
+
     return composedFiles;
+  },
+
+  syncToPreviewServer: async (siteMap: SiteMap) => {
+    const { siteFiles } = get();
+
+    if (!siteFiles || !siteMap) {
+      console.warn('Cannot sync to preview server: missing siteFiles or siteMap');
+      return;
+    }
+
+    try {
+      const payload = StaticSiteService.generateSitePayload(siteMap, siteFiles);
+      const result = await StaticSiteService.sendToPreviewServer(payload);
+
+      if (result.success) {
+        console.log('✅ Preview server synced successfully');
+      } else {
+        console.warn('⚠️ Preview server sync failed:', result.error);
+      }
+    } catch (error) {
+      console.warn('⚠️ Preview server sync error:', error);
+      // Don't throw - preview server might not be running
+    }
   },
 
   hasGeneratedFiles: () => {

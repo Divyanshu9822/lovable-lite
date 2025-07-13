@@ -276,10 +276,30 @@ export const createEditOperationsSlice: StateCreator<EditOperationsState> = (set
         totalPages: restoredSiteMap.pages.length,
         currentPageProgress: { current: 0, total: 0 },
       });
+
+      // Auto-sync to preview server after restoration
+      state
+        .getComposedSiteFiles(restoredSiteMap)
+        .then(() => {
+          console.log('🔄 Site restored and synced to preview server');
+        })
+        .catch((error) => {
+          console.warn('Failed to sync restored site to preview server:', error);
+        });
     } else {
       // If no files or site map, reset to empty state
       if (siteMap) {
         state.setSiteMap(siteMap);
+
+        // Auto-sync to preview server if we have a site map
+        state
+          .getComposedSiteFiles(siteMap)
+          .then(() => {
+            console.log('🔄 Site map loaded and synced to preview server');
+          })
+          .catch((error) => {
+            console.warn('Failed to sync site map to preview server:', error);
+          });
       }
       state.setSiteFiles(siteFiles);
       // Don't automatically select a file - let the user choose

@@ -89,26 +89,41 @@ export const createSiteGenerationSlice: StateCreator<
   },
 
   updateSiteSection: (pageId: string, sectionId: string, updates: Partial<Section>) => {
-    set((state) => {
-      if (!state.siteMap) return state;
+    const updatedSiteMap = (() => {
+      const currentState = get();
+      if (!currentState.siteMap) return null;
 
       return {
-        siteMap: {
-          ...state.siteMap,
-          pages: state.siteMap.pages.map((page) =>
-            page.id === pageId
-              ? {
-                  ...page,
-                  sections:
-                    page.sections?.map((section) =>
-                      section.id === sectionId ? { ...section, ...updates } : section
-                    ) || [],
-                }
-              : page
-          ),
-        },
+        ...currentState.siteMap,
+        pages: currentState.siteMap.pages.map((page) =>
+          page.id === pageId
+            ? {
+                ...page,
+                sections:
+                  page.sections?.map((section) =>
+                    section.id === sectionId ? { ...section, ...updates } : section
+                  ) || [],
+              }
+            : page
+        ),
       };
-    });
+    })();
+
+    if (!updatedSiteMap) return;
+
+    // Update state first
+    set({ siteMap: updatedSiteMap });
+
+    // Then sync to preview server
+    const state = get() as unknown as SiteGenerationDependencies;
+    state
+      .getComposedSiteFiles(updatedSiteMap)
+      .then(() => {
+        console.log('🔄 Section updated and synced to preview server');
+      })
+      .catch((error) => {
+        console.warn('Failed to sync section update to preview server:', error);
+      });
   },
 
   hasGeneratedSite: () => {
@@ -134,9 +149,10 @@ export const createSiteGenerationSlice: StateCreator<
       currentPageProgress: { current: 0, total: 0 },
     });
 
-    // Compose site files
+    // Compose site files and auto-sync to preview server
     state.getComposedSiteFiles(siteMap).then((composedFiles) => {
       state.setSiteFiles(composedFiles);
+      console.log('🔄 Project restored and synced to preview server');
     });
   },
 

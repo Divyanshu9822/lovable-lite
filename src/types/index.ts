@@ -50,7 +50,7 @@ export interface SharedComponent {
   isInEditPlan?: boolean;
 }
 
-interface SitePage {
+export interface SitePage {
   id: string;
   title: string;
   description: string;
@@ -206,4 +206,11 @@ export interface ProjectSummary {
   id: string;
   prompt: string;
   created_at: string;
+}
+
+// Preview Server Types
+export interface GeneratedSitePayload {
+  files: {
+    [filename: string]: string; // key: relative file path, value: file content
+  };
 }

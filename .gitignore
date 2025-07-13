@@ -13,6 +13,9 @@ dist-ssr
 *.local
 package-lock.json
 
+# Generated preview site files
+generated_site/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

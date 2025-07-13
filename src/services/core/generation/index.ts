@@ -7,3 +7,4 @@ export {
   generateSharedNavbar,
   generateSharedFooter,
 } from '@/services/core/generation/sharedComponentService';
+export { StaticSiteService } from '@/services/core/generation/staticSiteService';

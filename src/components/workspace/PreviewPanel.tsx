@@ -1,25 +1,23 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { SiteMap } from '@/types';
 import { ExternalLink, Download, Globe, Maximize2, RotateCcw } from 'lucide-react';
+import { StaticSiteService } from '@/services/core/generation';
+import { useAppStore } from '@/store';
 
 interface PreviewPanelProps {
   siteMap: SiteMap;
-  onPopOut?: () => void;
   onDownload?: () => void;
   onDeploy?: () => void;
   onFullscreen?: () => void;
 }
 
-export function PreviewPanel({
-  siteMap,
-  onPopOut,
-  onDownload,
-  onDeploy,
-  onFullscreen,
-}: PreviewPanelProps) {
+export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: PreviewPanelProps) {
   const [currentUrl, setCurrentUrl] = useState('/');
   const [inputValue, setInputValue] = useState('/');
   const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  // Get site files from store
+  const siteFiles = useAppStore((state) => state.siteFiles);
 
   // Find current page based on URL
   const currentPage = useMemo(() => {
@@ -179,24 +177,17 @@ export function PreviewPanel({
     }
   }, [previewContent]);
 
-  // Handle pop-out preview with complete styling
-  const handlePopOut = useCallback(() => {
-    if (onPopOut) {
-      onPopOut();
-    } else {
-      const newWindow = window.open(
-        '',
-        '_blank',
-        'width=1200,height=800,scrollbars=yes,resizable=yes'
-      );
-      if (newWindow) {
-        newWindow.document.open();
-        newWindow.document.write(previewContent);
-        newWindow.document.close();
-        newWindow.document.title = `${currentPage?.title} - ${siteMap.siteName}`;
+  // Sync files when page loads (via auto-sync)
+  useEffect(() => {
+    if (siteFiles && siteMap) {
+      try {
+        const payload = StaticSiteService.generateSitePayload(siteMap, siteFiles);
+        StaticSiteService.sendToPreviewServer(payload);
+      } catch (error) {
+        console.warn('Background sync failed:', error);
       }
     }
-  }, [onPopOut, previewContent, currentPage, siteMap]);
+  }, [siteFiles, siteMap]);
 
   // Handle download
   const handleDownload = useCallback(() => {
@@ -284,14 +275,20 @@ export function PreviewPanel({
 
           {/* Tool buttons aligned to the right */}
           <div className="flex items-center gap-1">
-            {/* Open in new tab */}
-            <button
-              onClick={handlePopOut}
-              className="p-1.5 text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-primary rounded transition-colors"
-              title="Open in new tab"
+            {/* Open in new tab - Simple anchor tag */}
+            <a
+              href="http://localhost:5001/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`p-1.5 transition-colors rounded inline-flex items-center justify-center ${
+                siteFiles
+                  ? 'text-blue-600 hover:text-blue-700 hover:bg-blue-50'
+                  : 'text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-primary'
+              }`}
+              title="Open static site in new tab (localhost:5001)"
             >
               <ExternalLink className="w-4 h-4" />
-            </button>
+            </a>
 
             {/* Download */}
             <button

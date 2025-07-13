@@ -1,0 +1,208 @@
+import fs from 'fs';
+import path from 'path';
+import express from 'express';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+const PORT = 5001;
+
+// Path to the generated site directory
+const GENERATED_SITE_DIR = path.join(__dirname, '..', 'generated_site');
+
+// Middleware
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Enable CORS for development
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  next();
+});
+
+// Handle OPTIONS requests
+app.options('*', (req, res) => {
+  res.sendStatus(200);
+});
+
+// Ensure generated_site directory exists
+function ensureGeneratedSiteDir() {
+  if (!fs.existsSync(GENERATED_SITE_DIR)) {
+    fs.mkdirSync(GENERATED_SITE_DIR, { recursive: true });
+  }
+}
+
+// Clear existing content in generated_site directory
+function clearGeneratedSite() {
+  if (fs.existsSync(GENERATED_SITE_DIR)) {
+    const files = fs.readdirSync(GENERATED_SITE_DIR);
+    files.forEach((file) => {
+      const filePath = path.join(GENERATED_SITE_DIR, file);
+      const stat = fs.lstatSync(filePath);
+      if (stat.isDirectory()) {
+        fs.rmSync(filePath, { recursive: true, force: true });
+      } else {
+        fs.unlinkSync(filePath);
+      }
+    });
+  }
+}
+
+// Write files to generated_site directory
+function writeFilesToSite(files) {
+  Object.entries(files).forEach(([filename, content]) => {
+    const filePath = path.join(GENERATED_SITE_DIR, filename);
+    const dir = path.dirname(filePath);
+
+    // Ensure directory exists
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+
+    // Write file content
+    fs.writeFileSync(filePath, content, 'utf8');
+  });
+}
+
+// API endpoint to generate site
+app.post('/api/generate-site', (req, res) => {
+  try {
+    const { files } = req.body;
+
+    if (!files || typeof files !== 'object') {
+      return res.status(400).json({
+        error: 'Invalid payload. Expected { files: { [filename]: content } }',
+      });
+    }
+
+    // Ensure index.html is present
+    if (!files['index.html']) {
+      return res.status(400).json({
+        error: 'index.html is required',
+      });
+    }
+
+    console.log(`Generating site with ${Object.keys(files).length} files...`);
+
+    // Clear existing site
+    clearGeneratedSite();
+
+    // Ensure directory exists
+    ensureGeneratedSiteDir();
+
+    // Write new files
+    writeFilesToSite(files);
+
+    console.log('Site generated successfully');
+    console.log('Files written:', Object.keys(files));
+
+    res.json({
+      success: true,
+      previewUrl: `http://localhost:${PORT}/`,
+      filesGenerated: Object.keys(files).length,
+    });
+  } catch (error) {
+    console.error('Error generating site:', error);
+    res.status(500).json({
+      error: 'Failed to generate site',
+      details: error.message,
+    });
+  }
+});
+
+// Serve static files from generated_site directory
+app.use(express.static(GENERATED_SITE_DIR));
+
+// Handle clean URLs - map routes like /about to about.html
+app.get('*', (req, res) => {
+  let requestedPath = req.path;
+
+  // Handle clean URLs by mapping them to .html files
+  if (requestedPath !== '/' && !requestedPath.includes('.')) {
+    // Remove leading slash and add .html extension
+    const htmlFile = `${requestedPath.replace('/', '')}.html`;
+    const htmlPath = path.join(GENERATED_SITE_DIR, htmlFile);
+
+    if (fs.existsSync(htmlPath)) {
+      return res.sendFile(htmlPath);
+    }
+  }
+
+  // Handle root path
+  if (requestedPath === '/') {
+    const indexPath = path.join(GENERATED_SITE_DIR, 'index.html');
+    if (fs.existsSync(indexPath)) {
+      return res.sendFile(indexPath);
+    }
+  }
+
+  // For any other case, try to serve index.html for SPA-like behavior
+  const indexPath = path.join(GENERATED_SITE_DIR, 'index.html');
+  if (fs.existsSync(indexPath)) {
+    res.sendFile(indexPath);
+  } else {
+    res.status(404).send(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Preview Not Available</title>
+          <style>
+            body { 
+              font-family: Arial, sans-serif; 
+              text-align: center; 
+              padding: 50px; 
+              background: #f5f5f5; 
+            }
+            .container { 
+              max-width: 600px; 
+              margin: 0 auto; 
+              background: white; 
+              padding: 40px; 
+              border-radius: 8px; 
+              box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+            }
+            h1 { color: #333; }
+            p { color: #666; margin: 20px 0; }
+            .code { 
+              background: #f8f8f8; 
+              padding: 20px; 
+              border-radius: 4px; 
+              font-family: monospace; 
+              text-align: left; 
+            }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <h1>Preview Not Available</h1>
+            <p>No site has been generated yet. Please generate your site first using the Onyx interface.</p>
+            <p>To generate a site, send a POST request to:</p>
+            <div class="code">POST http://localhost:${PORT}/api/generate-site</div>
+          </div>
+        </body>
+      </html>
+    `);
+  }
+});
+
+// Start server
+app.listen(PORT, () => {
+  console.log(`Preview server running on http://localhost:${PORT}`);
+  console.log(`Generated site directory: ${GENERATED_SITE_DIR}`);
+  console.log(`API endpoint: http://localhost:${PORT}/api/generate-site`);
+
+  // Ensure directory exists on startup
+  ensureGeneratedSiteDir();
+});
+
+// Graceful shutdown
+process.on('SIGINT', () => {
+  console.log('\nShutting down preview server...');
+  process.exit(0);
+});
+
+export default app;
