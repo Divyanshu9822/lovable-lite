@@ -52,6 +52,61 @@ function clearGeneratedSite() {
   }
 }
 
+// Inject navigation detection script into HTML files
+function injectNavigationScript(htmlContent) {
+  const navigationScript = `
+<script>
+(function() {
+  // Notify parent window about current URL on load
+  function notifyParentOfURL() {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({
+          type: 'navigate',
+          url: window.location.pathname
+        }, '*');
+      }
+    } catch (e) {
+      // Silently handle any errors
+    }
+  }
+
+  // Notify immediately
+  notifyParentOfURL();
+
+  // Also notify when page loads
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', notifyParentOfURL);
+  }
+
+  // Intercept link clicks to notify parent of navigation
+  document.addEventListener('click', function(e) {
+    if (e.target.tagName === 'A' && e.target.href) {
+      const url = new URL(e.target.href);
+      // Only handle same-origin links
+      if (url.origin === window.location.origin) {
+        // Let the navigation happen naturally, then notify parent
+        setTimeout(function() {
+          notifyParentOfURL();
+        }, 10);
+      }
+    }
+  });
+
+  // Also listen for popstate events (back/forward navigation)
+  window.addEventListener('popstate', notifyParentOfURL);
+})();
+</script>`;
+
+  // Inject the script before the closing </body> tag
+  if (htmlContent.includes('</body>')) {
+    return htmlContent.replace('</body>', navigationScript + '\n</body>');
+  } else {
+    // If no </body> tag, append to the end
+    return htmlContent + navigationScript;
+  }
+}
+
 // Write files to generated_site directory
 function writeFilesToSite(files) {
   Object.entries(files).forEach(([filename, content]) => {
@@ -63,8 +118,14 @@ function writeFilesToSite(files) {
       fs.mkdirSync(dir, { recursive: true });
     }
 
+    // Inject navigation script into HTML files
+    let finalContent = content;
+    if (filename.endsWith('.html')) {
+      finalContent = injectNavigationScript(content);
+    }
+
     // Write file content
-    fs.writeFileSync(filePath, content, 'utf8');
+    fs.writeFileSync(filePath, finalContent, 'utf8');
   });
 }
 
@@ -128,7 +189,11 @@ app.get('*', (req, res) => {
     const htmlPath = path.join(GENERATED_SITE_DIR, htmlFile);
 
     if (fs.existsSync(htmlPath)) {
-      return res.sendFile(htmlPath);
+      // Read the file and inject navigation script
+      const htmlContent = fs.readFileSync(htmlPath, 'utf8');
+      const modifiedContent = injectNavigationScript(htmlContent);
+      res.setHeader('Content-Type', 'text/html');
+      return res.send(modifiedContent);
     }
   }
 
@@ -136,14 +201,21 @@ app.get('*', (req, res) => {
   if (requestedPath === '/') {
     const indexPath = path.join(GENERATED_SITE_DIR, 'index.html');
     if (fs.existsSync(indexPath)) {
-      return res.sendFile(indexPath);
+      // Read the file and inject navigation script
+      const htmlContent = fs.readFileSync(indexPath, 'utf8');
+      const modifiedContent = injectNavigationScript(htmlContent);
+      res.setHeader('Content-Type', 'text/html');
+      return res.send(modifiedContent);
     }
   }
 
   // For any other case, try to serve index.html for SPA-like behavior
   const indexPath = path.join(GENERATED_SITE_DIR, 'index.html');
   if (fs.existsSync(indexPath)) {
-    res.sendFile(indexPath);
+    const htmlContent = fs.readFileSync(indexPath, 'utf8');
+    const modifiedContent = injectNavigationScript(htmlContent);
+    res.setHeader('Content-Type', 'text/html');
+    res.send(modifiedContent);
   } else {
     res.status(404).send(`
       <!DOCTYPE html>

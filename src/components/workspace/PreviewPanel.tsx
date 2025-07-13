@@ -15,6 +15,7 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
   const [currentUrl, setCurrentUrl] = useState('/');
   const [inputValue, setInputValue] = useState('/');
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const lastManualUrlRef = useRef('/');
 
   // Get site files and progress state from store
   const siteFiles = useAppStore((state) => state.siteFiles);
@@ -31,112 +32,11 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
     return siteMap.pages.find((p) => p.url === currentUrl) || siteMap.pages[0];
   }, [siteMap.pages, currentUrl]);
 
-  // Generate preview content for the current page with proper navigation
-  const previewContent = useMemo(() => {
-    if (!currentPage || !currentPage.sections) return '';
-
-    // Collect all CSS from all pages for complete styling
-    const allPageStyles = siteMap.pages
-      .flatMap((page) => page.sections?.map((s) => s.css || '') || [])
-      .join('\n');
-
-    // Collect all JS from all pages for complete functionality
-    const allPageScripts = siteMap.pages
-      .flatMap((page) => page.sections?.map((s) => s.js || '') || [])
-      .join('\n');
-
-    const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${currentPage.title} - ${siteMap.siteName}</title>
-    <style>
-        /* Global Styles */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            line-height: 1.6;
-            color: #333;
-        }
-
-        /* Shared Navbar Styles */
-        ${siteMap.sharedNavbar?.css || ''}
-
-        /* Shared Footer Styles */
-        ${siteMap.sharedFooter?.css || ''}
-
-        /* Site-wide styles */
-        ${siteMap.globalStyles || ''}
-
-        /* All page styles for complete styling */
-        ${allPageStyles}
-    </style>
-</head>
-<body>
-    <!-- SHARED NAVBAR -->
-    ${siteMap.sharedNavbar?.html || ''}
-    
-    <!-- PAGE CONTENT -->
-    ${currentPage.sections?.map((s) => s.html).join('\n') || ''}
-    
-    <!-- SHARED FOOTER -->
-    ${siteMap.sharedFooter?.html || ''}
-    
-    <script>
-        // Handle navigation clicks for proper routing within preview
-        document.addEventListener('click', function(e) {
-            if (e.target.tagName === 'A' && e.target.href) {
-                e.preventDefault();
-                const url = new URL(e.target.href);
-                let pathname = url.pathname;
-                
-                // Convert file-based URLs to route-based URLs
-                if (pathname.endsWith('.html')) {
-                    if (pathname === '/index.html') {
-                        pathname = '/';
-                    } else {
-                        pathname = '/' + pathname.replace('.html', '');
-                    }
-                }
-                
-                // Check if this is a valid page in our site
-                const validPages = ${JSON.stringify(siteMap.pages.map((p) => p.url))};
-                if (validPages.includes(pathname)) {
-                    // Post message to parent window to update URL
-                    window.parent.postMessage({
-                        type: 'navigate',
-                        url: pathname
-                    }, '*');
-                } else {
-                    // For external links, open in new tab
-                    window.open(e.target.href, '_blank');
-                }
-            }
-        });
-        
-        // Shared Navbar Scripts
-        ${siteMap.sharedNavbar?.js || ''}
-        
-        // Shared Footer Scripts
-        ${siteMap.sharedFooter?.js || ''}
-        
-        // Global scripts
-        ${siteMap.globalScripts || ''}
-        
-        // All page scripts for complete functionality
-        ${allPageScripts}
-    </script>
-</body>
-</html>`;
-
-    return html;
-  }, [currentPage, siteMap]);
+  // Generate the iframe source URL for the local server
+  const iframeSrc = useMemo(() => {
+    const baseUrl = 'http://localhost:5001';
+    return `${baseUrl}${currentUrl}`;
+  }, [currentUrl]);
 
   // Handle URL input changes
   const handleUrlChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -153,6 +53,7 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
         const pageExists = siteMap.pages.some((p) => p.url === inputUrl);
 
         if (pageExists) {
+          lastManualUrlRef.current = inputUrl; // Track manual navigation
           setCurrentUrl(inputUrl);
           setInputValue(inputUrl);
         } else {
@@ -173,44 +74,42 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
   // Handle refresh button click
   const handleRefresh = useCallback(() => {
     if (iframeRef.current) {
-      const iframe = iframeRef.current;
-      const doc = iframe.contentDocument || iframe.contentWindow?.document;
-
-      if (doc) {
-        doc.open();
-        doc.write(previewContent);
-        doc.close();
-      }
+      // Force iframe to reload by setting the src again
+      iframeRef.current.src = iframeSrc;
     }
-  }, [previewContent]);
+  }, [iframeSrc]);
 
-  // Sync files when page loads (via auto-sync)
+  // Sync files to local server when site data changes
   useEffect(() => {
     if (siteFiles && siteMap) {
       try {
         const payload = StaticSiteService.generateSitePayload(siteMap, siteFiles);
-        StaticSiteService.sendToPreviewServer(payload);
+        StaticSiteService.sendToPreviewServer(payload).then((result) => {
+          if (result.success) {
+            console.log('Site synced to preview server');
+            // Refresh iframe after successful sync
+            if (iframeRef.current) {
+              iframeRef.current.src = iframeSrc;
+            }
+          } else {
+            console.warn('Failed to sync site to preview server:', result.error);
+          }
+        });
       } catch (error) {
         console.warn('Background sync failed:', error);
       }
     }
-  }, [siteFiles, siteMap]);
+  }, [siteFiles, siteMap, iframeSrc]);
 
   // Handle download
   const handleDownload = useCallback(() => {
     if (onDownload) {
       onDownload();
     } else {
-      // Create a simple ZIP-like structure for download
-      const zipContent = `data:text/html;charset=utf-8,${encodeURIComponent(previewContent)}`;
-      const link = document.createElement('a');
-      link.href = zipContent;
-      link.download = `${currentPage?.title?.toLowerCase().replace(/\s+/g, '-') || 'page'}.html`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      // Fallback download - just trigger the passed download function
+      console.log('Download triggered for current page:', currentPage?.title);
     }
-  }, [onDownload, previewContent, currentPage]);
+  }, [onDownload, currentPage]);
 
   // Handle deploy
   const handleDeploy = useCallback(() => {
@@ -226,12 +125,13 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
     }
   }, [onFullscreen]);
 
-  // Handle navigation messages from iframe
+  // Handle navigation messages from iframe (server-injected script)
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
-      if (event.data.type === 'navigate') {
+      if (event.data.type === 'navigate' && event.data.url) {
         const newUrl = event.data.url;
-        setCurrentUrl(newUrl);
+        console.log('Navigation detected:', newUrl);
+        // Only update UI state, don't change currentUrl to avoid triggering effects
         setInputValue(newUrl);
       }
     };
@@ -240,19 +140,17 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
     return () => window.removeEventListener('message', handleMessage);
   }, []);
 
-  // Update iframe content when URL changes
+  // Update iframe src only when URL changes from manual input
   useEffect(() => {
-    if (iframeRef.current && previewContent) {
-      const iframe = iframeRef.current;
-      const doc = iframe.contentDocument || iframe.contentWindow?.document;
-
-      if (doc) {
-        doc.open();
-        doc.write(previewContent);
-        doc.close();
-      }
+    if (iframeRef.current && currentUrl === lastManualUrlRef.current) {
+      iframeRef.current.src = iframeSrc;
     }
-  }, [previewContent]);
+  }, [iframeSrc, currentUrl]);
+
+  // Sync input value with current URL for manual updates only
+  useEffect(() => {
+    setInputValue(currentUrl);
+  }, [currentUrl]);
 
   return (
     <div className="h-full flex flex-col">
@@ -268,15 +166,25 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
             <RotateCcw className="w-4 h-4" />
           </button>
 
-          {/* URL Input Field - takes most space */}
-          <div className="flex-1">
+          {/* URL Input Field with Online Status Badge - takes most space */}
+          <div className="flex-1 relative">
+            {/* Online Status Badge with Pulsing Dot */}
+            <div className="absolute left-2 top-1/2 transform -translate-y-1/2 z-10 flex items-center gap-1.5 bg-green-500 text-white px-2.5 py-1 rounded-full text-xs font-semibold shadow-sm">
+              {/* Pulsing Dot */}
+              <div className="relative">
+                <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                <div className="absolute inset-0 w-1.5 h-1.5 bg-white rounded-full animate-ping opacity-75"></div>
+              </div>
+              <span>5001</span>
+            </div>
+
             <input
               type="text"
               value={inputValue}
               onChange={handleUrlChange}
               onKeyPress={handleUrlKeyPress}
-              placeholder="localhost:5173"
-              className="w-full px-4 py-2 bg-white border border-gray-300 rounded-full text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono shadow-sm"
+              placeholder="/"
+              className="w-full pl-20 pr-4 py-2 bg-white border border-gray-300 rounded-full text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono shadow-sm"
             />
           </div>
 
@@ -347,9 +255,10 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
       <div className="flex-1 bg-white">
         <iframe
           ref={iframeRef}
+          src={iframeSrc}
           className="w-full h-full border-0"
           title={`Preview of ${currentPage?.title || 'Page'}`}
-          sandbox="allow-scripts allow-same-origin"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
         />
       </div>
     </div>
