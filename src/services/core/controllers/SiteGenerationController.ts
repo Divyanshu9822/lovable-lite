@@ -88,7 +88,7 @@ export class SiteGenerationController {
       const siteFiles = await this.composeSiteFiles(completedSiteMap);
 
       // Step 6: Finalize generation
-      await this.finalizeGeneration(completedSiteMap);
+      await this.finalizeGeneration();
 
       return { siteMap: completedSiteMap, siteFiles };
     } catch (error) {
@@ -484,8 +484,8 @@ export class SiteGenerationController {
   /**
    * Step 6: Finalize generation
    */
-  private async finalizeGeneration(siteMap: SiteMap): Promise<void> {
-    this.progressTracker.setSelectedFile({ type: 'html', pageId: siteMap.pages[0]?.id });
+  private async finalizeGeneration(): Promise<void> {
+    // Don't automatically select a file - let the user choose
     this.progressTracker.setIsGeneratingSite(false);
 
     // Save to storage

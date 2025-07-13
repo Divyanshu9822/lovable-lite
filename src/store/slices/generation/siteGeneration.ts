@@ -137,7 +137,8 @@ export const createSiteGenerationSlice: StateCreator<
 
     set({ siteMap });
 
-    state.setSelectedFile({ type: 'html', pageId: siteMap.pages[0]?.id });
+    // Don't automatically select a file - let the user choose
+    // state.setSelectedFile({ type: 'html', pageId: siteMap.pages[0]?.id });
     state.setEditing(false);
     state.setGeneratingSite(false);
     state.setSiteProgress({
