@@ -12,7 +12,7 @@ export const useEditorToolbar = () => {
       await EnhancedPerformanceTracker.measureAsync('site-download', async () => {
         if (siteFiles && siteMap) {
           // Create ZIP structure for the entire site
-          const zipFiles = createSiteZipStructure(siteFiles);
+          const zipFiles = createSiteZipStructure(siteFiles, siteMap);
 
           // Create ZIP blob
           const zipBlob = await buildSiteZip(zipFiles);

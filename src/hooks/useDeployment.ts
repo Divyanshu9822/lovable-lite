@@ -30,7 +30,7 @@ export function useDeployment() {
 
     try {
       // Create ZIP structure for the entire site
-      const zipFiles = createSiteZipStructure(siteFiles);
+      const zipFiles = createSiteZipStructure(siteFiles, siteMap);
 
       // Convert to the format expected by deployToNetlify
       const deployFiles = Object.entries(zipFiles).map(([name, content]) => ({

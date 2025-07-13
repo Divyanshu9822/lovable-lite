@@ -1,5 +1,5 @@
 import { EditorFile } from '@/types';
-import { buildZip } from '@/utils/buildZip';
+import { buildSiteZip } from '@/utils/buildZip';
 
 const NETLIFY_TOKEN = import.meta.env.VITE_NETLIFY_TOKEN;
 
@@ -22,6 +22,7 @@ export interface DeployResult {
 
 /**
  * Deploys files to Netlify using the Netlify API.
+ * Handles both single-page and multi-page sites.
  * Creates a ZIP archive from the provided files and uploads it to Netlify for deployment.
  * @param files - Array of editor files to deploy (HTML, CSS, JS)
  * @returns Promise resolving to deployment result with success status and URLs
@@ -36,22 +37,25 @@ export async function deployToNetlify(files: EditorFile[]): Promise<DeployResult
   }
 
   try {
-    const htmlFile = files.find((f) => f.name === 'index.html');
-    const cssFile = files.find((f) => f.name === 'style.css');
-    const jsFile = files.find((f) => f.name === 'script.js');
+    // Check if we have any HTML files
+    const htmlFiles = files.filter((f) => f.name.endsWith('.html'));
 
-    if (!htmlFile) {
+    if (htmlFiles.length === 0) {
       return {
         success: false,
-        error: 'HTML file is required for deployment',
+        error: 'At least one HTML file is required for deployment',
       };
     }
 
-    const zipBlob = await buildZip({
-      html: htmlFile.content,
-      css: cssFile?.content || '',
-      js: jsFile?.content || '',
+    // Build site structure with all files (works for both single and multi-page)
+    const siteFiles: { [fileName: string]: string } = {};
+
+    // Add all files to the site structure
+    files.forEach((file) => {
+      siteFiles[file.name] = file.content;
     });
+
+    const zipBlob = await buildSiteZip(siteFiles);
 
     const isDevelopment = import.meta.env.DEV;
     const apiUrl = isDevelopment
