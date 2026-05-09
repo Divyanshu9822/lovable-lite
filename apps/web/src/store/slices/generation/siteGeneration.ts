@@ -6,17 +6,7 @@
 import { StateCreator } from 'zustand';
 import { SiteMap, Section, MultiPageFiles, MultiPageGenerationProgress } from '@/types';
 import { SiteGenerationController } from '@/services/core/controllers';
-
-// Dependencies interface for type safety
-interface SiteGenerationDependencies {
-  setSiteProgress: (progress: Partial<MultiPageGenerationProgress>) => void;
-  setSiteFiles: (files: MultiPageFiles | null) => void;
-  setGeneratingSite: (isGenerating: boolean) => void;
-  setSelectedFile: (file: { type: string; pageId?: string }) => void;
-  setEditing: (isEditing: boolean) => void;
-  markPageCompleted: (pageId: string) => void;
-  getComposedSiteFiles: (siteMap: SiteMap) => Promise<MultiPageFiles>;
-}
+import type { AppState } from '@/store';
 
 export interface SiteGenerationState {
   // Site state
@@ -32,12 +22,10 @@ export interface SiteGenerationState {
   resetSiteState: () => void;
 }
 
-export const createSiteGenerationSlice: StateCreator<
-  SiteGenerationState,
-  [],
-  [],
-  SiteGenerationState
-> = (set, get) => ({
+export const createSiteGenerationSlice: StateCreator<AppState, [], [], SiteGenerationState> = (
+  set,
+  get
+) => ({
   siteMap: null,
 
   setSiteMap: (siteMap: SiteMap) => {
@@ -47,7 +35,7 @@ export const createSiteGenerationSlice: StateCreator<
   generateSite: async (prompt: string) => {
     try {
       // Get dependencies from the combined store
-      const state = get() as unknown as SiteGenerationDependencies;
+      const state = get();
 
       // Create controller with dependencies
       const controller = new SiteGenerationController({
@@ -109,7 +97,7 @@ export const createSiteGenerationSlice: StateCreator<
     set({ siteMap: updatedSiteMap });
 
     // Then sync to preview server
-    const state = get() as unknown as SiteGenerationDependencies;
+    const state = get();
     state.getComposedSiteFiles(updatedSiteMap).catch((error) => {
       console.error('Failed to sync section update to preview server:', error);
     });
@@ -121,7 +109,7 @@ export const createSiteGenerationSlice: StateCreator<
   },
 
   restoreSiteStateFromPlan: (siteMap: SiteMap) => {
-    const state = get() as unknown as SiteGenerationDependencies;
+    const state = get();
 
     set({ siteMap });
 

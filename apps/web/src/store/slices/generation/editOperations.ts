@@ -4,55 +4,29 @@
  */
 
 import { StateCreator } from 'zustand';
-import { SiteMap, MultiPageFiles, MultiPageGenerationProgress } from '@/types';
+import { SiteMap, MultiPageFiles } from '@/types';
 import { SiteEditController } from '@/services/core/controllers';
 import {
   parseSectionsFromFiles,
   hasPlaceholders,
   unwrapSectionCode,
 } from '@/utils/sectionPlaceholders';
+import type { AppState } from '@/store';
 
 export interface EditOperationsState {
-  // Actions
   editSiteByPrompt: (
     userPrompt: string
   ) => Promise<{ affectedPages: string[]; changeDescription: string }>;
-
-  // Restoration utilities with wrapping/unwrapping
   restoreSiteStateFromFiles: (siteFiles: MultiPageFiles, siteMap?: SiteMap) => void;
 }
 
-// Dependencies interface for type safety
-interface EditOperationsDependencies {
-  siteMap: SiteMap | null;
-  setSiteMap: (siteMap: SiteMap) => void;
-  setSiteFiles: (files: MultiPageFiles) => void;
-  setSelectedFile: (type: string, pageId?: string) => void;
-  setEditing: (isEditing: boolean) => void;
-  setEditProgress: (
-    progress: Partial<{
-      current: number;
-      total: number;
-      currentSection?: string;
-      affectedPages?: Array<{
-        id: string;
-        title: string;
-        sections: Array<{
-          id: string;
-          name: string;
-          status: 'pending' | 'editing' | 'completed';
-        }>;
-      }>;
-    }>
-  ) => void;
-  setSiteProgress: (progress: Partial<MultiPageGenerationProgress>) => void;
-  getComposedSiteFiles: (siteMap: SiteMap) => Promise<MultiPageFiles>;
-}
-
-export const createEditOperationsSlice: StateCreator<EditOperationsState> = (set, get) => ({
+export const createEditOperationsSlice: StateCreator<AppState, [], [], EditOperationsState> = (
+  set,
+  get
+) => ({
   editSiteByPrompt: async (userPrompt: string) => {
     // Get dependencies from combined store
-    const state = get() as unknown as EditOperationsDependencies;
+    const state = get();
     const { siteMap } = state;
 
     if (!siteMap || siteMap.pages.length === 0) {
@@ -78,7 +52,7 @@ export const createEditOperationsSlice: StateCreator<EditOperationsState> = (set
     } catch (error) {
       console.error('Error editing site:', error);
 
-      const errorState = get() as unknown as EditOperationsDependencies;
+      const errorState = get();
       const errorSiteMap = errorState.siteMap;
 
       errorState.setEditing(false);
@@ -109,7 +83,7 @@ export const createEditOperationsSlice: StateCreator<EditOperationsState> = (set
   },
 
   restoreSiteStateFromFiles: (siteFiles: MultiPageFiles, siteMap?: SiteMap) => {
-    const state = get() as unknown as EditOperationsDependencies;
+    const state = get();
     const currentSiteMap = state.siteMap;
 
     // Skip if the same site is already loaded — avoids redundant work on revisits.

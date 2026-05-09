@@ -10,6 +10,7 @@ import { StateCreator } from 'zustand';
 import type { MultiPageFiles, SiteMap } from '@/types';
 import type { Message, Project, ProjectSummary, Version } from '@onyx/shared';
 import { ProjectService, clearCachedPlan } from '@/services/projects/projectService';
+import type { AppState } from '@/store';
 
 export interface ProjectsState {
   // Current project
@@ -69,13 +70,7 @@ const initialState = {
   error: null,
 };
 
-interface CrossSliceDeps {
-  loadMessages: (messages: Message[]) => void;
-  restoreSiteStateFromFiles: (files: MultiPageFiles, siteMap?: SiteMap) => void;
-  restoreSiteStateFromPlan: (siteMap: SiteMap) => void;
-}
-
-export const createProjectsSlice: StateCreator<ProjectsState> = (set, get) => ({
+export const createProjectsSlice: StateCreator<AppState, [], [], ProjectsState> = (set, get) => ({
   ...initialState,
 
   createProject: async (prompt) => {
@@ -98,20 +93,20 @@ export const createProjectsSlice: StateCreator<ProjectsState> = (set, get) => ({
       const project = await ProjectService.getProject(projectId);
       if (!project) throw new Error('Project not found');
 
-      const cross = get() as unknown as CrossSliceDeps;
+      const state = get();
 
       // Load chat thread.
       const messages = await ProjectService.listMessages(projectId);
-      cross.loadMessages(messages);
+      state.loadMessages(messages);
 
       // If a head version exists, restore site state from it.
       if (project.head_version_id) {
         const version = await ProjectService.getCurrentVersion(projectId);
         const files = version ? await ProjectService.getCurrentFiles(projectId) : null;
         if (version && files) {
-          cross.restoreSiteStateFromFiles(files, version.plan);
+          state.restoreSiteStateFromFiles(files, version.plan);
         } else if (version) {
-          cross.restoreSiteStateFromPlan(version.plan);
+          state.restoreSiteStateFromPlan(version.plan);
         }
       }
 
