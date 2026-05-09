@@ -1,8 +1,10 @@
-import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { SiteMap } from '@/types';
+import { useCallback, useMemo, useRef } from 'react';
 import { ExternalLink, Download, Globe, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
+import { SiteMap } from '@/types';
 import { useAppStore } from '@/store';
 import { SERVER_BASE_URL, PREVIEW_PORT } from '@/config/constants';
+import { usePreviewSync } from '@/hooks/usePreviewSync';
+import { useIframeNavigation } from '@/hooks/useIframeNavigation';
 
 interface PreviewPanelProps {
   siteMap: SiteMap;
@@ -12,123 +14,42 @@ interface PreviewPanelProps {
 }
 
 export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: PreviewPanelProps) {
-  const [currentUrl, setCurrentUrl] = useState('/');
-  const [inputValue, setInputValue] = useState('/');
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const lastManualUrlRef = useRef('/');
 
-  // Get site files and progress state from store
-  const siteFiles = useAppStore((state) => state.siteFiles);
-  const isGeneratingSite = useAppStore((state) => state.isGeneratingSite);
-  const isEditing = useAppStore((state) => state.isEditing);
-  const siteProgress = useAppStore((state) => state.siteProgress);
-  const isFullscreen = useAppStore((state) => state.isFullscreen);
-  const syncToPreviewServer = useAppStore((state) => state.syncToPreviewServer);
+  const siteFiles = useAppStore((s) => s.siteFiles);
+  const isGeneratingSite = useAppStore((s) => s.isGeneratingSite);
+  const isEditing = useAppStore((s) => s.isEditing);
+  const siteProgress = useAppStore((s) => s.siteProgress);
+  const isFullscreen = useAppStore((s) => s.isFullscreen);
 
-  // Check if any operations are in progress
+  const validUrls = useMemo(() => siteMap.pages.map((p) => p.url), [siteMap.pages]);
+
+  const { currentUrl, inputValue, onInputChange, onInputSubmit } = useIframeNavigation({
+    initialUrl: '/',
+    validUrls,
+    iframeRef,
+    iframeSrc: `${SERVER_BASE_URL}/`,
+  });
+
+  const iframeSrc = `${SERVER_BASE_URL}${currentUrl}`;
+
+  usePreviewSync({ siteFiles, siteMap, iframeRef, iframeSrc });
+
   const isOperationInProgress = isGeneratingSite || isEditing || siteProgress.stage !== 'complete';
 
-  // Find current page based on URL
-  const currentPage = useMemo(() => {
-    return siteMap.pages.find((p) => p.url === currentUrl) || siteMap.pages[0];
-  }, [siteMap.pages, currentUrl]);
-
-  // Generate the iframe source URL for the local server
-  const iframeSrc = useMemo(() => `${SERVER_BASE_URL}${currentUrl}`, [currentUrl]);
-
-  // Handle URL input changes
-  const handleUrlChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setInputValue(e.target.value);
-  }, []);
-
-  // Handle Enter key press
-  const handleUrlKeyPress = useCallback(
-    (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === 'Enter') {
-        const inputUrl = e.currentTarget.value;
-
-        // Validate if the URL exists in our site map
-        const pageExists = siteMap.pages.some((p) => p.url === inputUrl);
-
-        if (pageExists) {
-          lastManualUrlRef.current = inputUrl;
-          setCurrentUrl(inputUrl);
-          setInputValue(inputUrl);
-        } else {
-          setInputValue(currentUrl);
-        }
-      }
-    },
-    [currentUrl, siteMap.pages]
+  const currentPage = useMemo(
+    () => siteMap.pages.find((p) => p.url === currentUrl) ?? siteMap.pages[0],
+    [siteMap.pages, currentUrl]
   );
 
-  // Handle refresh button click
   const handleRefresh = useCallback(() => {
-    if (iframeRef.current) {
-      // Force iframe to reload by setting the src again
-      iframeRef.current.src = iframeSrc;
-    }
+    if (iframeRef.current) iframeRef.current.src = iframeSrc;
   }, [iframeSrc]);
-
-  // Push the latest files to the preview server whenever they change so the
-  // iframe reflects new content on its next reload.
-  useEffect(() => {
-    if (!siteFiles || !siteMap) return;
-    syncToPreviewServer(siteMap).then(() => {
-      if (iframeRef.current) iframeRef.current.src = iframeSrc;
-    });
-  }, [siteFiles, siteMap, iframeSrc, syncToPreviewServer]);
-
-  const handleDownload = useCallback(() => {
-    onDownload?.();
-  }, [onDownload]);
-
-  // Handle deploy
-  const handleDeploy = useCallback(() => {
-    if (onDeploy) {
-      onDeploy();
-    }
-  }, [onDeploy]);
-
-  // Handle fullscreen toggle
-  const handleFullscreen = useCallback(() => {
-    if (onFullscreen) {
-      onFullscreen();
-    }
-  }, [onFullscreen]);
-
-  // The server injects a tiny script into preview HTML that postMessages
-  // every navigation back to us. Mirror it in the URL bar without re-driving
-  // the iframe (which would re-trigger the sync effect).
-  useEffect(() => {
-    const handleMessage = (event: MessageEvent) => {
-      if (event.data.type === 'navigate' && event.data.url) {
-        setInputValue(event.data.url);
-      }
-    };
-
-    window.addEventListener('message', handleMessage);
-    return () => window.removeEventListener('message', handleMessage);
-  }, []);
-
-  // Update iframe src only when URL changes from manual input
-  useEffect(() => {
-    if (iframeRef.current && currentUrl === lastManualUrlRef.current) {
-      iframeRef.current.src = iframeSrc;
-    }
-  }, [iframeSrc, currentUrl]);
-
-  // Sync input value with current URL for manual updates only
-  useEffect(() => {
-    setInputValue(currentUrl);
-  }, [currentUrl]);
 
   return (
     <div className="h-full flex flex-col">
-      {/* Minimal Browser-like Address Bar */}
       <div className="bg-onyx-bg-secondary border-b border-onyx-border p-3">
         <div className="flex items-center gap-3">
-          {/* Refresh button */}
           <button
             onClick={handleRefresh}
             className="p-1.5 text-onyx-text-disabled hover:text-onyx-text-secondary transition-colors rounded hover:bg-onyx-bg-primary"
@@ -137,11 +58,8 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
             <RotateCcw className="w-4 h-4" />
           </button>
 
-          {/* URL Input Field with Online Status Badge - takes most space */}
           <div className="flex-1 relative">
-            {/* Online Status Badge with Pulsing Dot */}
             <div className="absolute left-2 top-1/2 transform -translate-y-1/2 z-10 flex items-center gap-1.5 bg-green-500 text-white px-2.5 py-1 rounded-full text-xs font-semibold shadow-sm">
-              {/* Pulsing Dot */}
               <div className="relative">
                 <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
                 <div className="absolute inset-0 w-1.5 h-1.5 bg-white rounded-full animate-ping opacity-75"></div>
@@ -152,16 +70,14 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
             <input
               type="text"
               value={inputValue}
-              onChange={handleUrlChange}
-              onKeyPress={handleUrlKeyPress}
+              onChange={onInputChange}
+              onKeyPress={onInputSubmit}
               placeholder="/"
               className="w-full pl-20 pr-4 py-2 bg-white border border-gray-300 rounded-full text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono shadow-sm"
             />
           </div>
 
-          {/* Tool buttons aligned to the right - Disabled during operations */}
           <div className="flex items-center gap-1">
-            {/* Open in new tab - Simple anchor tag */}
             <a
               href={isOperationInProgress ? undefined : `${SERVER_BASE_URL}/`}
               target="_blank"
@@ -177,9 +93,8 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
               <ExternalLink className="w-4 h-4" />
             </a>
 
-            {/* Download */}
             <button
-              onClick={isOperationInProgress ? undefined : handleDownload}
+              onClick={isOperationInProgress ? undefined : onDownload}
               disabled={isOperationInProgress}
               className={`p-1.5 rounded transition-colors ${
                 isOperationInProgress
@@ -191,9 +106,8 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
               <Download className="w-4 h-4" />
             </button>
 
-            {/* Deploy */}
             <button
-              onClick={isOperationInProgress ? undefined : handleDeploy}
+              onClick={isOperationInProgress ? undefined : onDeploy}
               disabled={isOperationInProgress}
               className={`p-1.5 rounded transition-colors ${
                 isOperationInProgress
@@ -205,9 +119,8 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
               <Globe className="w-4 h-4" />
             </button>
 
-            {/* Fullscreen */}
             <button
-              onClick={isOperationInProgress ? undefined : handleFullscreen}
+              onClick={isOperationInProgress ? undefined : onFullscreen}
               disabled={isOperationInProgress}
               className={`p-1.5 rounded transition-colors ${
                 isOperationInProgress
@@ -222,13 +135,12 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
         </div>
       </div>
 
-      {/* Preview Frame */}
       <div className="flex-1 bg-white">
         <iframe
           ref={iframeRef}
           src={iframeSrc}
           className="w-full h-full border-0"
-          title={`Preview of ${currentPage?.title || 'Page'}`}
+          title={`Preview of ${currentPage?.title ?? 'Page'}`}
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
         />
       </div>
