@@ -1,6 +1,6 @@
 import { SiteMap, Section, EditPlan } from '@/types';
 import { formatCode } from '@/utils/codeFormatter';
-import { createContentGenerator } from '@/services/llm/geminiClient';
+import { createContentGenerator } from '@/services/llm/llmClient';
 import { runWithRetries } from '@/utils/retryWithLimit';
 import { validatePrompt, validateSiteMap } from '@/services/infrastructure/validation';
 import { isApiKeyError } from '@/services/infrastructure/errors';

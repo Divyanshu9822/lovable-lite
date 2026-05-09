@@ -10,7 +10,9 @@ export interface GenerateContentOptions {
 const LLM_ENDPOINT = `${API_BASE_URL}/llm`;
 
 /**
- * Calls the local server's LLM proxy. The Gemini API key lives server-side only.
+ * Calls the local server's LLM proxy. Provider, API key, and model selection
+ * are all resolved server-side from .env + the settings table — the client
+ * never sees secrets and never knows which provider is actually answering.
  */
 export async function generateContent(options: GenerateContentOptions): Promise<string> {
   const {

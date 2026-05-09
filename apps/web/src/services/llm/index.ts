@@ -1,2 +1,2 @@
-export { generateContent, createContentGenerator } from '@/services/llm/geminiClient';
-export type { GenerateContentOptions } from '@/services/llm/geminiClient';
+export { generateContent, createContentGenerator } from '@/services/llm/llmClient';
+export type { GenerateContentOptions } from '@/services/llm/llmClient';

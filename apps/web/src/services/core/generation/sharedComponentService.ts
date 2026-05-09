@@ -1,5 +1,5 @@
 import { SiteMap, SharedComponent } from '@/types';
-import { createContentGenerator } from '@/services/llm/geminiClient';
+import { createContentGenerator } from '@/services/llm/llmClient';
 import { runWithRetries } from '@/utils/retryWithLimit';
 import { validateSiteMap } from '@/services/infrastructure/validation';
 import { isApiKeyError } from '@/services/infrastructure/errors';

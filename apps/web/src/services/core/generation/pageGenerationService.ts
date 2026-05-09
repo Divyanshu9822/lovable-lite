@@ -1,5 +1,5 @@
 import { PagePlan, SectionPlan, SectionType, Section } from '@/types';
-import { createContentGenerator } from '@/services/llm/geminiClient';
+import { createContentGenerator } from '@/services/llm/llmClient';
 import { runWithRetries } from '@/utils/retryWithLimit';
 import { validatePrompt, validateGeneratedContent } from '@/services/infrastructure/validation';
 import { isApiKeyError } from '@/services/infrastructure/errors';
