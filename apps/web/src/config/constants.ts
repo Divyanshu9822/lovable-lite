@@ -1,6 +1,12 @@
 /**
- * Central configuration constants for the application.
+ * Frontend configuration. Server endpoints + a few retry knobs.
+ * Anything LLM-provider-specific (model name, API key) is resolved server-side.
  */
+
+const envInt = (raw: string | undefined, fallback: number): number => {
+  const n = raw ? Number(raw) : NaN;
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+};
 
 // ===== Server endpoints =====
 
@@ -10,24 +16,13 @@ export const SERVER_BASE_URL = import.meta.env.VITE_SERVER_BASE ?? 'http://local
 /** Root URL for the JSON API. */
 export const API_BASE_URL = `${SERVER_BASE_URL}/api`;
 
-/** Port the preview server is listening on (used by the in-app URL badge). */
-export const PREVIEW_PORT = 5001;
+// ===== LLM call tuning (frontend retry behavior) =====
 
-// ===== LLM defaults =====
+/** How many times the frontend retries a failed LLM call before giving up. */
+export const MAX_LLM_RETRIES = envInt(import.meta.env.VITE_MAX_LLM_RETRIES, 3);
 
-/** Maximum number of retries for failed LLM API calls. */
-export const MAX_LLM_RETRIES = 3;
+/** Base delay (ms) for exponential backoff between retries. */
+export const RETRY_DELAY_BASE = envInt(import.meta.env.VITE_RETRY_DELAY_BASE, 1000);
 
-/** Base delay between retries (ms). Exponential backoff: delay = base * 2^attempt. */
-export const RETRY_DELAY_BASE = 1000;
-
-/** Maximum number of parallel LLM requests for any operation. */
-export const MAX_PARALLEL_LLM_REQUESTS = 4;
-
-/** Default LLM model. The server's getLLMConfig() resolves the actual model from settings. */
-export const LLM_MODEL_NAME = 'gemini-2.5-flash';
-
-// ===== Feature toggles =====
-
-/** Enable lazy loading for components and resources. */
-export const ENABLE_LAZY_LOADING = true;
+/** Max concurrent LLM requests for parallel batch operations (e.g. section generation). */
+export const MAX_PARALLEL_LLM_REQUESTS = envInt(import.meta.env.VITE_MAX_PARALLEL_LLM_REQUESTS, 4);

@@ -1,9 +1,8 @@
-import React, { Suspense } from 'react';
+import { Suspense, type ReactNode } from 'react';
 
 interface LazyWrapperProps {
-  children: React.ReactNode;
-  fallback?: React.ReactNode;
-  enableLazyLoading?: boolean; // Toggle option for lazy loading
+  children: ReactNode;
+  fallback?: ReactNode;
 }
 
 const DefaultFallback = () => (
@@ -15,16 +14,7 @@ const DefaultFallback = () => (
   </div>
 );
 
-export const LazyWrapper: React.FC<LazyWrapperProps> = ({
-  children,
-  fallback = <DefaultFallback />,
-  enableLazyLoading = true, // Default to enabled
-}) => {
-  // If lazy loading is disabled, render children directly
-  if (!enableLazyLoading) {
-    return <>{children}</>;
-  }
-
-  // Otherwise, use Suspense for lazy loading
-  return <Suspense fallback={fallback}>{children}</Suspense>;
-};
+/** Convenience wrapper around <Suspense> with a default loading fallback. */
+export const LazyWrapper = ({ children, fallback = <DefaultFallback /> }: LazyWrapperProps) => (
+  <Suspense fallback={fallback}>{children}</Suspense>
+);

@@ -1,10 +1,9 @@
-import { API_BASE_URL, LLM_MODEL_NAME } from '@/config/constants';
+import { API_BASE_URL } from '@/config/constants';
 
 export interface GenerateContentOptions {
   systemInstruction: string;
   prompt: string;
   responseMimeType?: string;
-  modelName?: string;
 }
 
 const LLM_ENDPOINT = `${API_BASE_URL}/llm`;
@@ -15,17 +14,12 @@ const LLM_ENDPOINT = `${API_BASE_URL}/llm`;
  * never sees secrets and never knows which provider is actually answering.
  */
 export async function generateContent(options: GenerateContentOptions): Promise<string> {
-  const {
-    systemInstruction,
-    prompt,
-    responseMimeType = 'application/json',
-    modelName = LLM_MODEL_NAME,
-  } = options;
+  const { systemInstruction, prompt, responseMimeType = 'application/json' } = options;
 
   const res = await fetch(`${LLM_ENDPOINT}/generate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ systemInstruction, prompt, responseMimeType, modelName }),
+    body: JSON.stringify({ systemInstruction, prompt, responseMimeType }),
   });
 
   if (!res.ok) {

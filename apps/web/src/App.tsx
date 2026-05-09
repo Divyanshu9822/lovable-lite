@@ -3,7 +3,6 @@ import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from
 import { useAppStore } from '@/store';
 import { Header, Sidebar, SidebarTrigger } from '@/components/layout';
 import { LazyWrapper } from '@/components/common';
-import { ENABLE_LAZY_LOADING } from '@/config/constants';
 
 const LandingPage = lazy(() =>
   import('@/pages/LandingPage').then((module) => ({ default: module.LandingPage }))
@@ -102,7 +101,6 @@ function AppContent() {
           path="/"
           element={
             <LazyWrapper
-              enableLazyLoading={ENABLE_LAZY_LOADING}
               fallback={
                 <div className="h-screen flex items-center justify-center bg-onyx-bg-primary">
                   <div className="text-center">
@@ -123,7 +121,6 @@ function AppContent() {
           path="/project/:projectId"
           element={
             <LazyWrapper
-              enableLazyLoading={ENABLE_LAZY_LOADING}
               fallback={
                 <div className="h-screen flex items-center justify-center bg-onyx-bg-primary">
                   <div className="text-center">

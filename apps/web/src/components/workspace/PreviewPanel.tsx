@@ -2,7 +2,16 @@ import { useCallback, useMemo, useRef } from 'react';
 import { ExternalLink, Download, Globe, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
 import { SiteMap } from '@/types';
 import { useAppStore } from '@/store';
-import { SERVER_BASE_URL, PREVIEW_PORT } from '@/config/constants';
+import { SERVER_BASE_URL } from '@/config/constants';
+
+const SERVER_PORT_LABEL = (() => {
+  try {
+    const url = new URL(SERVER_BASE_URL);
+    return url.port || (url.protocol === 'https:' ? '443' : '80');
+  } catch {
+    return '';
+  }
+})();
 import { usePreviewSync } from '@/hooks/usePreviewSync';
 import { useIframeNavigation } from '@/hooks/useIframeNavigation';
 
@@ -64,7 +73,7 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
                 <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
                 <div className="absolute inset-0 w-1.5 h-1.5 bg-white rounded-full animate-ping opacity-75"></div>
               </div>
-              <span>{PREVIEW_PORT}</span>
+              <span>{SERVER_PORT_LABEL}</span>
             </div>
 
             <input
