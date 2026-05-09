@@ -1,9 +1,10 @@
 import express from 'express';
 import { env } from './env.ts';
 import { runMigrations } from './db.ts';
+import { ensureSettings } from './services/settingsStore.ts';
 import projectsRouter from './routes/projects.ts';
 import llmRouter from './routes/llm.ts';
-import perfRouter from './routes/perf.ts';
+import settingsRouter from './routes/settings.ts';
 import {
   apiRouter as previewApiRouter,
   staticRouter as previewStaticRouter,
@@ -24,10 +25,9 @@ app.use((_req, res, next) => {
 });
 app.options('*', (_req, res) => res.sendStatus(200));
 
-// API routes (mount before the catch-all preview router)
 app.use('/api/projects', projectsRouter);
 app.use('/api/llm', llmRouter);
-app.use('/api/performance', perfRouter);
+app.use('/api/settings', settingsRouter);
 app.use('/api', previewApiRouter); // legacy /api/generate-site
 
 // Preview static + clean URL routing (also serves '/').
@@ -39,6 +39,7 @@ app.listen(env.PORT, () => {
   console.log(`Data dir: ${env.DATA_DIR}`);
   bootPreview();
   runMigrations();
+  ensureSettings();
 });
 
 process.on('SIGINT', () => {

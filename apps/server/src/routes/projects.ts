@@ -1,22 +1,29 @@
 import express from 'express';
 import type {
+  AppendMessageRequest,
   CreateProjectRequest,
-  CreateProjectWithFilesRequest,
+  CreateProjectResponse,
+  CreateVersionRequest,
   UpdateProjectFileRequest,
-  UpdateProjectRequest,
 } from '@onyx/shared';
 import {
-  createEmptyProject,
-  createProjectWithFiles,
+  appendMessage,
+  createProject,
+  createVersion,
   deleteProject,
+  getCurrentFiles,
+  getCurrentVersion,
   getProject,
+  listMessages,
   listProjects,
-  readProjectFiles,
-  updateProject,
-  updateProjectFile,
+  updateFileInCurrentVersion,
 } from '../services/projectStore.ts';
 
 const router = express.Router();
+
+// --------------------------------------------------------------------------
+// Projects
+// --------------------------------------------------------------------------
 
 router.get('/', (_req, res) => {
   res.json(listProjects());
@@ -27,25 +34,8 @@ router.post('/', (req, res) => {
   if (typeof prompt !== 'string' || !prompt.trim()) {
     return res.status(400).json({ error: 'prompt is required' });
   }
-  res.status(201).json(createEmptyProject(prompt));
-});
-
-router.post('/with-files', (req, res) => {
-  const { prompt, files, siteMap } = (req.body ?? {}) as CreateProjectWithFilesRequest;
-  if (typeof prompt !== 'string' || !prompt.trim()) {
-    return res.status(400).json({ error: 'prompt is required' });
-  }
-  if (!files || typeof files !== 'object') {
-    return res.status(400).json({ error: 'files is required' });
-  }
-  try {
-    res.status(201).json(createProjectWithFiles(prompt, files, siteMap));
-  } catch (err) {
-    res.status(500).json({
-      error: 'Failed to write project files',
-      details: err instanceof Error ? err.message : String(err),
-    });
-  }
+  const result = createProject(prompt.trim());
+  res.status(201).json(result satisfies CreateProjectResponse);
 });
 
 router.get('/:id', (req, res) => {
@@ -54,46 +44,95 @@ router.get('/:id', (req, res) => {
   res.json(project);
 });
 
+router.delete('/:id', (req, res) => {
+  deleteProject(req.params.id);
+  res.json({ ok: true });
+});
+
+// --------------------------------------------------------------------------
+// Messages
+// --------------------------------------------------------------------------
+
+router.get('/:id/messages', (req, res) => {
+  if (!getProject(req.params.id)) {
+    return res.status(404).json({ error: 'Project not found' });
+  }
+  res.json(listMessages(req.params.id));
+});
+
+router.post('/:id/messages', (req, res) => {
+  const { role, content, metadata } = (req.body ?? {}) as AppendMessageRequest;
+  if (role !== 'user' && role !== 'assistant') {
+    return res.status(400).json({ error: "role must be 'user' or 'assistant'" });
+  }
+  if (typeof content !== 'string' || !content) {
+    return res.status(400).json({ error: 'content is required' });
+  }
+  const message = appendMessage(req.params.id, role, content, metadata);
+  if (!message) return res.status(404).json({ error: 'Project not found' });
+  res.status(201).json(message);
+});
+
+// --------------------------------------------------------------------------
+// Files (resolves the current head version)
+// --------------------------------------------------------------------------
+
 router.get('/:id/files', (req, res) => {
   if (!getProject(req.params.id)) {
     return res.status(404).json({ error: 'Project not found' });
   }
-  const files = readProjectFiles(req.params.id);
-  if (!files) return res.status(404).json({ error: 'Project has no stored files' });
+  const files = getCurrentFiles(req.params.id);
+  if (!files) return res.status(404).json({ error: 'Project has no current version' });
   res.json(files);
 });
 
-router.put('/:id', (req, res) => {
-  const { files, siteMap } = (req.body ?? {}) as UpdateProjectRequest;
-  try {
-    const updated = updateProject(req.params.id, files, siteMap);
-    if (!updated) return res.status(404).json({ error: 'Project not found' });
-    res.json(updated);
-  } catch (err) {
-    res.status(500).json({
-      error: 'Failed to update project',
-      details: err instanceof Error ? err.message : String(err),
-    });
-  }
-});
-
 router.put('/:id/files/:filename', (req, res) => {
-  const { id, filename } = req.params;
   const { content } = (req.body ?? {}) as UpdateProjectFileRequest;
   if (typeof content !== 'string') {
     return res.status(400).json({ error: 'content is required' });
   }
-  if (filename.includes('/') || filename.includes('..')) {
-    return res.status(400).json({ error: 'Invalid filename' });
+  const ok = updateFileInCurrentVersion(req.params.id, req.params.filename, content);
+  if (!ok) {
+    return res.status(400).json({
+      error: 'Could not update file (project missing, no current version, or invalid filename)',
+    });
   }
-  const ok = updateProjectFile(id, filename, content);
-  if (!ok) return res.status(404).json({ error: 'Project not found' });
   res.json({ ok: true });
 });
 
-router.delete('/:id', (req, res) => {
-  deleteProject(req.params.id);
-  res.json({ ok: true });
+// --------------------------------------------------------------------------
+// Versions
+// --------------------------------------------------------------------------
+
+router.post('/:id/versions', (req, res) => {
+  const { plan, files, parentVersionId, label, messageId } = (req.body ??
+    {}) as CreateVersionRequest;
+  if (!plan) return res.status(400).json({ error: 'plan is required' });
+  if (!files) return res.status(400).json({ error: 'files is required' });
+
+  // If client didn't specify a parent, default to the current head (linear history).
+  let resolvedParent = parentVersionId ?? null;
+  if (resolvedParent === undefined || resolvedParent === null) {
+    resolvedParent = getCurrentVersion(req.params.id)?.id ?? null;
+  }
+
+  try {
+    const version = createVersion({
+      projectId: req.params.id,
+      plan,
+      files,
+      parentVersionId: resolvedParent,
+      label: label ?? null,
+      messageId: messageId ?? null,
+    });
+    if (!version) return res.status(404).json({ error: 'Project not found' });
+    res.status(201).json(version);
+  } catch (err) {
+    res.status(500).json({
+      error: 'Failed to create version',
+      details: err instanceof Error ? err.message : String(err),
+    });
+  }
 });
 
 export default router;

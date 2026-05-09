@@ -1,26 +1,23 @@
 import express from 'express';
 import { GoogleGenAI } from '@google/genai';
-import { env } from '../env.ts';
+import type { LLMProvider } from '@onyx/shared';
+import { getLLMConfig } from '../services/settingsStore.ts';
 
 const router = express.Router();
 
-let cachedClient: GoogleGenAI | null = null;
-function getClient(): GoogleGenAI {
-  if (!env.GEMINI_API_KEY) {
-    throw new Error(
-      'GEMINI_API_KEY is not set. Add it to your .env. Get a key from https://aistudio.google.com/app/apikey'
-    );
+let cachedClient: { provider: LLMProvider; apiKey: string; client: GoogleGenAI } | null = null;
+function geminiClient(apiKey: string): GoogleGenAI {
+  if (!cachedClient || cachedClient.provider !== 'gemini' || cachedClient.apiKey !== apiKey) {
+    cachedClient = { provider: 'gemini', apiKey, client: new GoogleGenAI({ apiKey }) };
   }
-  if (!cachedClient) {
-    cachedClient = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
-  }
-  return cachedClient;
+  return cachedClient.client;
 }
 
 interface GenerateRequest {
   systemInstruction: string;
   prompt: string;
   responseMimeType?: string;
+  /** Optional per-call override; defaults to the model in settings. */
   modelName?: string;
 }
 
@@ -34,20 +31,31 @@ router.post('/generate', async (req, res) => {
   if (typeof prompt !== 'string' || !prompt) {
     return res.status(400).json({ error: 'prompt is required' });
   }
-  if (!modelName || typeof modelName !== 'string') {
-    return res.status(400).json({ error: 'modelName is required' });
+
+  const config = getLLMConfig();
+  if (!config.apiKey) {
+    return res.status(503).json({
+      error: `Provider "${config.provider}" has no API key configured. Set it in .env and restart.`,
+    });
   }
 
+  const model = modelName ?? config.model;
+
   try {
-    const response = await getClient().models.generateContent({
-      model: modelName,
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      config: {
-        responseMimeType,
-        systemInstruction: [{ text: systemInstruction }],
-      },
-    });
-    res.json({ text: response.text ?? '' });
+    if (config.provider === 'gemini') {
+      const response = await geminiClient(config.apiKey).models.generateContent({
+        model,
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        config: {
+          responseMimeType,
+          systemInstruction: [{ text: systemInstruction }],
+        },
+      });
+      return res.json({ text: response.text ?? '' });
+    }
+
+    // Defensive — shouldn't be reachable while there's only one provider.
+    return res.status(500).json({ error: `Provider "${config.provider}" is not implemented` });
   } catch (err) {
     console.error('[llm] generate failed:', err);
     res.status(500).json({

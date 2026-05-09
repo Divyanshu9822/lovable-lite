@@ -1,11 +1,35 @@
-CREATE TABLE IF NOT EXISTS projects (
+CREATE TABLE projects (
   id              TEXT PRIMARY KEY,
-  prompt          TEXT NOT NULL,
-  plan            TEXT,
-  storage_folder  TEXT,
+  name            TEXT,
+  head_version_id TEXT REFERENCES versions(id),
   created_at      TEXT NOT NULL,
   updated_at      TEXT NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS projects_created_at_idx
-  ON projects(created_at DESC);
+CREATE TABLE messages (
+  id          TEXT PRIMARY KEY,
+  project_id  TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  role        TEXT NOT NULL CHECK (role IN ('user','assistant')),
+  content     TEXT NOT NULL,
+  metadata    TEXT,
+  created_at  TEXT NOT NULL
+);
+CREATE INDEX messages_project_idx ON messages(project_id, created_at);
+
+CREATE TABLE versions (
+  id                TEXT PRIMARY KEY,
+  project_id        TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  parent_version_id TEXT REFERENCES versions(id),
+  label             TEXT,
+  plan              TEXT NOT NULL,
+  message_id        TEXT REFERENCES messages(id),
+  created_at        TEXT NOT NULL
+);
+CREATE INDEX versions_project_idx ON versions(project_id, created_at DESC);
+
+CREATE TABLE settings (
+  id            INTEGER PRIMARY KEY CHECK (id = 1),
+  llm_provider  TEXT NOT NULL,
+  llm_model     TEXT NOT NULL,
+  updated_at    TEXT NOT NULL
+);

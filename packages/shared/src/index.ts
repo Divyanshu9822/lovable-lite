@@ -1,25 +1,44 @@
 /**
  * Shared contracts between the web frontend and the local server.
- * Anything in here MUST be safe to import from both Node and the browser.
+ * Anything here MUST be safe to import from both Node and the browser.
  * No runtime dependencies, no environment-specific APIs — pure types only.
  */
 
 // ============================================================================
-// Domain: Project
+// Domain: Project / Message / Version
 // ============================================================================
 
 export interface Project {
   id: string;
-  prompt: string;
-  storage_folder?: string;
-  plan?: SiteMap;
+  name: string | null;
+  head_version_id: string | null;
   created_at: string;
   updated_at: string;
 }
 
-export interface ProjectSummary {
+/** Project record enriched with the first user prompt for sidebar display. */
+export interface ProjectSummary extends Project {
+  first_prompt: string | null;
+}
+
+export type MessageRole = 'user' | 'assistant';
+
+export interface Message {
   id: string;
-  prompt: string;
+  project_id: string;
+  role: MessageRole;
+  content: string;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface Version {
+  id: string;
+  project_id: string;
+  parent_version_id: string | null;
+  label: string | null;
+  plan: SiteMap;
+  message_id: string | null;
   created_at: string;
 }
 
@@ -130,7 +149,7 @@ export interface SiteMap {
 }
 
 // ============================================================================
-// Storage shape (what the server reads/writes per project)
+// Storage shape
 // ============================================================================
 
 export interface ProjectFiles {
@@ -147,15 +166,23 @@ export interface CreateProjectRequest {
   prompt: string;
 }
 
-export interface CreateProjectWithFilesRequest {
-  prompt: string;
-  files: ProjectFiles;
-  siteMap?: SiteMap;
+export interface CreateProjectResponse {
+  project: Project;
+  firstMessage: Message;
 }
 
-export interface UpdateProjectRequest {
-  files?: ProjectFiles;
-  siteMap?: SiteMap;
+export interface AppendMessageRequest {
+  role: MessageRole;
+  content: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface CreateVersionRequest {
+  plan: SiteMap;
+  files: ProjectFiles;
+  parentVersionId?: string | null;
+  label?: string | null;
+  messageId?: string | null;
 }
 
 export interface UpdateProjectFileRequest {
@@ -167,7 +194,34 @@ export interface OkResponse {
 }
 
 // ============================================================================
-// API contracts: /api/generate-site (preview)
+// API contracts: /api/settings/llm
+// ============================================================================
+
+export type LLMProvider = 'gemini'; // ready to grow: 'gemini' | 'openai' | 'anthropic'
+
+export interface LLMSettings {
+  currentProvider: LLMProvider;
+  currentModel: string;
+  availableProviders: LLMProvider[];
+  modelsByProvider: Record<LLMProvider, string[]>;
+}
+
+export interface UpdateLLMSettingsRequest {
+  provider: LLMProvider;
+  model: string;
+}
+
+/** Static catalog. Future providers append here + add a server adapter. */
+export const MODELS_BY_PROVIDER: Record<LLMProvider, string[]> = {
+  gemini: ['gemini-2.5-flash', 'gemini-2.5-pro'],
+};
+
+export const DEFAULT_MODEL_BY_PROVIDER: Record<LLMProvider, string> = {
+  gemini: 'gemini-2.5-flash',
+};
+
+// ============================================================================
+// API contracts: /api/generate-site (preview write)
 // ============================================================================
 
 export interface GeneratedSitePayload {
