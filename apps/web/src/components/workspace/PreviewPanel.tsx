@@ -83,7 +83,7 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
               type="text"
               value={inputValue}
               onChange={onInputChange}
-              onKeyPress={onInputSubmit}
+              onKeyDown={onInputSubmit}
               placeholder="/"
               className="w-full pl-20 pr-4 py-2 bg-white border border-gray-300 rounded-full text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono shadow-sm"
             />
