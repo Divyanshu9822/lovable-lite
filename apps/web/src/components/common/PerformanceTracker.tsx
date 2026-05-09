@@ -12,7 +12,7 @@ interface PerformanceTrackerProps {
 class PerformanceLogger {
   private static logs: string[] = [];
   private static isWriting = false;
-  private static logServerUrl = 'http://localhost:3001/log';
+  private static logServerUrl = 'http://localhost:5001/api/performance/log';
 
   static addLog(message: string) {
     const logEntry = message;

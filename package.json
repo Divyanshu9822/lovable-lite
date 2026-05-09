@@ -8,20 +8,14 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "concurrently \"node server/preview-server.js\" \"npm -w @onyx/web run dev\"",
-    "dev:full": "concurrently \"node server/performance-logger.js\" \"node server/preview-server.js\" \"npm -w @onyx/web run dev\"",
+    "dev": "concurrently \"npm -w @onyx/server run dev\" \"npm -w @onyx/web run dev\"",
     "build": "npm -w @onyx/web run build",
     "preview": "npm -w @onyx/web run preview",
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "tsc -b",
-    "preview-server": "node server/preview-server.js",
-    "performance-logger": "node server/performance-logger.js",
+    "start:server": "npm -w @onyx/server run start",
     "prepare": "husky"
-  },
-  "dependencies": {
-    "better-sqlite3": "^12.9.0",
-    "express": "^4.21.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.9.1",

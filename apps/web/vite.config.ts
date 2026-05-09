@@ -26,9 +26,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            if (id.includes('@google/genai')) return 'genai';
             if (id.includes('prettier')) return 'prettier';
-            if (id.includes('@supabase')) return 'supabase';
             if (id.includes('jszip')) return 'jszip';
             if (id.includes('zustand')) return 'zustand';
             if (id.includes('lucide-react')) return 'icons';

@@ -1,24 +1,30 @@
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
+import { env } from './env.ts';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const MIGRATIONS_DIR = path.resolve(__dirname, '..', 'migrations');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
-const DB_PATH = path.join(DATA_DIR, 'onyx.db');
-const MIGRATIONS_DIR = path.join(__dirname, 'migrations');
-
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+if (!fs.existsSync(env.DATA_DIR)) {
+  fs.mkdirSync(env.DATA_DIR, { recursive: true });
 }
 
-export const db = new Database(DB_PATH);
+export const DATA_PROJECTS_DIR = path.join(env.DATA_DIR, 'projects');
+if (!fs.existsSync(DATA_PROJECTS_DIR)) {
+  fs.mkdirSync(DATA_PROJECTS_DIR, { recursive: true });
+}
+
+export const db = new Database(path.join(env.DATA_DIR, 'onyx.db'));
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
-function ensureMigrationsTable() {
+interface MigrationRow {
+  name: string;
+}
+
+function ensureMigrationsTable(): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS _migrations (
       name       TEXT PRIMARY KEY,
@@ -27,14 +33,14 @@ function ensureMigrationsTable() {
   `);
 }
 
-export function runMigrations() {
+export function runMigrations(): void {
   ensureMigrationsTable();
 
   const applied = new Set(
     db
       .prepare('SELECT name FROM _migrations')
       .all()
-      .map((row) => row.name)
+      .map((row) => (row as MigrationRow).name)
   );
 
   const files = fs
@@ -59,9 +65,4 @@ export function runMigrations() {
     apply();
     console.log(`[db] applied migration ${file}`);
   }
-}
-
-export const DATA_PROJECTS_DIR = path.join(DATA_DIR, 'projects');
-if (!fs.existsSync(DATA_PROJECTS_DIR)) {
-  fs.mkdirSync(DATA_PROJECTS_DIR, { recursive: true });
 }
