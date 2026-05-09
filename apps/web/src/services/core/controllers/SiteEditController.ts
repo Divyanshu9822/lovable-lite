@@ -1,6 +1,6 @@
 import { SiteMap, MultiPageFiles, EditPlan } from '@/types';
 import { identifyEditTargets, executeEditPlan } from '@/services/core/editing/siteEditService';
-import { validatePrompt, validateSiteMap } from '@/services/infrastructure/validation';
+import { validatePrompt, validateSiteMap } from '@/utils/validation';
 import {
   buildAffectedPagesStructure,
   markSiteMapForEditing,

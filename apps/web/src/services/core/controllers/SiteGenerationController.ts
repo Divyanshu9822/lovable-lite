@@ -5,7 +5,7 @@ import {
   generateSection,
 } from '@/services/core/generation/pageGenerationService';
 import { composeSite } from '@/services/core/composition/siteCompositionService';
-import { validatePrompt, validateSiteMap } from '@/services/infrastructure/validation';
+import { validatePrompt, validateSiteMap } from '@/utils/validation';
 import {
   applySectionUpdate,
   initializePagesWithSections,

@@ -1,8 +1,8 @@
 import { PagePlan, SectionPlan, SectionType, Section } from '@/types';
 import { createContentGenerator } from '@/services/llm/llmClient';
 import { runWithRetries } from '@/utils/retryWithLimit';
-import { validatePrompt, validateGeneratedContent } from '@/services/infrastructure/validation';
-import { isApiKeyError } from '@/services/infrastructure/errors';
+import { validatePrompt, validateGeneratedContent } from '@/utils/validation';
+import { isApiKeyError } from '@/utils/errors';
 import { PAGE_PLANNING_SYSTEM_PROMPT, getPagePlanningPrompt } from '@/prompts/pageGenPrompts';
 import {
   SECTION_GENERATION_SYSTEM_PROMPT,

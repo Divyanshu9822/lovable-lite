@@ -2,8 +2,8 @@ import { SiteMap, Section, EditPlan } from '@/types';
 import { formatCode } from '@/utils/codeFormatter';
 import { createContentGenerator } from '@/services/llm/llmClient';
 import { runWithRetries } from '@/utils/retryWithLimit';
-import { validatePrompt, validateSiteMap } from '@/services/infrastructure/validation';
-import { isApiKeyError } from '@/services/infrastructure/errors';
+import { validatePrompt, validateSiteMap } from '@/utils/validation';
+import { isApiKeyError } from '@/utils/errors';
 import { MAX_PARALLEL_LLM_REQUESTS } from '@/config/constants';
 import {
   EDIT_PLANNING_SYSTEM_PROMPT,

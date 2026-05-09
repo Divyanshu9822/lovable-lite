@@ -5,7 +5,7 @@
 
 import type { SiteMap } from '@onyx/shared';
 import type { MessageMetadata } from '@/types';
-import { validateSiteMap } from '@/services/infrastructure/validation';
+import { validateSiteMap } from '@/utils/validation';
 
 export interface SiteEditResult {
   affectedPages: string[];

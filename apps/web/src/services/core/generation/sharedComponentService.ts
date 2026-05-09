@@ -1,8 +1,8 @@
 import { SiteMap, SharedComponent } from '@/types';
 import { createContentGenerator } from '@/services/llm/llmClient';
 import { runWithRetries } from '@/utils/retryWithLimit';
-import { validateSiteMap } from '@/services/infrastructure/validation';
-import { isApiKeyError } from '@/services/infrastructure/errors';
+import { validateSiteMap } from '@/utils/validation';
+import { isApiKeyError } from '@/utils/errors';
 import { formatCode } from '@/utils/codeFormatter';
 import {
   SHARED_NAVBAR_SYSTEM_PROMPT,

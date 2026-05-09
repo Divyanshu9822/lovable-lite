@@ -1,7 +1,7 @@
 import { SiteMap } from '@/types';
 import { createContentGenerator } from '@/services/llm/llmClient';
 import { runWithRetries } from '@/utils/retryWithLimit';
-import { validatePrompt } from '@/services/infrastructure/validation';
+import { validatePrompt } from '@/utils/validation';
 import { SITE_PLANNING_SYSTEM_PROMPT, getSitePlanningPrompt } from '@/prompts/siteGenPrompts';
 import {
   generateSharedNavbar,
