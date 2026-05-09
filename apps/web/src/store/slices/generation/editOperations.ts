@@ -120,15 +120,25 @@ export const createEditOperationsSlice: StateCreator<AppState, [], [], EditOpera
               contentDensity: 'medium' as const,
             }));
 
-            const restoredSections = parseSectionsFromFiles(pageFiles, {
-              id: pageInfo.id,
-              title: pageInfo.title,
-              description: pageInfo.description,
-              domain: siteMap.domain,
-              audience: siteMap.audience,
-              tone: siteMap.tone,
-              sections: sectionPlans,
-            });
+            // Section CSS/JS live in the global files, not per-page files —
+            // pass globalStyles/globalScripts so the placeholder parser can
+            // find them. Per-page files only carry HTML.
+            const restoredSections = parseSectionsFromFiles(
+              {
+                html: pageFiles.html,
+                css: siteFiles.globalStyles,
+                js: siteFiles.globalScripts,
+              },
+              {
+                id: pageInfo.id,
+                title: pageInfo.title,
+                description: pageInfo.description,
+                domain: siteMap.domain,
+                audience: siteMap.audience,
+                tone: siteMap.tone,
+                sections: sectionPlans,
+              }
+            );
 
             return {
               ...pageInfo,
