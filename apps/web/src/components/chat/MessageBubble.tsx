@@ -142,7 +142,7 @@ export const MessageBubble = memo(function MessageBubble({
         </div>
         <div className="flex-1 min-w-0 w-full">
           {/* Show site generation progress for current loading message */}
-          {siteProgress && siteProgress.stage !== 'complete' ? (
+          {siteProgress && siteProgress.phase !== 'complete' && siteProgress.phase !== 'idle' ? (
             <SiteGenerationProgress progress={siteProgress} siteName={siteMap?.siteName} />
           ) : isEditing && editProgress ? (
             <EditProgress

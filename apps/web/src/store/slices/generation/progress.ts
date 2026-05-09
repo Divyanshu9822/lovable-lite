@@ -1,14 +1,23 @@
 /**
- * Progress tracking for site generation and editing operations
- * Manages progress indicators, states, and flags for generation workflows
+ * Progress tracking for site generation and editing.
+ *
+ * Site progress is a single, normalized state (phase + per-page + per-section).
+ * Every mutation is a delta via set(prev => ...) so concurrent updates from
+ * parallel section generation can never overwrite each other.
  */
 
 import { StateCreator } from 'zustand';
-import { MultiPageGenerationProgress } from '@/types';
+import type {
+  EntityStatus,
+  GenerationPhase,
+  MultiPageGenerationProgress,
+  PageProgress,
+  SectionProgress,
+} from '@/types';
 import { ProgressState, createProgressState } from '@/store/slices/shared/patterns';
 
 export interface GenerationProgressState {
-  // Site generation progress
+  // Site generation progress (event-sourced)
   siteProgress: MultiPageGenerationProgress;
 
   // Edit operation progress
@@ -31,31 +40,33 @@ export interface GenerationProgressState {
   isGeneratingSite: boolean;
   isEditing: boolean;
 
-  // Progress utilities
+  // Derived progress utilities
   getGenerationProgress: () => ProgressState;
   getEditProgress: () => ProgressState;
 
-  // Actions
-  setSiteProgress: (progress: Partial<MultiPageGenerationProgress>) => void;
+  // Site progress — per-entity deltas only
+  setPhase: (phase: GenerationPhase) => void;
+  setTotalPages: (total: number) => void;
+  upsertPage: (page: PageProgress) => void;
+  setPagePlanningStatus: (pageId: string, status: EntityStatus) => void;
+  setSectionStatus: (pageId: string, sectionId: string, status: EntityStatus) => void;
+
+  // Edit progress
   setEditProgress: (progress: Partial<GenerationProgressState['editProgress']>) => void;
+  updateSectionProgress: (sectionId: string, status: 'editing' | 'completed' | 'failed') => void;
+
+  // Flags
   setGeneratingSite: (isGenerating: boolean) => void;
   setEditing: (isEditing: boolean) => void;
+
+  // Reset
   resetProgress: () => void;
-  updateSectionProgress: (sectionId: string, status: 'editing' | 'completed' | 'failed') => void;
-  markPageCompleted: (pageId: string) => void;
-  setCurrentOperation: (stage: string, page?: string, section?: string) => void;
 }
 
 const initialSiteProgress: MultiPageGenerationProgress = {
-  stage: 'planning',
-  currentPage: null,
-  currentSection: null,
-  completedPages: [],
+  phase: 'idle',
   totalPages: 0,
-  currentPageProgress: {
-    current: 0,
-    total: 0,
-  },
+  pages: {},
 };
 
 const initialEditProgress: GenerationProgressState['editProgress'] = {
@@ -63,6 +74,17 @@ const initialEditProgress: GenerationProgressState['editProgress'] = {
   total: 0,
   affectedPages: [],
 };
+
+// Number of pages whose every section has status 'done'. Convenience for the
+// caller; consumers can derive this themselves too.
+export function countCompletedPages(progress: MultiPageGenerationProgress): number {
+  let n = 0;
+  for (const page of Object.values(progress.pages)) {
+    const sections = Object.values(page.sections);
+    if (sections.length > 0 && sections.every((s) => s.status === 'done')) n++;
+  }
+  return n;
+}
 
 export const createProgressSlice: StateCreator<GenerationProgressState> = (set, get) => ({
   siteProgress: { ...initialSiteProgress },
@@ -72,7 +94,7 @@ export const createProgressSlice: StateCreator<GenerationProgressState> = (set, 
 
   getGenerationProgress: () => {
     const { siteProgress } = get();
-    return createProgressState(siteProgress.completedPages.length, siteProgress.totalPages);
+    return createProgressState(countCompletedPages(siteProgress), siteProgress.totalPages);
   },
 
   getEditProgress: () => {
@@ -80,49 +102,73 @@ export const createProgressSlice: StateCreator<GenerationProgressState> = (set, 
     return createProgressState(editProgress.current, editProgress.total);
   },
 
-  setSiteProgress: (progress: Partial<MultiPageGenerationProgress>) => {
+  // Site progress -------------------------------------------------------------
+
+  setPhase: (phase) => {
+    set((state) => ({ siteProgress: { ...state.siteProgress, phase } }));
+  },
+
+  setTotalPages: (total) => {
+    set((state) => ({ siteProgress: { ...state.siteProgress, totalPages: total } }));
+  },
+
+  upsertPage: (page) => {
     set((state) => ({
       siteProgress: {
         ...state.siteProgress,
-        ...progress,
-        // Ensure nested objects are properly merged
-        currentPageProgress: progress.currentPageProgress
-          ? { ...state.siteProgress.currentPageProgress, ...progress.currentPageProgress }
-          : state.siteProgress.currentPageProgress,
-        sharedComponentsProgress: progress.sharedComponentsProgress
-          ? { ...state.siteProgress.sharedComponentsProgress, ...progress.sharedComponentsProgress }
-          : state.siteProgress.sharedComponentsProgress,
+        pages: { ...state.siteProgress.pages, [page.id]: page },
       },
     }));
   },
 
-  setEditProgress: (progress: Partial<GenerationProgressState['editProgress']>) => {
-    set((state) => ({
-      editProgress: {
-        ...state.editProgress,
-        ...progress,
-      },
-    }));
-  },
-
-  setGeneratingSite: (isGenerating: boolean) => {
-    set({ isGeneratingSite: isGenerating });
-  },
-
-  setEditing: (isEditing: boolean) => {
-    set({ isEditing: isEditing });
-  },
-
-  resetProgress: () => {
-    set({
-      siteProgress: { ...initialSiteProgress },
-      editProgress: { ...initialEditProgress },
-      isGeneratingSite: false,
-      isEditing: false,
+  setPagePlanningStatus: (pageId, status) => {
+    set((state) => {
+      const page = state.siteProgress.pages[pageId];
+      if (!page) return state;
+      return {
+        siteProgress: {
+          ...state.siteProgress,
+          pages: {
+            ...state.siteProgress.pages,
+            [pageId]: { ...page, planningStatus: status },
+          },
+        },
+      };
     });
   },
 
-  updateSectionProgress: (sectionId: string, status: 'editing' | 'completed' | 'failed') => {
+  setSectionStatus: (pageId, sectionId, status) => {
+    set((state) => {
+      const page = state.siteProgress.pages[pageId];
+      if (!page) return state;
+      const section = page.sections[sectionId];
+      if (!section) return state;
+
+      const nextSection: SectionProgress = { ...section, status };
+      return {
+        siteProgress: {
+          ...state.siteProgress,
+          pages: {
+            ...state.siteProgress.pages,
+            [pageId]: {
+              ...page,
+              sections: { ...page.sections, [sectionId]: nextSection },
+            },
+          },
+        },
+      };
+    });
+  },
+
+  // Edit progress -------------------------------------------------------------
+
+  setEditProgress: (progress) => {
+    set((state) => ({
+      editProgress: { ...state.editProgress, ...progress },
+    }));
+  },
+
+  updateSectionProgress: (sectionId, status) => {
     set((state) => {
       const updatedAffectedPages =
         state.editProgress.affectedPages?.map((page) => ({
@@ -139,17 +185,14 @@ export const createProgressSlice: StateCreator<GenerationProgressState> = (set, 
             }
             return section;
           }),
-        })) || [];
+        })) ?? [];
 
-      // Calculate new progress
       let completedCount = 0;
-      updatedAffectedPages.forEach((page) => {
-        page.sections.forEach((section) => {
-          if (section.status === 'completed') {
-            completedCount++;
-          }
-        });
-      });
+      for (const page of updatedAffectedPages) {
+        for (const section of page.sections) {
+          if (section.status === 'completed') completedCount++;
+        }
+      }
 
       return {
         editProgress: {
@@ -161,25 +204,24 @@ export const createProgressSlice: StateCreator<GenerationProgressState> = (set, 
     });
   },
 
-  markPageCompleted: (pageId: string) => {
-    set((state) => ({
-      siteProgress: {
-        ...state.siteProgress,
-        completedPages: state.siteProgress.completedPages.includes(pageId)
-          ? state.siteProgress.completedPages
-          : [...state.siteProgress.completedPages, pageId],
-      },
-    }));
+  // Flags ---------------------------------------------------------------------
+
+  setGeneratingSite: (isGenerating) => {
+    set({ isGeneratingSite: isGenerating });
   },
 
-  setCurrentOperation: (stage: string, page?: string, section?: string) => {
-    set((state) => ({
-      siteProgress: {
-        ...state.siteProgress,
-        stage: stage as MultiPageGenerationProgress['stage'],
-        currentPage: page || null,
-        currentSection: section || null,
-      },
-    }));
+  setEditing: (isEditing) => {
+    set({ isEditing });
+  },
+
+  // Reset ---------------------------------------------------------------------
+
+  resetProgress: () => {
+    set({
+      siteProgress: { ...initialSiteProgress },
+      editProgress: { ...initialEditProgress },
+      isGeneratingSite: false,
+      isEditing: false,
+    });
   },
 });

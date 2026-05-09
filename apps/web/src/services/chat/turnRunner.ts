@@ -69,9 +69,11 @@ export async function runInitialGeneration(store: AppStore, prompt: string): Pro
     );
     store.getState().appendMessage(assistant);
 
+    store.getState().setPhase('complete');
     store.getState().setLoading(false);
   } catch (error) {
     await persistAssistantError(store, project.id, error, 'Generation failed');
+    store.getState().setPhase('idle');
     store.getState().setLoading(false);
     store.getState().setError(error instanceof Error ? error.message : 'Generation failed');
   }

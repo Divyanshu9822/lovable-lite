@@ -44,7 +44,10 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
 
   usePreviewSync({ siteFiles, siteMap, iframeRef, iframeSrc });
 
-  const isOperationInProgress = isGeneratingSite || isEditing || siteProgress.stage !== 'complete';
+  const isOperationInProgress =
+    isGeneratingSite ||
+    isEditing ||
+    (siteProgress.phase !== 'complete' && siteProgress.phase !== 'idle');
 
   const currentPage = useMemo(
     () => siteMap.pages.find((p) => p.url === currentUrl) ?? siteMap.pages[0],

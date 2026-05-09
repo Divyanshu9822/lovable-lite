@@ -1,4 +1,13 @@
-import { SiteMap, MultiPageFiles, PagePlan, SectionPlan, Section } from '@/types';
+import {
+  SiteMap,
+  MultiPageFiles,
+  PagePlan,
+  SectionPlan,
+  Section,
+  EntityStatus,
+  GenerationPhase,
+  PageProgress,
+} from '@/types';
 import { generateSitePlan } from '@/services/core/generation/sitePlanningService';
 import {
   generatePagePlan,
@@ -17,169 +26,113 @@ export interface SiteGenerationResult {
   siteFiles: MultiPageFiles;
 }
 
+/**
+ * Slim handle into the store. Each call is a per-entity delta — no snapshot
+ * writes — so concurrent updates from parallel section generation can never
+ * overwrite each other.
+ */
 export interface ProgressTracker {
-  setSiteProgress: (progress: {
-    stage: 'planning' | 'shared-components' | 'pages' | 'sections' | 'complete';
-    currentPage?: string | null;
-    currentSection?: string | null;
-    completedPages: string[];
-    totalPages: number;
-    currentPageProgress: { current: number; total: number };
-    sharedComponentsProgress?: { current: number; total: number; currentComponent?: string };
-  }) => void;
+  // Phase + per-entity progress (event-sourced)
+  setPhase: (phase: GenerationPhase) => void;
+  setTotalPages: (n: number) => void;
+  upsertPage: (page: PageProgress) => void;
+  setPagePlanningStatus: (pageId: string, status: EntityStatus) => void;
+  setSectionStatus: (pageId: string, sectionId: string, status: EntityStatus) => void;
+
+  // SiteMap mutations
   setSiteMap: (siteMap: SiteMap) => void;
+  applyToSiteMap: (updater: (prev: SiteMap) => SiteMap) => void;
+
+  // Files + flag
   setSiteFiles: (files: MultiPageFiles) => void;
   setIsGeneratingSite: (isGenerating: boolean) => void;
-  setSelectedFile: (file: {
-    type: 'html' | 'css' | 'js' | 'global-css' | 'global-js';
-    pageId?: string;
-  }) => void;
-  markPageCompleted: (pageId: string) => void;
+}
+
+interface PageWithPlan {
+  id: string;
+  title: string;
+  description: string;
+  url: string;
+  priority: string;
+  pageType: string;
+  plan: PagePlan;
 }
 
 /**
- * Centralized controller for AI-powered site generation.
- * Encapsulates the complete site generation workflow from prompt to final files.
- * Persistence is handled by the caller (useChatFlow) after this returns.
+ * Orchestrates the prompt → SiteMap → MultiPageFiles pipeline.
+ * Persistence (createVersion + assistant message) is the caller's job.
  */
 export class SiteGenerationController {
   constructor(private progressTracker: ProgressTracker) {}
 
-  /**
-   * Main site generation flow
-   * @param prompt - User's site generation prompt
-   * @returns Complete site map and files
-   */
   async generateSite(prompt: string): Promise<SiteGenerationResult> {
     try {
       validatePrompt(prompt);
 
       this.progressTracker.setIsGeneratingSite(true);
-      this.progressTracker.setSiteProgress({
-        stage: 'planning',
-        currentPage: null,
-        currentSection: null,
-        completedPages: [],
-        totalPages: 0,
-        currentPageProgress: { current: 0, total: 0 },
-      });
+      this.progressTracker.setPhase('planning');
 
-      // Step 1: Plan site structure (includes shared components)
+      // Step 1: Plan site structure (also generates shared navbar + footer
+      // internally; their progress is opaque to us so it folds into 'planning')
       const siteMap = await this.planSiteStructure(prompt);
       this.progressTracker.setSiteMap(siteMap);
 
-      // Step 2: Plan all pages
+      // Seed per-page progress entries before we start planning their sections.
+      this.progressTracker.setTotalPages(siteMap.pages.length);
+      for (const page of siteMap.pages) {
+        this.progressTracker.upsertPage({
+          id: page.id,
+          title: page.title,
+          planningStatus: 'pending',
+          sections: {},
+        });
+      }
+
+      // Step 2: Plan each page's section list
+      this.progressTracker.setPhase('page-planning');
       const pagesWithPlans = await this.planAllPages(siteMap, prompt);
 
-      // Step 3: Initialize pages with planned sections
+      // Step 3: Initialize page sections in the siteMap from the plans
       const initializedSiteMap = initializePagesWithSections(siteMap, pagesWithPlans);
       this.progressTracker.setSiteMap(initializedSiteMap);
 
-      // Step 4: Generate all page sections
+      // Step 4: Generate sections page-by-page (parallel within a page)
+      this.progressTracker.setPhase('sections');
       const completedSiteMap = await this.generateAllPageSections(
         initializedSiteMap,
         pagesWithPlans,
         prompt
       );
 
-      // Step 5: Compose final files
+      // Step 5: Compose files + finalize
+      this.progressTracker.setPhase('finalizing');
       const siteFiles = await this.composeSiteFiles(completedSiteMap);
-
-      // Step 6: Finalize generation
-      await this.finalizeGeneration();
+      this.progressTracker.setIsGeneratingSite(false);
 
       return { siteMap: completedSiteMap, siteFiles };
     } catch (error) {
       console.error('Site generation controller error:', error);
       this.progressTracker.setIsGeneratingSite(false);
-      this.progressTracker.setSiteProgress({
-        stage: 'planning',
-        currentPage: null,
-        currentSection: null,
-        completedPages: [],
-        totalPages: 0,
-        currentPageProgress: { current: 0, total: 0 },
-      });
+      this.progressTracker.setPhase('idle');
       throw error;
     }
   }
 
-  /**
-   * Step 1: Plan site structure including shared components
-   */
-  private async planSiteStructure(prompt: string): Promise<SiteMap> {
-    this.progressTracker.setSiteProgress({
-      stage: 'shared-components',
-      currentPage: null,
-      currentSection: 'Generating shared navigation and footer...',
-      completedPages: [],
-      totalPages: 0,
-      currentPageProgress: { current: 0, total: 0 },
-      sharedComponentsProgress: {
-        current: 0,
-        total: 2,
-        currentComponent: 'navbar',
-      },
-    });
+  // Step 1 ---------------------------------------------------------------------
 
+  private async planSiteStructure(prompt: string): Promise<SiteMap> {
     const siteMap = await generateSitePlan(prompt);
     validateSiteMap(siteMap);
-
-    this.progressTracker.setSiteProgress({
-      stage: 'pages',
-      currentPage: null,
-      currentSection: null,
-      completedPages: [],
-      totalPages: siteMap.pages.length,
-      currentPageProgress: { current: 0, total: 0 },
-      sharedComponentsProgress: {
-        current: 2,
-        total: 2,
-      },
-    });
-
     return siteMap;
   }
 
-  /**
-   * Step 2: Plan all pages with their sections
-   */
-  private async planAllPages(
-    siteMap: SiteMap,
-    prompt: string
-  ): Promise<
-    Array<{
-      id: string;
-      title: string;
-      description: string;
-      url: string;
-      priority: string;
-      pageType: string;
-      plan: PagePlan;
-    }>
-  > {
-    this.progressTracker.setSiteProgress({
-      stage: 'pages',
-      currentPage: null,
-      currentSection: null,
-      completedPages: [],
-      totalPages: siteMap.pages.length,
-      currentPageProgress: { current: 0, total: 0 },
-    });
+  // Step 2 ---------------------------------------------------------------------
 
-    const pagesWithPlans = [];
+  private async planAllPages(siteMap: SiteMap, prompt: string): Promise<PageWithPlan[]> {
+    const pagesWithPlans: PageWithPlan[] = [];
 
-    for (let i = 0; i < siteMap.pages.length; i++) {
-      const pageInfo = siteMap.pages[i];
-
-      this.progressTracker.setSiteProgress({
-        stage: 'pages',
-        currentPage: `Planning ${pageInfo.title} (${i + 1}/${siteMap.pages.length})`,
-        currentSection: null,
-        completedPages: [],
-        totalPages: siteMap.pages.length,
-        currentPageProgress: { current: i, total: siteMap.pages.length },
-      });
+    for (const pageInfo of siteMap.pages) {
+      this.progressTracker.setPagePlanningStatus(pageInfo.id, 'in-progress');
 
       const pagePlan = await generatePagePlan(prompt, {
         siteName: siteMap.siteName,
@@ -201,6 +154,19 @@ export class SiteGenerationController {
         pageType: pageInfo.pageType,
       });
 
+      // Seed sections in the progress tree (status 'pending' until generated).
+      this.progressTracker.upsertPage({
+        id: pageInfo.id,
+        title: pageInfo.title,
+        planningStatus: 'done',
+        sections: Object.fromEntries(
+          (pagePlan.sections ?? []).map((s) => [
+            s.id,
+            { id: s.id, name: s.name, status: 'pending' as EntityStatus },
+          ])
+        ),
+      });
+
       pagesWithPlans.push({
         id: pageInfo.id,
         title: pageInfo.title,
@@ -215,130 +181,63 @@ export class SiteGenerationController {
     return pagesWithPlans;
   }
 
-  /**
-   * Step 4: Generate all page sections
-   */
+  // Step 4 ---------------------------------------------------------------------
+
   private async generateAllPageSections(
     siteMap: SiteMap,
-    pagesWithPlans: Array<{
-      id: string;
-      title: string;
-      description: string;
-      url: string;
-      priority: string;
-      pageType: string;
-      plan: PagePlan;
-    }>,
+    pagesWithPlans: PageWithPlan[],
     prompt: string
   ): Promise<SiteMap> {
     let currentSiteMap = siteMap;
 
-    for (let i = 0; i < pagesWithPlans.length; i++) {
-      const pageWithPlan = pagesWithPlans[i];
-
-      this.progressTracker.setSiteProgress({
-        stage: 'sections',
-        currentPage: pageWithPlan.title,
-        currentSection: null,
-        completedPages: currentSiteMap.pages.slice(0, i).map((p) => p.id),
-        totalPages: currentSiteMap.pages.length,
-        currentPageProgress: { current: 0, total: pageWithPlan.plan.sections.length },
-      });
-
-      // Generate all sections for this page
+    for (const pageWithPlan of pagesWithPlans) {
       const updatedSections = await this.generateSectionsInParallel(
-        currentSiteMap,
         pageWithPlan.plan.sections,
         pageWithPlan.plan,
         prompt,
         pageWithPlan.id
       );
 
-      // Update current site map with generated sections
+      // Reflect the page's final sections in the controller-local siteMap so
+      // the next page's section generation has up-to-date context.
       currentSiteMap = {
         ...currentSiteMap,
         pages: currentSiteMap.pages.map((page) =>
           page.id === pageWithPlan.id ? { ...page, sections: updatedSections } : page
         ),
       };
-
-      // Update progress tracker
-      this.progressTracker.setSiteMap(currentSiteMap);
-      this.progressTracker.markPageCompleted(pageWithPlan.id);
     }
-
-    this.progressTracker.setSiteProgress({
-      stage: 'complete',
-      currentPage: null,
-      currentSection: null,
-      completedPages: currentSiteMap.pages.map((p) => p.id),
-      totalPages: currentSiteMap.pages.length,
-      currentPageProgress: { current: 0, total: 0 },
-    });
 
     return currentSiteMap;
   }
 
   /**
-   * Generate sections in parallel for a single page
+   * Section generation for a single page, parallel within MAX_PARALLEL_LLM_REQUESTS.
+   * SiteMap updates use applyToSiteMap (atomic read-modify-write) so concurrent
+   * batch results can never overwrite each other.
    */
   private async generateSectionsInParallel(
-    currentSiteMap: SiteMap,
     sectionPlans: SectionPlan[],
     plan: PagePlan,
     originalPrompt: string,
     pageId: string
   ): Promise<Section[]> {
-    // Find the current page to get its initial sections
-    const currentPage = currentSiteMap.pages.find((p) => p.id === pageId);
-    const sections: Section[] = currentPage?.sections || [];
-    let completedCount = 0;
+    const completed: Section[] = [];
 
-    // Process sections in batches to respect concurrency limit
     for (let i = 0; i < sectionPlans.length; i += MAX_PARALLEL_LLM_REQUESTS) {
       const batch = sectionPlans.slice(i, i + MAX_PARALLEL_LLM_REQUESTS);
 
-      // Mark all sections in this batch as generating
-      batch.forEach((sectionPlan) => {
-        const sectionIndex = sections.findIndex((s) => s.id === sectionPlan.id);
-        if (sectionIndex !== -1) {
-          sections[sectionIndex] = { ...sections[sectionIndex], isGenerating: true };
-        }
-        // Update site map to show section is generating
-        this.updateSiteMapSectionState(currentSiteMap, pageId, sectionPlan.id, {
-          isGenerating: true,
-        });
-      });
+      // Mark every section in the batch as in-progress (both progress + siteMap).
+      for (const sectionPlan of batch) {
+        this.progressTracker.setSectionStatus(pageId, sectionPlan.id, 'in-progress');
+        this.progressTracker.applyToSiteMap((prev) =>
+          applySectionUpdate(prev, pageId, sectionPlan.id, { isGenerating: true })
+        );
+      }
 
       const batchPromises = batch.map(async (sectionPlan) => {
         try {
-          // Update progress with current section name
-          this.progressTracker.setSiteProgress({
-            stage: 'sections',
-            currentPage: currentPage?.title || null,
-            currentSection: sectionPlan.name,
-            completedPages: currentSiteMap.pages
-              .slice(
-                0,
-                currentSiteMap.pages.findIndex((p) => p.id === pageId)
-              )
-              .map((p) => p.id),
-            totalPages: currentSiteMap.pages.length,
-            currentPageProgress: {
-              current: completedCount,
-              total: sectionPlans.length,
-            },
-          });
-
-          // Get already generated sections for context
-          const generatedSections = sections.filter((s) => s.isGenerated);
-
-          const sectionCode = await generateSection(
-            sectionPlan,
-            plan,
-            originalPrompt,
-            generatedSections
-          );
+          const sectionCode = await generateSection(sectionPlan, plan, originalPrompt, completed);
 
           const section: Section = {
             id: sectionPlan.id,
@@ -351,26 +250,19 @@ export class SiteGenerationController {
             isGenerating: false,
           };
 
-          // Update the section in the array
-          const sectionIndex = sections.findIndex((s) => s.id === sectionPlan.id);
-          if (sectionIndex !== -1) {
-            sections[sectionIndex] = section;
-          }
-
-          // Update site map to show section is completed
-          this.updateSiteMapSectionState(currentSiteMap, pageId, sectionPlan.id, {
-            html: sectionCode.html,
-            css: sectionCode.css,
-            js: sectionCode.js,
-            isGenerated: true,
-            isGenerating: false,
-          });
-
-          completedCount++;
+          this.progressTracker.applyToSiteMap((prev) =>
+            applySectionUpdate(prev, pageId, sectionPlan.id, {
+              html: section.html,
+              css: section.css,
+              js: section.js,
+              isGenerated: true,
+              isGenerating: false,
+            })
+          );
+          this.progressTracker.setSectionStatus(pageId, sectionPlan.id, 'done');
           return section;
         } catch (error) {
           console.error(`Error generating section ${sectionPlan.name}:`, error);
-          completedCount++;
 
           const failedSection: Section = {
             id: sectionPlan.id,
@@ -383,58 +275,30 @@ export class SiteGenerationController {
             isGenerating: false,
           };
 
-          // Update the section in the array
-          const sectionIndex = sections.findIndex((s) => s.id === sectionPlan.id);
-          if (sectionIndex !== -1) {
-            sections[sectionIndex] = failedSection;
-          }
-
-          // Update site map to show section failed
-          this.updateSiteMapSectionState(currentSiteMap, pageId, sectionPlan.id, {
-            html: failedSection.html,
-            isGenerated: false,
-            isGenerating: false,
-          });
-
+          this.progressTracker.applyToSiteMap((prev) =>
+            applySectionUpdate(prev, pageId, sectionPlan.id, {
+              html: failedSection.html,
+              isGenerated: false,
+              isGenerating: false,
+            })
+          );
+          this.progressTracker.setSectionStatus(pageId, sectionPlan.id, 'failed');
           return failedSection;
         }
       });
 
-      await Promise.all(batchPromises);
+      const batchResults = await Promise.all(batchPromises);
+      completed.push(...batchResults);
     }
 
-    return sections;
+    return completed;
   }
 
-  /**
-   * Apply a section's state update to the site map and notify the progress tracker.
-   * Pure transformation lives in applySectionUpdate; this method only adds the
-   * side effect.
-   */
-  private updateSiteMapSectionState(
-    siteMap: SiteMap,
-    pageId: string,
-    sectionId: string,
-    updates: Partial<Section>
-  ): void {
-    this.progressTracker.setSiteMap(applySectionUpdate(siteMap, pageId, sectionId, updates));
-  }
+  // Step 5 ---------------------------------------------------------------------
 
-  /**
-   * Step 5: Compose final site files
-   */
   private async composeSiteFiles(siteMap: SiteMap): Promise<MultiPageFiles> {
     const composedFiles = await composeSite(siteMap);
     this.progressTracker.setSiteFiles(composedFiles);
     return composedFiles;
-  }
-
-  /**
-   * Step 6: Finalize generation
-   */
-  private async finalizeGeneration(): Promise<void> {
-    // Don't automatically select a file - let the user choose
-    this.progressTracker.setIsGeneratingSite(false);
-    // Persistence (createVersion + assistant message) is the caller's job.
   }
 }

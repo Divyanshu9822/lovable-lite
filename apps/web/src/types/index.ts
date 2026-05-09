@@ -19,21 +19,38 @@ export interface EditorFile {
   language: string;
 }
 
+export type GenerationPhase =
+  | 'idle'
+  | 'planning' // designing site map + shared navbar/footer
+  | 'page-planning' // per-page section plans
+  | 'sections' // generating sections for each page
+  | 'finalizing' // composing files + persisting version
+  | 'complete';
+
+export type EntityStatus = 'pending' | 'in-progress' | 'done' | 'failed';
+
+export interface SectionProgress {
+  id: string;
+  name: string;
+  status: EntityStatus;
+}
+
+export interface PageProgress {
+  id: string;
+  title: string;
+  planningStatus: EntityStatus;
+  sections: Record<string, SectionProgress>;
+}
+
+/**
+ * Single source of truth for site-generation progress. Updates are deltas:
+ * setPhase / setTotalPages / upsertPage / setSectionStatus etc. — never full
+ * snapshot writes. Page completion is derived from sections.
+ */
 export interface MultiPageGenerationProgress {
-  stage: 'planning' | 'shared-components' | 'pages' | 'sections' | 'complete';
-  currentPage: string | null;
-  currentSection: string | null;
-  completedPages: string[];
+  phase: GenerationPhase;
   totalPages: number;
-  currentPageProgress: {
-    current: number;
-    total: number;
-  };
-  sharedComponentsProgress?: {
-    current: number;
-    total: number;
-    currentComponent?: 'navbar' | 'footer';
-  };
+  pages: Record<string, PageProgress>;
 }
 
 export interface MultiPageFiles {

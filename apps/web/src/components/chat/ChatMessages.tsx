@@ -62,7 +62,11 @@ export const ChatMessages = memo(function ChatMessages({
   //  - otherwise → bouncing dots
   const showEditProgress = isLoading && isEditing && !!editProgress;
   const showSiteProgress =
-    isLoading && !showEditProgress && siteProgress && siteProgress.stage !== 'complete';
+    isLoading &&
+    !showEditProgress &&
+    !!siteProgress &&
+    siteProgress.phase !== 'complete' &&
+    siteProgress.phase !== 'idle';
 
   return (
     <div className="flex-1 overflow-y-auto">

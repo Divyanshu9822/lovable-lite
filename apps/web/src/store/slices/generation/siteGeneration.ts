@@ -1,10 +1,12 @@
 /**
- * Site generation state management
- * Handles site generation state - business logic moved to controllers
+ * Site generation state.
+ * Owns the in-memory siteMap. Generation business logic is delegated to the
+ * SiteGenerationController, which receives a small ProgressTracker handle so
+ * progress events flow into the progress slice via per-entity deltas.
  */
 
 import { StateCreator } from 'zustand';
-import { SiteMap, Section, MultiPageFiles, MultiPageGenerationProgress } from '@/types';
+import { SiteMap, Section, MultiPageFiles } from '@/types';
 import { SiteGenerationController } from '@/services/core/controllers';
 import type { AppState } from '@/store';
 
@@ -15,6 +17,8 @@ export interface SiteGenerationState {
   // Actions
   generateSite: (prompt: string) => Promise<void>;
   setSiteMap: (siteMap: SiteMap) => void;
+  /** Atomic update — read-modify-write the latest siteMap. Use during parallel work. */
+  applyToSiteMap: (updater: (prev: SiteMap) => SiteMap) => void;
   updateSiteSection: (pageId: string, sectionId: string, updates: Partial<Section>) => void;
   hasGeneratedSite: () => boolean;
   restoreSiteStateFromPlan: (siteMap: SiteMap) => void;
@@ -28,41 +32,35 @@ export const createSiteGenerationSlice: StateCreator<AppState, [], [], SiteGener
 ) => ({
   siteMap: null,
 
-  setSiteMap: (siteMap: SiteMap) => {
+  setSiteMap: (siteMap) => {
     set({ siteMap });
+  },
+
+  applyToSiteMap: (updater) => {
+    set((state) => (state.siteMap ? { siteMap: updater(state.siteMap) } : state));
   },
 
   generateSite: async (prompt: string) => {
     try {
-      // Get dependencies from the combined store
       const state = get();
 
-      // Create controller with dependencies
       const controller = new SiteGenerationController({
-        setSiteProgress: (progress) => {
-          // Ensure proper typing for sharedComponentsProgress
-          const typedProgress: Partial<MultiPageGenerationProgress> = {
-            ...progress,
-            sharedComponentsProgress: progress.sharedComponentsProgress
-              ? {
-                  ...progress.sharedComponentsProgress,
-                  currentComponent: progress.sharedComponentsProgress.currentComponent as
-                    | 'navbar'
-                    | 'footer'
-                    | undefined,
-                }
-              : undefined,
-          };
-          state.setSiteProgress(typedProgress);
-        },
+        // Phase + page + section deltas
+        setPhase: state.setPhase,
+        setTotalPages: state.setTotalPages,
+        upsertPage: state.upsertPage,
+        setPagePlanningStatus: state.setPagePlanningStatus,
+        setSectionStatus: state.setSectionStatus,
+
+        // SiteMap mutations
         setSiteMap: (siteMap) => set({ siteMap }),
+        applyToSiteMap: get().applyToSiteMap,
+
+        // Files + flag
         setSiteFiles: state.setSiteFiles,
         setIsGeneratingSite: state.setGeneratingSite,
-        setSelectedFile: state.setSelectedFile,
-        markPageCompleted: state.markPageCompleted,
       });
 
-      // Execute generation
       await controller.generateSite(prompt);
     } catch (error) {
       console.error('Error generating site:', error);
@@ -70,37 +68,32 @@ export const createSiteGenerationSlice: StateCreator<AppState, [], [], SiteGener
     }
   },
 
-  updateSiteSection: (pageId: string, sectionId: string, updates: Partial<Section>) => {
-    const updatedSiteMap = (() => {
-      const currentState = get();
-      if (!currentState.siteMap) return null;
+  updateSiteSection: (pageId, sectionId, updates) => {
+    const currentState = get();
+    if (!currentState.siteMap) return;
 
-      return {
-        ...currentState.siteMap,
-        pages: currentState.siteMap.pages.map((page) =>
-          page.id === pageId
-            ? {
-                ...page,
-                sections:
-                  page.sections?.map((section) =>
-                    section.id === sectionId ? { ...section, ...updates } : section
-                  ) || [],
-              }
-            : page
-        ),
-      };
-    })();
+    const updatedSiteMap: SiteMap = {
+      ...currentState.siteMap,
+      pages: currentState.siteMap.pages.map((page) =>
+        page.id === pageId
+          ? {
+              ...page,
+              sections:
+                page.sections?.map((section) =>
+                  section.id === sectionId ? { ...section, ...updates } : section
+                ) ?? [],
+            }
+          : page
+      ),
+    };
 
-    if (!updatedSiteMap) return;
-
-    // Update state first
     set({ siteMap: updatedSiteMap });
 
-    // Then sync to preview server
-    const state = get();
-    state.getComposedSiteFiles(updatedSiteMap).catch((error) => {
-      console.error('Failed to sync section update to preview server:', error);
-    });
+    get()
+      .getComposedSiteFiles(updatedSiteMap)
+      .catch((error) => {
+        console.error('Failed to sync section update to preview server:', error);
+      });
   },
 
   hasGeneratedSite: () => {
@@ -108,30 +101,21 @@ export const createSiteGenerationSlice: StateCreator<AppState, [], [], SiteGener
     return siteMap !== null && siteMap.pages.length > 0;
   },
 
-  restoreSiteStateFromPlan: (siteMap: SiteMap) => {
+  restoreSiteStateFromPlan: (siteMap) => {
     const state = get();
 
     set({ siteMap });
 
     state.setEditing(false);
     state.setGeneratingSite(false);
-    state.setSiteProgress({
-      stage: 'complete',
-      currentPage: null,
-      currentSection: null,
-      completedPages: siteMap.pages.map((p) => p.id),
-      totalPages: siteMap.pages.length,
-      currentPageProgress: { current: 0, total: 0 },
-    });
+    state.setPhase('complete');
 
     state.getComposedSiteFiles(siteMap).then((composedFiles) => {
       state.setSiteFiles(composedFiles);
     });
   },
 
-  restoreSiteStateFromFiles: (siteFiles: MultiPageFiles, siteMap?: SiteMap) => {
-    // This is a complex method that will be implemented with the restoration logic
-    // For now, we'll implement a basic version
+  restoreSiteStateFromFiles: (siteFiles, siteMap) => {
     if (siteMap) {
       set({ siteMap });
       get().restoreSiteStateFromPlan(siteMap);

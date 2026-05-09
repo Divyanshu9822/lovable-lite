@@ -222,14 +222,7 @@ export const createEditOperationsSlice: StateCreator<AppState, [], [], EditOpera
       state.setSiteMap(restoredSiteMap);
       state.setSiteFiles(siteFiles);
       state.setEditing(false);
-      state.setSiteProgress({
-        stage: 'complete',
-        currentPage: null,
-        currentSection: null,
-        completedPages: restoredSiteMap.pages.map((p) => p.id),
-        totalPages: restoredSiteMap.pages.length,
-        currentPageProgress: { current: 0, total: 0 },
-      });
+      state.setPhase('complete');
 
       state.getComposedSiteFiles(restoredSiteMap).catch((error) => {
         console.error('Failed to sync restored site to preview server:', error);
@@ -243,14 +236,7 @@ export const createEditOperationsSlice: StateCreator<AppState, [], [], EditOpera
       }
       state.setSiteFiles(siteFiles);
       state.setEditing(false);
-      state.setSiteProgress({
-        stage: 'planning',
-        currentPage: null,
-        currentSection: null,
-        completedPages: [],
-        totalPages: 0,
-        currentPageProgress: { current: 0, total: 0 },
-      });
+      state.setPhase('idle');
     }
   },
 });
