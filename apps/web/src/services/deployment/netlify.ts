@@ -3,6 +3,12 @@ import { buildSiteZip } from '@/utils/buildZip';
 
 const NETLIFY_TOKEN = import.meta.env.VITE_NETLIFY_TOKEN;
 
+export type DeployErrorCode = 'NETLIFY_TOKEN_MISSING' | 'NO_HTML_FILE' | 'API_ERROR' | 'UNKNOWN';
+
+export function isNetlifyConfigured(): boolean {
+  return Boolean(NETLIFY_TOKEN && NETLIFY_TOKEN.trim().length > 0);
+}
+
 export interface NetlifyDeployResponse {
   id: string;
   deploy_id: string;
@@ -18,6 +24,7 @@ export interface DeployResult {
   deployUrl?: string;
   claimUrl?: string;
   error?: string;
+  errorCode?: DeployErrorCode;
 }
 
 /**
@@ -28,21 +35,21 @@ export interface DeployResult {
  * @returns Promise resolving to deployment result with success status and URLs
  */
 export async function deployToNetlify(files: EditorFile[]): Promise<DeployResult> {
-  if (!NETLIFY_TOKEN) {
+  if (!isNetlifyConfigured()) {
     return {
       success: false,
-      error:
-        'Netlify token not found. Please add VITE_NETLIFY_TOKEN to your .env file. Get your token from https://app.netlify.com/user/applications#personal-access-tokens',
+      errorCode: 'NETLIFY_TOKEN_MISSING',
+      error: 'Netlify token not configured.',
     };
   }
 
   try {
-    // Check if we have any HTML files
     const htmlFiles = files.filter((f) => f.name.endsWith('.html'));
 
     if (htmlFiles.length === 0) {
       return {
         success: false,
+        errorCode: 'NO_HTML_FILE',
         error: 'At least one HTML file is required for deployment',
       };
     }
@@ -86,6 +93,7 @@ export async function deployToNetlify(files: EditorFile[]): Promise<DeployResult
 
       return {
         success: false,
+        errorCode: 'API_ERROR',
         error: errorMessage,
       };
     }
@@ -100,6 +108,7 @@ export async function deployToNetlify(files: EditorFile[]): Promise<DeployResult
     console.error('Error deploying to Netlify:', error);
     return {
       success: false,
+      errorCode: 'UNKNOWN',
       error:
         error instanceof Error ? error.message : 'An unexpected error occurred during deployment',
     };

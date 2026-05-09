@@ -4,13 +4,7 @@
  */
 
 import { StateCreator } from 'zustand';
-
-interface DeployResult {
-  success: boolean;
-  deployUrl?: string;
-  claimUrl?: string;
-  error?: string;
-}
+import type { DeployResult } from '@/services/deployment';
 
 export interface UIState {
   // Modal states

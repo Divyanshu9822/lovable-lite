@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useAppStore } from '@/store';
-import { deployToNetlify } from '@/services/deployment/netlify';
+import { deployToNetlify, isNetlifyConfigured } from '@/services/deployment/netlify';
 import { createSiteZipStructure } from '@/services/core/composition';
 
 /**
@@ -16,6 +16,16 @@ export function useDeployment() {
    * Supports complete multi-page site deployment.
    */
   const handleDeployToNetlify = useCallback(async () => {
+    if (!isNetlifyConfigured()) {
+      setDeployment(false, {
+        success: false,
+        errorCode: 'NETLIFY_TOKEN_MISSING',
+        error: 'Netlify token not configured.',
+      });
+      showDeployModal(true);
+      return;
+    }
+
     if (!siteFiles || !siteMap) {
       const errorResult = {
         success: false,

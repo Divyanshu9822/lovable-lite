@@ -1,13 +1,10 @@
 import React from 'react';
-import { CheckCircle, AlertCircle, Copy } from 'lucide-react';
+import { CheckCircle, AlertCircle, Settings, Copy } from 'lucide-react';
 import { BaseModal } from '@/components/modals/BaseModal';
 import { Button } from '@/components/ui/Button';
+import type { DeployResult } from '@/services/deployment';
 
-interface DeployResult {
-  success: boolean;
-  error?: string;
-  deployUrl?: string;
-}
+const NETLIFY_TOKEN_DOC_URL = 'https://app.netlify.com/user/applications#personal-access-tokens';
 
 interface DeploymentModalProps {
   show: boolean;
@@ -28,6 +25,8 @@ export function DeploymentModal({ show, result, onClose }: DeploymentModalProps)
     return null;
   }
 
+  const isTokenMissing = result.errorCode === 'NETLIFY_TOKEN_MISSING';
+
   return (
     <BaseModal isOpen={show} onClose={onClose} showCloseButton={false}>
       <div className="space-y-6">
@@ -35,11 +34,17 @@ export function DeploymentModal({ show, result, onClose }: DeploymentModalProps)
         <div className="flex items-center gap-3">
           {result.success ? (
             <CheckCircle className="w-6 h-6 text-onyx-accent" />
+          ) : isTokenMissing ? (
+            <Settings className="w-6 h-6 text-onyx-accent" />
           ) : (
             <AlertCircle className="w-6 h-6 text-onyx-warning" />
           )}
           <h3 className="text-lg font-semibold text-onyx-text-primary">
-            {result.success ? 'Deployment Successful!' : 'Deployment Failed'}
+            {result.success
+              ? 'Deployment Successful!'
+              : isTokenMissing
+                ? 'Netlify Not Configured'
+                : 'Deployment Failed'}
           </h3>
         </div>
 
@@ -75,25 +80,49 @@ export function DeploymentModal({ show, result, onClose }: DeploymentModalProps)
               </div>
             )}
           </div>
-        ) : (
+        ) : isTokenMissing ? (
           <div className="space-y-4">
-            <p className="text-onyx-warning text-sm">{result.error}</p>
-            {result.error?.includes('token') && (
-              <div className="p-3 bg-onyx-accent/10 border border-onyx-accent/30 rounded-lg">
-                <p className="text-sm text-onyx-text-primary">
-                  💡 <strong>Need a Netlify token?</strong> Get one from{' '}
+            <p className="text-onyx-text-secondary text-sm">
+              Deployments to Netlify need a personal access token. Onyx is otherwise fully usable
+              without one — only the Deploy button requires this.
+            </p>
+            <div className="p-4 bg-onyx-bg-primary border border-onyx-border rounded-lg space-y-3">
+              <p className="text-sm font-medium text-onyx-text-primary">To enable deployments:</p>
+              <ol className="list-decimal list-inside space-y-1 text-sm text-onyx-text-secondary">
+                <li>
+                  Generate a token from{' '}
                   <a
-                    href="https://app.netlify.com/user/applications#personal-access-tokens"
+                    href={NETLIFY_TOKEN_DOC_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-onyx-link hover:text-onyx-highlight underline"
                   >
                     your Netlify account
-                  </a>{' '}
-                  and add it to your .env file.
-                </p>
-              </div>
-            )}
+                  </a>
+                  .
+                </li>
+                <li>
+                  Add{' '}
+                  <code className="px-1 py-0.5 bg-onyx-bg-secondary rounded">
+                    VITE_NETLIFY_TOKEN=&lt;your-token&gt;
+                  </code>{' '}
+                  to your <code className="px-1 py-0.5 bg-onyx-bg-secondary rounded">.env</code>{' '}
+                  file.
+                </li>
+                <li>
+                  Restart the app (
+                  <code className="px-1 py-0.5 bg-onyx-bg-secondary rounded">npm run dev</code> or{' '}
+                  <code className="px-1 py-0.5 bg-onyx-bg-secondary rounded">
+                    docker compose up --build
+                  </code>
+                  ) — Vite inlines this value at build time, so a restart is required.
+                </li>
+              </ol>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-onyx-warning text-sm">{result.error}</p>
           </div>
         )}
 
