@@ -2,28 +2,15 @@ import { useRef, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from '@/store';
 import { Header, Sidebar, SidebarTrigger } from '@/components/layout';
-import {
-  LazyWrapper,
-  PerformanceTrackerWrapper,
-  EnhancedPerformanceTracker,
-} from '@/components/common';
-import {
-  ENABLE_LAZY_LOADING,
-  ENABLE_PERFORMANCE_TRACKING,
-  ENABLE_MEMORY_LOGGING,
-  LOG_TO_FILE,
-} from '@/config/constants';
+import { LazyWrapper } from '@/components/common';
+import { ENABLE_LAZY_LOADING } from '@/config/constants';
 
 const LandingPage = lazy(() =>
-  EnhancedPerformanceTracker.measureAsync('LandingPage-load', () =>
-    import('@/pages/LandingPage').then((module) => ({ default: module.LandingPage }))
-  )
+  import('@/pages/LandingPage').then((module) => ({ default: module.LandingPage }))
 );
 
 const ProjectPage = lazy(() =>
-  EnhancedPerformanceTracker.measureAsync('ProjectPage-load', () =>
-    import('@/pages/ProjectPage').then((module) => ({ default: module.ProjectPage }))
-  )
+  import('@/pages/ProjectPage').then((module) => ({ default: module.ProjectPage }))
 );
 
 function AppContent() {
@@ -157,16 +144,9 @@ function AppContent() {
 
 function App() {
   return (
-    <PerformanceTrackerWrapper
-      enableTracking={ENABLE_PERFORMANCE_TRACKING}
-      enableMemoryLogging={ENABLE_MEMORY_LOGGING}
-      logToFile={LOG_TO_FILE}
-      memoryLogInterval={30000}
-    >
-      <Router>
-        <AppContent />
-      </Router>
-    </PerformanceTrackerWrapper>
+    <Router>
+      <AppContent />
+    </Router>
   );
 }
 

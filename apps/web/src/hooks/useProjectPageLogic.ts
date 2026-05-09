@@ -13,62 +13,35 @@ export const useProjectPageLogic = () => {
   const { handleDeployToNetlify } = useDeployment();
 
   const {
-    // Project state
     currentProject,
     isLoadingProject,
     projectLoadError,
     hasInitialized,
-
-    // UI state
     isCodeEditorCollapsed,
     toggleCodeEditor,
   } = useAppStore();
 
   const { sendMessage } = useChatFlow();
 
-  // Handle project initialization after it's loaded
+  // Once the project is loaded, decide what to do:
+  //  - head_version_id is null AND messages contains exactly the first user prompt → kick off the initial generation
+  //  - head_version_id is set → state is already restored by initializeProject; nothing to do
   useEffect(() => {
-    if (currentProject && hasInitialized && projectProcessedRef.current !== currentProject.id) {
-      projectProcessedRef.current = currentProject.id;
+    if (!currentProject || !hasInitialized) return;
+    if (projectProcessedRef.current === currentProject.id) return;
+    projectProcessedRef.current = currentProject.id;
 
-      const { restoreSiteStateFromPlan } = useAppStore.getState();
+    if (currentProject.head_version_id) {
+      // Already generated; initializeProject restored site state.
+      return;
+    }
 
-      // Check if this is a site project (has SiteMap in plan)
-      const isSiteProject = currentProject.plan && 'siteName' in currentProject.plan;
-
-      if (isSiteProject) {
-        // Restore site state from plan
-        restoreSiteStateFromPlan(currentProject.plan!);
-
-        // Only seed chat when empty. Skipping when messages already exist prevents
-        // duplicate user/assistant messages after generation, since currentProject.id
-        // changes mid-flow when the temp project is replaced by the storage project,
-        // re-firing this effect.
-        const { addMessage, messages } = useAppStore.getState();
-        if (messages.length === 0) {
-          const userMessage = {
-            id: `user-${Date.now()}`,
-            type: 'user' as const,
-            content: currentProject.prompt,
-            timestamp: new Date(),
-          };
-
-          const assistantMessage = {
-            id: `assistant-${Date.now()}`,
-            type: 'assistant' as const,
-            content:
-              '✅ Site loaded successfully! You can continue editing or make changes to your website.',
-            timestamp: new Date(),
-            siteMap: currentProject.plan,
-          };
-
-          addMessage(userMessage);
-          addMessage(assistantMessage);
-        }
-      } else {
-        // For new projects or projects without site plans, start generation
-        startGenerationWithPrompt(currentProject.prompt);
-      }
+    // No head version yet — first generation. Use the first persisted user
+    // message as the prompt (server created it during POST /api/projects).
+    const { messages } = useAppStore.getState();
+    const firstUserMessage = messages.find((m) => m.role === 'user');
+    if (firstUserMessage) {
+      startGenerationWithPrompt(firstUserMessage.content);
     }
   }, [currentProject, hasInitialized, startGenerationWithPrompt, projectProcessedRef]);
 
@@ -77,17 +50,12 @@ export const useProjectPageLogic = () => {
   }, [toggleCodeEditor]);
 
   return {
-    // Loading states
     shouldShowLoader: isLoadingProject,
     isLoadingProject,
     projectLoadError,
-
-    // UI state
     isCodeEditorCollapsed,
     hasMessages,
     hasGeneratedSite,
-
-    // Handlers
     sendMessage,
     handleRegenerateSection,
     handleDeployToNetlify,

@@ -1,7 +1,21 @@
-import { Project, ProjectSummary, SiteMap, MultiPageFiles } from '@/types';
+import type {
+  AppendMessageRequest,
+  CreateProjectResponse,
+  CreateVersionRequest,
+  Message,
+  MessageRole,
+  Project,
+  ProjectFiles,
+  ProjectSummary,
+  SiteMap,
+  Version,
+  LLMSettings,
+  UpdateLLMSettingsRequest,
+} from '@onyx/shared';
+import type { MultiPageFiles } from '@/types';
 import { convertToStorageFormat, convertFromStorageFormat } from '@/services/core';
 
-const API_BASE = 'http://localhost:5001/api/projects';
+const API_BASE = 'http://localhost:5001/api';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -21,78 +35,114 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+// In-memory plan cache. Populated on createVersion. Used by getCurrentFiles to
+// recompose MultiPageFiles without a separate /version endpoint.
+const cachedPlans = new Map<string, SiteMap>();
+export function cacheCurrentPlan(projectId: string, plan: SiteMap): void {
+  cachedPlans.set(projectId, plan);
+}
+export function clearCachedPlan(projectId: string): void {
+  cachedPlans.delete(projectId);
+}
+
 export class ProjectService {
-  static async createProject(prompt: string): Promise<Project> {
-    return request<Project>('', {
+  // Projects -----------------------------------------------------------------
+
+  static async createProject(prompt: string): Promise<CreateProjectResponse> {
+    return request<CreateProjectResponse>('/projects', {
       method: 'POST',
       body: JSON.stringify({ prompt }),
     });
   }
 
-  static async createProjectWithStorage(
-    prompt: string,
-    multiPageFiles: MultiPageFiles,
-    siteMap: SiteMap
-  ): Promise<Project> {
-    const files = convertToStorageFormat(multiPageFiles, siteMap);
-    return request<Project>('/with-files', {
-      method: 'POST',
-      body: JSON.stringify({ prompt, files, siteMap }),
-    });
-  }
-
-  static async getProject(projectId: string): Promise<Project | null> {
+  static async getProject(id: string): Promise<Project | null> {
     try {
-      return await request<Project>(`/${projectId}`);
+      return await request<Project>(`/projects/${id}`);
     } catch (err) {
       if (err instanceof Error && /404|not found/i.test(err.message)) return null;
       throw err;
     }
   }
 
-  static async getProjectWithFiles(
-    projectId: string
-  ): Promise<{ project: Project; files: MultiPageFiles | null }> {
-    const project = await this.getProject(projectId);
-    if (!project) throw new Error('Project not found');
+  static async listProjects(): Promise<ProjectSummary[]> {
+    return request<ProjectSummary[]>('/projects');
+  }
 
-    let files: MultiPageFiles | null = null;
-    if (project.storage_folder && project.plan) {
-      try {
-        const projectFiles = await request<{
-          css: string;
-          js: string;
-          pages: Record<string, string>;
-        }>(`/${projectId}/files`);
-        files = convertFromStorageFormat(projectFiles, project.plan);
-      } catch (error) {
-        console.error('Error loading project files:', error);
-      }
+  static async deleteProject(id: string): Promise<void> {
+    await request<{ ok: true }>(`/projects/${id}`, { method: 'DELETE' });
+    cachedPlans.delete(id);
+  }
+
+  // Messages -----------------------------------------------------------------
+
+  static async listMessages(projectId: string): Promise<Message[]> {
+    return request<Message[]>(`/projects/${projectId}/messages`);
+  }
+
+  static async appendMessage(
+    projectId: string,
+    role: MessageRole,
+    content: string,
+    metadata?: Record<string, unknown>
+  ): Promise<Message> {
+    const body: AppendMessageRequest = { role, content, metadata };
+    return request<Message>(`/projects/${projectId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  // Versions + files ---------------------------------------------------------
+
+  static async getCurrentVersion(projectId: string): Promise<Version | null> {
+    try {
+      const version = await request<Version>(`/projects/${projectId}/version`);
+      cachedPlans.set(projectId, version.plan);
+      return version;
+    } catch (err) {
+      if (err instanceof Error && /404|no current version/i.test(err.message)) return null;
+      throw err;
+    }
+  }
+
+  static async getCurrentFiles(projectId: string): Promise<MultiPageFiles | null> {
+    let plan = cachedPlans.get(projectId);
+    if (!plan) {
+      const version = await this.getCurrentVersion(projectId);
+      if (!version) return null;
+      plan = version.plan;
     }
 
-    return { project, files };
+    let raw: ProjectFiles;
+    try {
+      raw = await request<ProjectFiles>(`/projects/${projectId}/files`);
+    } catch (err) {
+      if (err instanceof Error && /404|no current version/i.test(err.message)) return null;
+      throw err;
+    }
+    return convertFromStorageFormat(raw, plan);
   }
 
-  static async getUserProjects(): Promise<ProjectSummary[]> {
-    return request<ProjectSummary[]>('');
-  }
-
-  static async updateProjectFiles(
+  static async createVersion(
     projectId: string,
     multiPageFiles: MultiPageFiles,
-    siteMap?: SiteMap
-  ): Promise<Project> {
-    const project = await this.getProject(projectId);
-    if (!project) throw new Error('Project not found');
-
-    const map = siteMap || project.plan;
-    if (!map) throw new Error('Project has no plan to compose files against');
-
-    const files = convertToStorageFormat(multiPageFiles, map);
-    return request<Project>(`/${projectId}`, {
-      method: 'PUT',
-      body: JSON.stringify({ files, siteMap: siteMap ?? undefined }),
+    siteMap: SiteMap,
+    options?: { parentVersionId?: string | null; label?: string | null; messageId?: string | null }
+  ): Promise<Version> {
+    const files = convertToStorageFormat(multiPageFiles, siteMap);
+    const body: CreateVersionRequest = {
+      plan: siteMap,
+      files,
+      parentVersionId: options?.parentVersionId ?? null,
+      label: options?.label ?? null,
+      messageId: options?.messageId ?? null,
+    };
+    const version = await request<Version>(`/projects/${projectId}/versions`, {
+      method: 'POST',
+      body: JSON.stringify(body),
     });
+    cachedPlans.set(projectId, version.plan);
+    return version;
   }
 
   static async updateProjectFile(
@@ -100,20 +150,34 @@ export class ProjectService {
     fileName: string,
     content: string
   ): Promise<void> {
-    await request<{ ok: true }>(`/${projectId}/files/${encodeURIComponent(fileName)}`, {
+    await request<{ ok: true }>(`/projects/${projectId}/files/${encodeURIComponent(fileName)}`, {
       method: 'PUT',
       body: JSON.stringify({ content }),
     });
   }
 
-  static async deleteProject(projectId: string): Promise<void> {
-    await request<{ ok: true }>(`/${projectId}`, { method: 'DELETE' });
+  // Settings -----------------------------------------------------------------
+
+  static async getLLMSettings(): Promise<LLMSettings> {
+    return request<LLMSettings>('/settings/llm');
   }
+
+  static async updateLLMSettings(provider: string, model: string): Promise<LLMSettings> {
+    const body: UpdateLLMSettingsRequest = {
+      provider: provider as UpdateLLMSettingsRequest['provider'],
+      model,
+    };
+    return request<LLMSettings>('/settings/llm', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
+  }
+
+  // Pure helpers -------------------------------------------------------------
 
   static generateProjectTitle(prompt: string): string {
     const cleaned = prompt.trim().replace(/\s+/g, ' ');
     if (cleaned.length <= 50) return cleaned;
-
     const truncated = cleaned.substring(0, 47);
     const lastSpace = truncated.lastIndexOf(' ');
     if (lastSpace > 20) return truncated.substring(0, lastSpace) + '...';

@@ -86,6 +86,16 @@ router.get('/:id/files', (req, res) => {
   res.json(files);
 });
 
+// Returns the project's current version row (plan + metadata) without files.
+router.get('/:id/version', (req, res) => {
+  if (!getProject(req.params.id)) {
+    return res.status(404).json({ error: 'Project not found' });
+  }
+  const version = getCurrentVersion(req.params.id);
+  if (!version) return res.status(404).json({ error: 'Project has no current version' });
+  res.json(version);
+});
+
 router.put('/:id/files/:filename', (req, res) => {
   const { content } = (req.body ?? {}) as UpdateProjectFileRequest;
   if (typeof content !== 'string') {

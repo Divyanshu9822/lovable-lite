@@ -1,10 +1,13 @@
 /**
- * Chat state management
- * Handles chat messages, input, and status for the AI conversation interface
+ * Chat state — backed by server-persisted messages.
+ *
+ * The messages array mirrors what's in the DB: each turn creates a real row.
+ * Live UI feedback during a generation/edit (the "Planning your site..." bubble)
+ * is driven by `isLoading` + `currentLoadingMessageId`, NOT by a transient message.
  */
 
 import { StateCreator } from 'zustand';
-import { Message } from '@/types';
+import type { Message } from '@onyx/shared';
 
 export interface ChatState {
   messages: Message[];
@@ -13,69 +16,56 @@ export interface ChatState {
   currentLoadingMessageId: string | null;
 
   // Actions
-  addMessage: (message: Message) => void;
-  updateMessage: (messageId: string, updates: Partial<Message>) => void;
+  loadMessages: (messages: Message[]) => void;
+  appendMessage: (message: Message) => void;
   setLoading: (loading: boolean, messageId?: string) => void;
   setError: (error: string | null) => void;
   clearChat: () => void;
+  resetChatState: () => void;
 
-  // Utility actions
+  // Selectors
   getLastMessage: () => Message | null;
   getMessageById: (messageId: string) => Message | null;
-  removeMessage: (messageId: string) => void;
-  resetChatState: () => void;
 }
 
 const initialState = {
-  messages: [],
+  messages: [] as Message[],
   isLoading: false,
-  error: null,
-  currentLoadingMessageId: null,
+  error: null as string | null,
+  currentLoadingMessageId: null as string | null,
 };
 
 export const createChatSlice: StateCreator<ChatState> = (set, get) => ({
   ...initialState,
 
-  addMessage: (message: Message) => {
+  loadMessages: (messages) => {
+    set({ messages });
+  },
+
+  appendMessage: (message) => {
     set((state) => {
-      // Check for duplicate messages to prevent adding the same message twice
-      const isDuplicate = state.messages.some(
-        (existingMsg) =>
-          existingMsg.id === message.id ||
-          (existingMsg.type === message.type &&
-            existingMsg.content === message.content &&
-            Math.abs(existingMsg.timestamp.getTime() - message.timestamp.getTime()) < 1000)
-      );
-
-      if (isDuplicate) {
-        console.log('Duplicate message detected, skipping:', message.content.substring(0, 50));
-        return state;
-      }
-
-      return {
-        messages: [...state.messages, message],
-      };
+      // Server IDs are UUIDs — id-based dedup is enough.
+      if (state.messages.some((m) => m.id === message.id)) return state;
+      return { messages: [...state.messages, message] };
     });
   },
 
-  updateMessage: (messageId: string, updates: Partial<Message>) => {
-    set((state) => ({
-      messages: state.messages.map((msg) => (msg.id === messageId ? { ...msg, ...updates } : msg)),
-    }));
-  },
-
-  setLoading: (loading: boolean, messageId?: string) => {
+  setLoading: (loading, messageId) => {
     set({
       isLoading: loading,
-      currentLoadingMessageId: loading ? messageId || null : null,
+      currentLoadingMessageId: loading ? (messageId ?? null) : null,
     });
   },
 
-  setError: (error: string | null) => {
+  setError: (error) => {
     set({ error });
   },
 
   clearChat: () => {
+    set({ ...initialState });
+  },
+
+  resetChatState: () => {
     set({ ...initialState });
   },
 
@@ -84,18 +74,8 @@ export const createChatSlice: StateCreator<ChatState> = (set, get) => ({
     return messages.length > 0 ? messages[messages.length - 1] : null;
   },
 
-  getMessageById: (messageId: string) => {
+  getMessageById: (messageId) => {
     const { messages } = get();
-    return messages.find((msg) => msg.id === messageId) || null;
-  },
-
-  removeMessage: (messageId: string) => {
-    set((state) => ({
-      messages: state.messages.filter((msg) => msg.id !== messageId),
-    }));
-  },
-
-  resetChatState: () => {
-    set({ ...initialState });
+    return messages.find((m) => m.id === messageId) ?? null;
   },
 });

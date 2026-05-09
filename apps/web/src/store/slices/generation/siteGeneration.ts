@@ -16,7 +16,6 @@ interface SiteGenerationDependencies {
   setEditing: (isEditing: boolean) => void;
   markPageCompleted: (pageId: string) => void;
   getComposedSiteFiles: (siteMap: SiteMap) => Promise<MultiPageFiles>;
-  saveProjectToStorage: () => Promise<void>;
 }
 
 export interface SiteGenerationState {
@@ -51,34 +50,29 @@ export const createSiteGenerationSlice: StateCreator<
       const state = get() as unknown as SiteGenerationDependencies;
 
       // Create controller with dependencies
-      const controller = new SiteGenerationController(
-        {
-          setSiteProgress: (progress) => {
-            // Ensure proper typing for sharedComponentsProgress
-            const typedProgress: Partial<MultiPageGenerationProgress> = {
-              ...progress,
-              sharedComponentsProgress: progress.sharedComponentsProgress
-                ? {
-                    ...progress.sharedComponentsProgress,
-                    currentComponent: progress.sharedComponentsProgress.currentComponent as
-                      | 'navbar'
-                      | 'footer'
-                      | undefined,
-                  }
-                : undefined,
-            };
-            state.setSiteProgress(typedProgress);
-          },
-          setSiteMap: (siteMap) => set({ siteMap }),
-          setSiteFiles: state.setSiteFiles,
-          setIsGeneratingSite: state.setGeneratingSite,
-          setSelectedFile: state.setSelectedFile,
-          markPageCompleted: state.markPageCompleted,
+      const controller = new SiteGenerationController({
+        setSiteProgress: (progress) => {
+          // Ensure proper typing for sharedComponentsProgress
+          const typedProgress: Partial<MultiPageGenerationProgress> = {
+            ...progress,
+            sharedComponentsProgress: progress.sharedComponentsProgress
+              ? {
+                  ...progress.sharedComponentsProgress,
+                  currentComponent: progress.sharedComponentsProgress.currentComponent as
+                    | 'navbar'
+                    | 'footer'
+                    | undefined,
+                }
+              : undefined,
+          };
+          state.setSiteProgress(typedProgress);
         },
-        {
-          saveProjectToStorage: state.saveProjectToStorage,
-        }
-      );
+        setSiteMap: (siteMap) => set({ siteMap }),
+        setSiteFiles: state.setSiteFiles,
+        setIsGeneratingSite: state.setGeneratingSite,
+        setSelectedFile: state.setSelectedFile,
+        markPageCompleted: state.markPageCompleted,
+      });
 
       // Execute generation
       await controller.generateSite(prompt);

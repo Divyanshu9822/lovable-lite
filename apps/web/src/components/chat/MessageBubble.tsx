@@ -1,6 +1,10 @@
 import React, { memo } from 'react';
 import { User, Bot } from 'lucide-react';
-import { Message, MultiPageGenerationProgress as ProgressType } from '@/types';
+import type {
+  Message,
+  MultiPageGenerationProgress as ProgressType,
+  MessageMetadata,
+} from '@/types';
 import { SiteGenerationProgress } from '@/components/progress/SiteGenerationProgress';
 import { EditProgress } from '@/components/progress/EditProgress';
 
@@ -119,9 +123,17 @@ export const MessageBubble = memo(function MessageBubble({
   editProgress,
   isEditing = false,
 }: MessageBubbleProps) {
-  if (message.type === 'user') {
+  if (message.role === 'user') {
     return <UserMessage content={message.content} />;
   }
+
+  // Lightweight typed access into Message.metadata for UI rendering. Pure
+  // presentation; the real source of truth for plans lives in the versions table.
+  const metadata = (message.metadata ?? {}) as MessageMetadata;
+  const siteMap = metadata.siteMap;
+  const editResult = metadata.editResult;
+  const pagePlan = metadata.pagePlan;
+  const generatedFiles = metadata.generatedFiles;
 
   return (
     <div className="flex justify-start mb-6">
@@ -132,32 +144,22 @@ export const MessageBubble = memo(function MessageBubble({
         <div className="flex-1 min-w-0 w-full">
           {/* Show site generation progress for current loading message */}
           {siteProgress && siteProgress.stage !== 'complete' ? (
-            <SiteGenerationProgress progress={siteProgress} siteName={message.siteMap?.siteName} />
+            <SiteGenerationProgress progress={siteProgress} siteName={siteMap?.siteName} />
           ) : isEditing && editProgress ? (
             <EditProgress
               progress={editProgress}
-              siteName={message.siteMap?.siteName}
+              siteName={siteMap?.siteName}
               affectedPages={editProgress.affectedPages}
             />
-          ) : message.editResult ? (
-            // Show edit result message - prioritize this over siteMap
+          ) : editResult ? (
             <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
               <div className="space-y-3">
                 <div className="flex items-center gap-2 mb-3">
                   <div className="w-2 h-2 bg-onyx-accent rounded-full"></div>
                   <span className="text-sm font-medium text-onyx-text-primary">
                     Edits applied successfully
-                    {/* {message.editResult.updatedSections && message.editResult.updatedSections.length > 0 && (
-                      <span className="text-onyx-text-secondary ml-1">
-                        ({message.editResult.updatedSections.length} section{message.editResult.updatedSections.length !== 1 ? 's' : ''} updated)
-                      </span>
-                    )} */}
                   </span>
                 </div>
-
-                {/* Edit Result Summary - Commented out to simplify the message */}
-                {/* <EditResultSummary editResult={message.editResult} /> */}
-
                 <div className="mt-3 p-3 bg-onyx-accent/10 border border-onyx-accent/30 rounded-lg">
                   <p className="text-xs text-onyx-text-primary">
                     ✨ Your changes have been applied! You can continue making edits by describing
@@ -166,29 +168,24 @@ export const MessageBubble = memo(function MessageBubble({
                 </div>
               </div>
             </div>
-          ) : (message.generatedFiles || message.siteMap) && !message.editResult ? (
+          ) : (generatedFiles || siteMap) && !editResult ? (
             <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
               <div className="space-y-3">
                 <div className="flex items-center gap-2 mb-3">
                   <div className="w-2 h-2 bg-onyx-accent rounded-full"></div>
                   <span className="text-sm font-medium text-onyx-text-primary">
-                    {message.siteMap
-                      ? `Generated ${message.siteMap.pages.length}-page site successfully`
+                    {siteMap
+                      ? `Generated ${siteMap.pages.length}-page site successfully`
                       : 'Generated Landing successfully'}
                   </span>
                 </div>
 
-                {/* Site Map Summary - Show for site generation */}
-                {message.siteMap && <SiteMapSummary siteMap={message.siteMap} />}
-
-                {/* Page Plan Summary - Show for single-page generation */}
-                {message.pagePlan && !message.siteMap && (
-                  <PagePlanSummary pagePlan={message.pagePlan} />
-                )}
+                {siteMap && <SiteMapSummary siteMap={siteMap} />}
+                {pagePlan && !siteMap && <PagePlanSummary pagePlan={pagePlan} />}
 
                 <div className="mt-3 p-3 bg-onyx-accent/10 border border-onyx-accent/30 rounded-lg">
                   <p className="text-xs text-onyx-text-primary">
-                    {message.siteMap
+                    {siteMap
                       ? '🎉 Your site is ready! Use the file explorer to navigate between pages and edit content. Switch to preview mode to see your site in action.'
                       : '🎉 Your landing page is ready! Each section was generated individually for maximum customization. Switch to the preview or code view to see and edit your files.'}
                   </p>

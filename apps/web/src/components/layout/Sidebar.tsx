@@ -133,10 +133,11 @@ export function Sidebar({
                         <div className="flex items-start justify-between gap-2 pr-8">
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-onyx-text-primary truncate">
-                              {ProjectService.generateProjectTitle(project.prompt)}
+                              {project.name ??
+                                ProjectService.generateProjectTitle(project.first_prompt ?? '')}
                             </p>
                             <p className="text-xs text-onyx-text-secondary mt-1 line-clamp-2">
-                              {project.prompt}
+                              {project.first_prompt ?? ''}
                             </p>
                           </div>
                           <span className="text-xs text-onyx-text-disabled flex-shrink-0">
@@ -187,10 +188,11 @@ export function Sidebar({
               </p>
               <div className="bg-onyx-bg-secondary rounded-lg p-3">
                 <p className="text-sm font-medium text-onyx-text-primary truncate">
-                  {ProjectService.generateProjectTitle(projectToDelete.prompt)}
+                  {projectToDelete.name ??
+                    ProjectService.generateProjectTitle(projectToDelete.first_prompt ?? '')}
                 </p>
                 <p className="text-xs text-onyx-text-secondary mt-1 line-clamp-2">
-                  {projectToDelete.prompt}
+                  {projectToDelete.first_prompt ?? ''}
                 </p>
               </div>
             </div>

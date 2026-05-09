@@ -47,7 +47,6 @@ interface EditOperationsDependencies {
   ) => void;
   setSiteProgress: (progress: Partial<MultiPageGenerationProgress>) => void;
   getComposedSiteFiles: (siteMap: SiteMap) => Promise<MultiPageFiles>;
-  saveProjectToStorage: () => Promise<void>;
 }
 
 export const createEditOperationsSlice: StateCreator<EditOperationsState> = (set, get) => ({
@@ -71,7 +70,6 @@ export const createEditOperationsSlice: StateCreator<EditOperationsState> = (set
         },
         {
           getComposedSiteFiles: state.getComposedSiteFiles,
-          saveProjectToStorage: state.saveProjectToStorage,
         }
       );
 

@@ -32,7 +32,6 @@ export interface EditProgressTracker {
 
 export interface SiteEditStorageService {
   getComposedSiteFiles: (siteMap: SiteMap) => Promise<MultiPageFiles>;
-  saveProjectToStorage: () => Promise<void>;
 }
 
 /**
@@ -473,8 +472,6 @@ export class SiteEditController {
     // Recompose site files after edits
     const composedFiles = await this.storageService.getComposedSiteFiles(siteMap);
     this.progressTracker.setSiteFiles(composedFiles);
-
-    // Save changes to storage
-    await this.storageService.saveProjectToStorage();
+    // Persistence (createVersion + assistant message) is the caller's job.
   }
 }

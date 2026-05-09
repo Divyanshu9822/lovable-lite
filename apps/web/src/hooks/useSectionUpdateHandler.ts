@@ -15,7 +15,7 @@ export function useSectionUpdateHandler() {
    */
   const handleRegenerateSection = useCallback(
     async (sectionId: string) => {
-      const userMessage = messages.find((m) => m.type === 'user');
+      const userMessage = messages.find((m) => m.role === 'user');
       if (userMessage) {
         console.log('Regenerate section:', sectionId);
       }

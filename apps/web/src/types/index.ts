@@ -7,19 +7,6 @@ export * from '@onyx/shared';
 
 import type { SiteMap, SharedComponent, Section, PageType } from '@onyx/shared';
 
-export interface Message {
-  id: string;
-  type: 'user' | 'assistant';
-  content: string;
-  timestamp: Date;
-  siteMap?: SiteMap; // For multi-page results
-  editResult?: {
-    updatedSections?: Array<{ id: string; name: string }>;
-  };
-  generatedFiles?: GeneratedFiles;
-  pagePlan?: PagePlan;
-}
-
 export interface GeneratedFiles {
   html: string;
   css: string;
@@ -96,4 +83,17 @@ export interface EditPlan {
     reasoning: string;
   }>;
   sharedComponents?: Array<'navbar' | 'footer'>;
+}
+
+// ============================================================================
+// Frontend message metadata — what we stuff in Message.metadata for UI rendering
+// ============================================================================
+
+export interface MessageMetadata {
+  siteMap?: SiteMap;
+  editResult?: {
+    updatedSections?: Array<{ id: string; name: string }>;
+  };
+  pagePlan?: PagePlan;
+  generatedFiles?: GeneratedFiles;
 }

@@ -4,16 +4,15 @@ import { useAppStore } from '@/store';
 import { useChatFlow } from '@/hooks/useChatFlow';
 
 /**
- * Hook to handle project initialization logic.
- * Manages loading, error handling, and initial setup of projects.
- * @returns Object containing project initialization utilities
+ * Loads the current project (metadata + messages + current site state) when
+ * the URL :projectId changes. Resets all per-project slices on switch so
+ * stale state from a previous project never leaks across.
  */
 export function useProjectInitializer() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
 
-  const { hasInitialized, initializeProject, resetProjectState, loadProjectFromStorage } =
-    useAppStore();
+  const { hasInitialized, initializeProject, resetProjectState } = useAppStore();
 
   const { startGenerationWithPrompt } = useChatFlow();
 
@@ -32,38 +31,22 @@ export function useProjectInitializer() {
       loadingProjectRef.current = projectId;
 
       const { resetProgress, clearFiles, resetSiteState, clearChat } = useAppStore.getState();
-
-      const currentMessages = useAppStore.getState().messages;
-      if (currentMessages.length === 0) {
-        clearChat();
-      }
-
+      clearChat();
       resetProgress();
       clearFiles();
       resetSiteState();
 
-      initializeProject(projectId)
-        .then(async () => {
-          // Try to load project files from storage
-          try {
-            await loadProjectFromStorage(projectId);
-            console.log('Project loaded from storage successfully');
-          } catch (storageError) {
-            console.warn('Could not load project from storage:', storageError);
-            // Continue with project initialization even if storage loading fails
-          }
-        })
-        .catch((error) => {
-          console.error('Failed to load project:', error);
-          loadingProjectRef.current = null;
-          initializationRef.current = false;
-          setTimeout(() => {
-            navigate('/');
-          }, 3000);
-        });
+      initializeProject(projectId).catch((error) => {
+        console.error('Failed to load project:', error);
+        loadingProjectRef.current = null;
+        initializationRef.current = false;
+        setTimeout(() => navigate('/'), 3000);
+      });
     }
-  }, [projectId, hasInitialized, navigate, initializeProject, loadProjectFromStorage]);
+  }, [projectId, hasInitialized, navigate, initializeProject]);
 
+  // Whenever the URL projectId changes, reset the per-project guards so the
+  // initializer above can re-fire for the new id.
   useEffect(() => {
     resetProjectState();
     loadingProjectRef.current = null;

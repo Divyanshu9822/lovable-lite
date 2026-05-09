@@ -33,19 +33,13 @@ export interface ProgressTracker {
   markPageCompleted: (pageId: string) => void;
 }
 
-export interface StorageService {
-  saveProjectToStorage: () => Promise<void>;
-}
-
 /**
  * Centralized controller for AI-powered site generation.
  * Encapsulates the complete site generation workflow from prompt to final files.
+ * Persistence is handled by the caller (useChatFlow) after this returns.
  */
 export class SiteGenerationController {
-  constructor(
-    private progressTracker: ProgressTracker,
-    private storageService: StorageService
-  ) {}
+  constructor(private progressTracker: ProgressTracker) {}
 
   /**
    * Main site generation flow
@@ -487,8 +481,6 @@ export class SiteGenerationController {
   private async finalizeGeneration(): Promise<void> {
     // Don't automatically select a file - let the user choose
     this.progressTracker.setIsGeneratingSite(false);
-
-    // Save to storage
-    await this.storageService.saveProjectToStorage();
+    // Persistence (createVersion + assistant message) is the caller's job.
   }
 }
