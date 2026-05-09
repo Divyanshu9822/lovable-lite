@@ -1,4 +1,4 @@
-import { SiteMap, MultiPageFiles, PagePlan, SectionPlan, Section, SectionType } from '@/types';
+import { SiteMap, MultiPageFiles, PagePlan, SectionPlan, Section } from '@/types';
 import { generateSitePlan } from '@/services/core/generation/sitePlanningService';
 import {
   generatePagePlan,
@@ -6,6 +6,10 @@ import {
 } from '@/services/core/generation/pageGenerationService';
 import { composeSite } from '@/services/core/composition/siteCompositionService';
 import { validatePrompt, validateSiteMap } from '@/services/infrastructure/validation';
+import {
+  applySectionUpdate,
+  initializePagesWithSections,
+} from '@/services/core/generation/sectionStateHelpers';
 import { MAX_PARALLEL_LLM_REQUESTS } from '@/config/constants';
 
 export interface SiteGenerationResult {
@@ -68,7 +72,7 @@ export class SiteGenerationController {
       const pagesWithPlans = await this.planAllPages(siteMap, prompt);
 
       // Step 3: Initialize pages with planned sections
-      const initializedSiteMap = this.initializePagesWithSections(siteMap, pagesWithPlans);
+      const initializedSiteMap = initializePagesWithSections(siteMap, pagesWithPlans);
       this.progressTracker.setSiteMap(initializedSiteMap);
 
       // Step 4: Generate all page sections
@@ -209,44 +213,6 @@ export class SiteGenerationController {
     }
 
     return pagesWithPlans;
-  }
-
-  /**
-   * Step 3: Initialize pages with their planned sections
-   */
-  private initializePagesWithSections(
-    siteMap: SiteMap,
-    pagesWithPlans: Array<{
-      id: string;
-      plan: { sections: Array<{ id: string; type: SectionType; name: string }> };
-    }>
-  ): SiteMap {
-    const updatedPages = siteMap.pages.map((page) => {
-      const pageWithPlan = pagesWithPlans.find((p) => p.id === page.id);
-      if (pageWithPlan && pageWithPlan.plan.sections) {
-        const initialSections: Section[] = pageWithPlan.plan.sections.map((sectionPlan) => ({
-          id: sectionPlan.id,
-          type: sectionPlan.type,
-          name: sectionPlan.name,
-          html: '',
-          css: '',
-          js: '',
-          isGenerated: false,
-          isGenerating: false,
-        }));
-
-        return {
-          ...page,
-          sections: initialSections,
-        };
-      }
-      return page;
-    });
-
-    return {
-      ...siteMap,
-      pages: updatedPages,
-    };
   }
 
   /**
@@ -441,7 +407,9 @@ export class SiteGenerationController {
   }
 
   /**
-   * Helper method to update section state in site map
+   * Apply a section's state update to the site map and notify the progress tracker.
+   * Pure transformation lives in applySectionUpdate; this method only adds the
+   * side effect.
    */
   private updateSiteMapSectionState(
     siteMap: SiteMap,
@@ -449,21 +417,7 @@ export class SiteGenerationController {
     sectionId: string,
     updates: Partial<Section>
   ): void {
-    const updatedSiteMap = {
-      ...siteMap,
-      pages: siteMap.pages.map((page) =>
-        page.id === pageId
-          ? {
-              ...page,
-              sections:
-                page.sections?.map((section) =>
-                  section.id === sectionId ? { ...section, ...updates } : section
-                ) || [],
-            }
-          : page
-      ),
-    };
-    this.progressTracker.setSiteMap(updatedSiteMap);
+    this.progressTracker.setSiteMap(applySectionUpdate(siteMap, pageId, sectionId, updates));
   }
 
   /**

@@ -1,6 +1,11 @@
 import { SiteMap, MultiPageFiles, EditPlan } from '@/types';
 import { identifyEditTargets, executeEditPlan } from '@/services/core/editing/siteEditService';
 import { validatePrompt, validateSiteMap } from '@/services/infrastructure/validation';
+import {
+  buildAffectedPagesStructure,
+  markSiteMapForEditing,
+  type AffectedPage,
+} from '@/services/core/editing/editPlanHelpers';
 import { unwrapSectionCode } from '@/utils/sectionPlaceholders';
 
 export interface SiteEditResult {
@@ -67,7 +72,7 @@ export class SiteEditController {
       const editPlan = await this.planEdits(prompt, siteMap);
 
       // Step 2: Prepare affected pages structure for progress tracking
-      const affectedPagesStructure = this.buildAffectedPagesStructure(editPlan, siteMap);
+      const affectedPagesStructure = buildAffectedPagesStructure(editPlan, siteMap);
 
       // Step 3: Mark sections for editing and update progress
       const preparedSiteMap = this.prepareSiteMapForEditing(
@@ -132,136 +137,22 @@ export class SiteEditController {
   }
 
   /**
-   * Step 2: Build affected pages structure for progress tracking
-   */
-  private buildAffectedPagesStructure(
-    editPlan: EditPlan,
-    siteMap: SiteMap
-  ): Array<{
-    id: string;
-    title: string;
-    sections: Array<{
-      id: string;
-      name: string;
-      status: 'pending' | 'editing' | 'completed';
-    }>;
-  }> {
-    const affectedPagesMap = new Map<
-      string,
-      {
-        id: string;
-        title: string;
-        sections: Array<{
-          id: string;
-          name: string;
-          status: 'pending' | 'editing' | 'completed';
-        }>;
-      }
-    >();
-
-    editPlan.sections.forEach((planSection) => {
-      // Handle shared components
-      if (planSection.sectionId === siteMap.sharedNavbar?.id) {
-        if (!affectedPagesMap.has('shared-navbar')) {
-          affectedPagesMap.set('shared-navbar', {
-            id: 'shared-navbar',
-            title: 'Shared Navigation',
-            sections: [],
-          });
-        }
-        affectedPagesMap.get('shared-navbar')!.sections.push({
-          id: siteMap.sharedNavbar.id,
-          name: siteMap.sharedNavbar.name,
-          status: 'pending',
-        });
-        return;
-      }
-
-      if (planSection.sectionId === siteMap.sharedFooter?.id) {
-        if (!affectedPagesMap.has('shared-footer')) {
-          affectedPagesMap.set('shared-footer', {
-            id: 'shared-footer',
-            title: 'Shared Footer',
-            sections: [],
-          });
-        }
-        affectedPagesMap.get('shared-footer')!.sections.push({
-          id: siteMap.sharedFooter.id,
-          name: siteMap.sharedFooter.name,
-          status: 'pending',
-        });
-        return;
-      }
-
-      // Handle regular page sections
-      for (const page of siteMap.pages) {
-        const section = page.sections?.find((s) => s.id === planSection.sectionId);
-        if (section) {
-          if (!affectedPagesMap.has(page.id)) {
-            affectedPagesMap.set(page.id, {
-              id: page.id,
-              title: page.title,
-              sections: [],
-            });
-          }
-          affectedPagesMap.get(page.id)!.sections.push({
-            id: section.id,
-            name: section.name,
-            status: 'pending',
-          });
-          break;
-        }
-      }
-    });
-
-    return Array.from(affectedPagesMap.values());
-  }
-
-  /**
-   * Step 3: Prepare site map for editing
+   * Step 3: Prepare site map for editing — flag sections in the plan as
+   * pending and notify the progress tracker.
    */
   private prepareSiteMapForEditing(
     siteMap: SiteMap,
     editPlan: EditPlan,
-    affectedPages: Array<{
-      id: string;
-      title: string;
-      sections: Array<{
-        id: string;
-        name: string;
-        status: 'pending' | 'editing' | 'completed';
-      }>;
-    }>
+    affectedPages: AffectedPage[]
   ): SiteMap {
-    const updatedSiteMap = {
-      ...siteMap,
-      pages: siteMap.pages.map((page) => {
-        const updatedSections =
-          page.sections?.map((section) => {
-            const isInEditPlan = editPlan.sections.some((es) => es.sectionId === section.id);
-            return {
-              ...section,
-              isInEditPlan: isInEditPlan,
-              isGenerating: false,
-              isGenerated: isInEditPlan ? false : section.isGenerated,
-            };
-          }) || [];
-
-        return {
-          ...page,
-          sections: updatedSections,
-        };
-      }),
-    };
-
+    const updatedSiteMap = markSiteMapForEditing(siteMap, editPlan);
     this.progressTracker.setSiteMap(updatedSiteMap);
     this.progressTracker.setEditProgress({
       current: 0,
       total: editPlan.sections.length,
       currentSection: 'Planning complete',
-      affectedPages: affectedPages,
+      affectedPages,
     });
-
     return updatedSiteMap;
   }
 
