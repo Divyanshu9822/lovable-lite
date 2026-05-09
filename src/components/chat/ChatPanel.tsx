@@ -27,7 +27,6 @@ interface ChatPanelProps {
   isCodeEditorCollapsed: boolean;
   hasMessages: boolean;
   onSendMessage: (message: string) => void;
-  onAuthRequired: () => void;
   onRegenerateSection: (sectionId: string) => void;
 }
 
@@ -41,7 +40,6 @@ export const ChatPanel = memo(function ChatPanel({
   isCodeEditorCollapsed,
   hasMessages,
   onSendMessage,
-  onAuthRequired,
   onRegenerateSection,
 }: ChatPanelProps) {
   const { messagesEndRef } = useChatPanel(messages);
@@ -71,7 +69,6 @@ export const ChatPanel = memo(function ChatPanel({
             onSendMessage={onSendMessage}
             isLoading={isLoading}
             hasGeneratedPage={hasMessages}
-            onAuthRequired={onAuthRequired}
           />
         </div>
       </div>

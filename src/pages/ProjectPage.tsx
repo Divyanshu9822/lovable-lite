@@ -8,11 +8,10 @@ import { DeploymentModal } from '@/components/modals';
 import bg from '@/assets/bg.png';
 
 interface ProjectPageProps {
-  onAuthRequired: () => void;
   header?: React.ReactNode;
 }
 
-export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }: ProjectPageProps) {
+export const ProjectPage = memo(function ProjectPage({ header }: ProjectPageProps) {
   const {
     shouldShowLoader,
     isLoadingProject,
@@ -24,7 +23,7 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
     handleRegenerateSection,
     handleDeployToNetlify,
     handleToggleCodeEditor,
-  } = useProjectPageLogic(onAuthRequired);
+  } = useProjectPageLogic();
 
   const {
     // Chat
@@ -81,7 +80,6 @@ export const ProjectPage = memo(function ProjectPage({ onAuthRequired, header }:
             isCodeEditorCollapsed={isCodeEditorCollapsed}
             hasMessages={hasMessages}
             onSendMessage={sendMessage}
-            onAuthRequired={onAuthRequired}
             onRegenerateSection={handleRegenerateSection}
           />
 

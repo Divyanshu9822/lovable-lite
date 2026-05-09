@@ -1,40 +1,28 @@
 import React, { useState, useCallback, memo, useMemo } from 'react';
 import { Send, Loader2 } from 'lucide-react';
-import { useAuthNavigation } from '@/hooks/useAuthNavigation';
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;
   isLoading: boolean;
   hasGeneratedPage?: boolean;
-  onAuthRequired?: () => void;
 }
 
 export const ChatInput = memo(function ChatInput({
   onSendMessage,
   isLoading,
   hasGeneratedPage = false,
-  onAuthRequired,
 }: ChatInputProps) {
   const [message, setMessage] = useState('');
-  const { requireAuth } = useAuthNavigation({
-    redirectOnUnauthenticated: false, // Handle auth manually in this component
-  });
 
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
       if (message.trim() && !isLoading) {
-        // Check if user is authenticated before proceeding
-        if (!requireAuth(() => {})) {
-          onAuthRequired?.();
-          return;
-        }
-
         onSendMessage(message.trim());
         setMessage('');
       }
     },
-    [message, isLoading, requireAuth, onAuthRequired, onSendMessage]
+    [message, isLoading, onSendMessage]
   );
 
   const handleKeyDown = useCallback(

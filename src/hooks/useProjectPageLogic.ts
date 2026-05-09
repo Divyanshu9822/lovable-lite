@@ -5,11 +5,8 @@ import { useProjectInitializer } from '@/hooks/useProjectInitializer';
 import { useWorkspaceSync } from '@/hooks/useWorkspaceSync';
 import { useSectionUpdateHandler } from '@/hooks/useSectionUpdateHandler';
 import { useDeployment } from '@/hooks/useDeployment';
-import { useAuthNavigation } from '@/hooks/useAuthNavigation';
 
-export const useProjectPageLogic = (onAuthRequired: () => void) => {
-  // Custom hooks for business logic
-  const { shouldShowLoader } = useAuthNavigation();
+export const useProjectPageLogic = () => {
   const { projectProcessedRef, startGenerationWithPrompt } = useProjectInitializer();
   const { hasGeneratedSite, hasMessages } = useWorkspaceSync();
   const { handleRegenerateSection } = useSectionUpdateHandler();
@@ -43,26 +40,31 @@ export const useProjectPageLogic = (onAuthRequired: () => void) => {
         // Restore site state from plan
         restoreSiteStateFromPlan(currentProject.plan!);
 
-        // Load into chat with site context
-        const userMessage = {
-          id: `user-${Date.now()}`,
-          type: 'user' as const,
-          content: currentProject.prompt,
-          timestamp: new Date(),
-        };
+        // Only seed chat when empty. Skipping when messages already exist prevents
+        // duplicate user/assistant messages after generation, since currentProject.id
+        // changes mid-flow when the temp project is replaced by the storage project,
+        // re-firing this effect.
+        const { addMessage, messages } = useAppStore.getState();
+        if (messages.length === 0) {
+          const userMessage = {
+            id: `user-${Date.now()}`,
+            type: 'user' as const,
+            content: currentProject.prompt,
+            timestamp: new Date(),
+          };
 
-        const assistantMessage = {
-          id: `assistant-${Date.now()}`,
-          type: 'assistant' as const,
-          content:
-            '✅ Site loaded successfully! You can continue editing or make changes to your website.',
-          timestamp: new Date(),
-          siteMap: currentProject.plan,
-        };
+          const assistantMessage = {
+            id: `assistant-${Date.now()}`,
+            type: 'assistant' as const,
+            content:
+              '✅ Site loaded successfully! You can continue editing or make changes to your website.',
+            timestamp: new Date(),
+            siteMap: currentProject.plan,
+          };
 
-        const { addMessage } = useAppStore.getState();
-        addMessage(userMessage);
-        addMessage(assistantMessage);
+          addMessage(userMessage);
+          addMessage(assistantMessage);
+        }
       } else {
         // For new projects or projects without site plans, start generation
         startGenerationWithPrompt(currentProject.prompt);
@@ -76,7 +78,7 @@ export const useProjectPageLogic = (onAuthRequired: () => void) => {
 
   return {
     // Loading states
-    shouldShowLoader,
+    shouldShowLoader: isLoadingProject,
     isLoadingProject,
     projectLoadError,
 
@@ -90,6 +92,5 @@ export const useProjectPageLogic = (onAuthRequired: () => void) => {
     handleRegenerateSection,
     handleDeployToNetlify,
     handleToggleCodeEditor,
-    onAuthRequired,
   };
 };

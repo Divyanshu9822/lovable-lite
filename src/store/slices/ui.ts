@@ -14,7 +14,6 @@ interface DeployResult {
 
 export interface UIState {
   // Modal states
-  showAuthModal: boolean;
   showDeployResult: boolean;
 
   // Sidebar states
@@ -26,9 +25,6 @@ export interface UIState {
   viewMode: 'preview' | 'code';
   isFullscreen: boolean;
 
-  // User menu state
-  isUserMenuOpen: boolean;
-
   // Deployment states
   isDeploying: boolean;
   deployResult: DeployResult | null;
@@ -38,14 +34,12 @@ export interface UIState {
 
   // Actions
   setSidebarVisible: (visible: boolean) => void;
-  setShowAuthModal: (show: boolean) => void;
   toggleCodeEditor: () => void;
   setViewMode: (mode: 'preview' | 'code') => void;
   setFullscreen: (fullscreen: boolean) => void;
   setDeployment: (isDeploying: boolean, result?: DeployResult | null) => void;
   showDeployModal: (show: boolean) => void;
   setSidebarHovering: (hovering: boolean) => void;
-  setUserMenuOpen: (open: boolean) => void;
   setCreatingProject: (creating: boolean) => void;
 
   // Utility actions
@@ -53,14 +47,12 @@ export interface UIState {
 }
 
 const initialState = {
-  showAuthModal: false,
   showDeployResult: false,
   sidebarVisible: false,
   isSidebarHovering: false,
   isCodeEditorCollapsed: false,
   viewMode: 'preview' as const,
   isFullscreen: false,
-  isUserMenuOpen: false,
   isDeploying: false,
   deployResult: null,
   isCreatingProject: false,
@@ -71,10 +63,6 @@ export const createUISlice: StateCreator<UIState> = (set, get) => ({
 
   setSidebarVisible: (visible: boolean) => {
     set({ sidebarVisible: visible });
-  },
-
-  setShowAuthModal: (show: boolean) => {
-    set({ showAuthModal: show });
   },
 
   toggleCodeEditor: () => {
@@ -103,10 +91,6 @@ export const createUISlice: StateCreator<UIState> = (set, get) => ({
 
   setSidebarHovering: (hovering: boolean) => {
     set({ isSidebarHovering: hovering });
-  },
-
-  setUserMenuOpen: (open: boolean) => {
-    set({ isUserMenuOpen: open });
   },
 
   setCreatingProject: (creating: boolean) => {

@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
-import { Plus, User, LogOut, MessageSquare, Loader2, Trash2, X } from 'lucide-react';
+import { Plus, MessageSquare, Loader2, Trash2, X } from 'lucide-react';
 import { useAppStore } from '@/store';
-import { ProjectService } from '@/services/supabase/projectService';
+import { ProjectService } from '@/services/projects/projectService';
 import { ProjectSummary } from '@/types';
 
 interface SidebarProps {
@@ -22,9 +22,6 @@ export function Sidebar({
   onMouseLeave,
 }: SidebarProps) {
   const {
-    user,
-    signOut,
-    // Projects state
     userProjects,
     isLoadingProjects,
     deletingProjectId,
@@ -35,20 +32,11 @@ export function Sidebar({
     cancelDeleteProject,
   } = useAppStore();
 
-  // Load user projects when sidebar becomes visible
   useEffect(() => {
-    if (isVisible && user) {
+    if (isVisible) {
       loadProjects();
     }
-  }, [isVisible, user, loadProjects]);
-
-  const handleSignOut = async () => {
-    try {
-      await signOut();
-    } catch (error) {
-      console.error('Error signing out:', error);
-    }
-  };
+  }, [isVisible, loadProjects]);
 
   const handleDeleteClick = (project: ProjectSummary, event: React.MouseEvent) => {
     // Prevent the project selection when clicking delete
@@ -86,8 +74,6 @@ export function Sidebar({
       return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
     }
   };
-
-  if (!user) return null;
 
   return (
     <>
@@ -176,33 +162,6 @@ export function Sidebar({
                   ))}
                 </div>
               )}
-            </div>
-          </div>
-
-          {/* User Section */}
-          <div className="p-6 border-t border-onyx-border">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                {user.user_metadata?.avatar_url ? (
-                  <img
-                    src={user.user_metadata.avatar_url}
-                    alt="User avatar"
-                    className="w-10 h-10 rounded-full border border-onyx-border"
-                  />
-                ) : (
-                  <div className="w-10 h-10 bg-onyx-primary rounded-full flex items-center justify-center">
-                    <User className="w-5 h-5 text-white" />
-                  </div>
-                )}
-              </div>
-
-              <button
-                onClick={handleSignOut}
-                className="flex items-center gap-2 px-3 py-2 text-sm text-onyx-text-secondary hover:text-onyx-text-primary hover:bg-onyx-bg-secondary rounded-lg transition-colors"
-                title="Sign out"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
             </div>
           </div>
         </div>

@@ -2,6 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import express from 'express';
 import { fileURLToPath } from 'url';
+import { runMigrations } from './db.js';
+import projectRoutes from './projectRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -175,6 +177,9 @@ app.post('/api/generate-site', (req, res) => {
   }
 });
 
+// Project CRUD API (SQLite + local filesystem)
+app.use('/api/projects', projectRoutes);
+
 // Serve static files from generated_site directory
 app.use(express.static(GENERATED_SITE_DIR));
 
@@ -269,6 +274,9 @@ app.listen(PORT, () => {
 
   // Ensure directory exists on startup
   ensureGeneratedSiteDir();
+
+  // Apply DB migrations on boot
+  runMigrations();
 });
 
 // Graceful shutdown

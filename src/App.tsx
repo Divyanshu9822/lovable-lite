@@ -1,9 +1,7 @@
-import React, { useEffect, useRef, lazy } from 'react';
+import { useRef, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { useAppStore } from '@/store';
-import { useAuthNavigation } from '@/hooks/useAuthNavigation';
 import { Header, Sidebar, SidebarTrigger } from '@/components/layout';
-import { AuthModal } from '@/components/modals';
 import {
   LazyWrapper,
   PerformanceTrackerWrapper,
@@ -28,33 +26,16 @@ const ProjectPage = lazy(() =>
   )
 );
 
-/**
- * Main application content component that handles routing, authentication, and sidebar management.
- * Manages the core application state including navigation, project selection, and user interactions.
- * @returns JSX element containing the main application layout with routing and sidebar functionality
- */
 function AppContent() {
   const location = useLocation();
   const navigate = useNavigate();
   const sidebarTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const { isAuthenticated } = useAuthNavigation({
-    redirectOnUnauthenticated: false,
-  });
 
   const {
-    // UI
     sidebarVisible,
-    showAuthModal,
     setSidebarVisible,
-    setShowAuthModal,
-
-    // Project
     clearProject,
-
-    // Chat
     clearChat,
-
-    // Generation
     resetProgress,
     clearFiles,
     resetSiteState,
@@ -63,10 +44,6 @@ function AppContent() {
   const isWorkspaceView = location.pathname.startsWith('/project/');
   const currentProjectId = isWorkspaceView ? location.pathname.split('/')[2] : undefined;
 
-  /**
-   * Handles creating a new chat session by clearing all current state and navigating to home.
-   * Resets project, chat, and generation state while hiding the sidebar.
-   */
   const handleNewChat = () => {
     const { setCreatingProject } = useAppStore.getState();
     clearChat();
@@ -83,10 +60,6 @@ function AppContent() {
     }
   };
 
-  /**
-   * Handles project selection by clearing current state and navigating to the selected project.
-   * @param projectId - The unique identifier of the project to select
-   */
   const handleSelectProject = (projectId: string) => {
     if (projectId !== currentProjectId) {
       clearChat();
@@ -103,10 +76,6 @@ function AppContent() {
     }
   };
 
-  /**
-   * Handles mouse enter event on sidebar by clearing any pending hide timeout.
-   * Prevents sidebar from auto-hiding when user hovers over it.
-   */
   const handleSidebarMouseEnter = () => {
     if (sidebarTimeoutRef.current) {
       clearTimeout(sidebarTimeoutRef.current);
@@ -114,10 +83,6 @@ function AppContent() {
     }
   };
 
-  /**
-   * Handles mouse leave event on sidebar by setting a timeout to auto-hide the sidebar.
-   * Provides a 300ms delay before hiding to improve user experience.
-   */
   const handleSidebarMouseLeave = () => {
     sidebarTimeoutRef.current = setTimeout(() => {
       setSidebarVisible(false);
@@ -125,32 +90,20 @@ function AppContent() {
     }, 300);
   };
 
-  /**
-   * Handles authentication requirement by showing the authentication modal.
-   * Called when user attempts actions that require authentication.
-   */
-  const handleAuthRequired = () => {
-    setShowAuthModal(true);
-  };
-
   return (
     <>
-      {isAuthenticated && (
-        <SidebarTrigger onToggle={setSidebarVisible} isVisible={sidebarVisible} />
-      )}
+      <SidebarTrigger onToggle={setSidebarVisible} isVisible={sidebarVisible} />
 
-      {isAuthenticated && (
-        <Sidebar
-          isVisible={sidebarVisible}
-          onNewChat={handleNewChat}
-          onSelectProject={handleSelectProject}
-          currentProjectId={currentProjectId}
-          onMouseEnter={handleSidebarMouseEnter}
-          onMouseLeave={handleSidebarMouseLeave}
-        />
-      )}
+      <Sidebar
+        isVisible={sidebarVisible}
+        onNewChat={handleNewChat}
+        onSelectProject={handleSelectProject}
+        currentProjectId={currentProjectId}
+        onMouseEnter={handleSidebarMouseEnter}
+        onMouseLeave={handleSidebarMouseLeave}
+      />
 
-      {isAuthenticated && sidebarVisible && (
+      {sidebarVisible && (
         <div
           className="fixed inset-0 bg-black bg-opacity-20 z-40"
           onClick={() => setSidebarVisible(false)}
@@ -173,14 +126,9 @@ function AppContent() {
               }
             >
               <div className="absolute top-0 left-0 right-0 z-30">
-                <Header
-                  showAuth={!isAuthenticated || !sidebarVisible}
-                  onSignInClick={() => setShowAuthModal(true)}
-                  onLogoClick={handleNewChat}
-                  showBorder={false}
-                />
+                <Header onLogoClick={handleNewChat} showBorder={false} />
               </div>
-              <LandingPage onAuthRequired={handleAuthRequired} />
+              <LandingPage />
             </LazyWrapper>
           }
         />
@@ -198,43 +146,16 @@ function AppContent() {
                 </div>
               }
             >
-              <ProjectPage
-                onAuthRequired={handleAuthRequired}
-                header={
-                  <Header
-                    showAuth={!isAuthenticated || !sidebarVisible}
-                    onSignInClick={() => setShowAuthModal(true)}
-                    onLogoClick={handleNewChat}
-                    showBorder={true}
-                  />
-                }
-              />
+              <ProjectPage header={<Header onLogoClick={handleNewChat} showBorder={true} />} />
             </LazyWrapper>
           }
         />
       </Routes>
-
-      <AuthModal isOpen={showAuthModal} onClose={() => setShowAuthModal(false)} />
     </>
   );
 }
 
-/**
- * Root application component that initializes authentication and provides performance tracking.
- * Sets up the router and performance monitoring for the entire application.
- * @returns JSX element containing the complete application with routing and performance tracking
- */
 function App() {
-  const { initializeAuth } = useAppStore();
-
-  useEffect(() => {
-    EnhancedPerformanceTracker.startMeasure('app-initialization');
-    const cleanup = initializeAuth();
-    EnhancedPerformanceTracker.endMeasure('app-initialization');
-
-    return cleanup;
-  }, [initializeAuth]);
-
   return (
     <PerformanceTrackerWrapper
       enableTracking={ENABLE_PERFORMANCE_TRACKING}

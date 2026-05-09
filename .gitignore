@@ -16,6 +16,9 @@ package-lock.json
 # Generated preview site files
 generated_site/
 
+# Local SQLite DB and persisted project files
+data/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -12,13 +12,8 @@ export function useProjectInitializer() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
 
-  const {
-    isAuthenticated,
-    hasInitialized,
-    initializeProject,
-    resetProjectState,
-    loadProjectFromStorage,
-  } = useAppStore();
+  const { hasInitialized, initializeProject, resetProjectState, loadProjectFromStorage } =
+    useAppStore();
 
   const { startGenerationWithPrompt } = useChatFlow();
 
@@ -29,7 +24,6 @@ export function useProjectInitializer() {
   useEffect(() => {
     if (
       projectId &&
-      isAuthenticated &&
       !hasInitialized &&
       loadingProjectRef.current !== projectId &&
       !initializationRef.current
@@ -68,14 +62,7 @@ export function useProjectInitializer() {
           }, 3000);
         });
     }
-  }, [
-    projectId,
-    isAuthenticated,
-    hasInitialized,
-    navigate,
-    initializeProject,
-    loadProjectFromStorage,
-  ]);
+  }, [projectId, hasInitialized, navigate, initializeProject, loadProjectFromStorage]);
 
   useEffect(() => {
     resetProjectState();

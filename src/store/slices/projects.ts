@@ -5,7 +5,7 @@
 
 import { StateCreator } from 'zustand';
 import { Project, ProjectSummary, SiteMap, MultiPageFiles } from '@/types';
-import { ProjectService } from '@/services/supabase/projectService';
+import { ProjectService } from '@/services/projects/projectService';
 
 export interface ProjectsState {
   // Current project state

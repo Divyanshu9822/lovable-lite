@@ -26,7 +26,7 @@ export const MAX_PARALLEL_LLM_REQUESTS = 4;
 /**
  * Default LLM model name to use for content generation.
  */
-export const LLM_MODEL_NAME = 'gemini-1.5-flash';
+export const LLM_MODEL_NAME = 'gemini-2.5-flash';
 
 /**
  * LLM provider identifier.

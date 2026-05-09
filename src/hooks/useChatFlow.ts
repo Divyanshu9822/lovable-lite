@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '@/store';
-import { useAuthNavigation } from '@/hooks/useAuthNavigation';
 import { Message, SiteMap } from '@/types';
 import { validateSiteMap } from '@/services/infrastructure/validation';
 
@@ -97,9 +96,6 @@ function createErrorMessage(error: Error): Message {
  */
 export function useChatFlow() {
   const navigate = useNavigate();
-  const { requireAuth } = useAuthNavigation({
-    redirectOnUnauthenticated: false,
-  });
 
   const {
     // Project
@@ -124,10 +120,6 @@ export function useChatFlow() {
    */
   const startSiteGeneration = useCallback(
     async (prompt: string) => {
-      if (!requireAuth()) {
-        return;
-      }
-
       const existingUserMessage = useAppStore
         .getState()
         .messages.find((msg) => msg.type === 'user' && msg.content === prompt);
@@ -216,7 +208,7 @@ export function useChatFlow() {
         setError(error instanceof Error ? error.message : 'An error occurred');
       }
     },
-    [requireAuth, addMessage, setLoading, setError, generateSite, createProjectWithStorage]
+    [addMessage, setLoading, setError, generateSite, createProjectWithStorage]
   );
 
   /**
@@ -224,10 +216,6 @@ export function useChatFlow() {
    */
   const handleSiteEdit = useCallback(
     async (content: string) => {
-      if (!requireAuth()) {
-        return;
-      }
-
       // Add user message
       const userMessage: Message = {
         id: Date.now().toString(),
@@ -282,7 +270,7 @@ export function useChatFlow() {
         setError(error instanceof Error ? error.message : 'An error occurred');
       }
     },
-    [requireAuth, addMessage, updateMessage, setLoading, setError]
+    [addMessage, updateMessage, setLoading, setError]
   );
 
   /**
@@ -292,10 +280,6 @@ export function useChatFlow() {
    */
   const sendMessage = useCallback(
     async (content: string) => {
-      if (!requireAuth()) {
-        return;
-      }
-
       const isOnHomePage = window.location.pathname === '/';
 
       if (isOnHomePage) {
@@ -308,7 +292,6 @@ export function useChatFlow() {
         };
 
         addMessage(userMessage);
-        setLoading(true, 'loading-' + Date.now().toString());
         setError(null);
 
         try {
@@ -318,7 +301,6 @@ export function useChatFlow() {
           navigate(`/project/${tempProject.id}`);
           return;
         } catch (error) {
-          setLoading(false);
           setError(error instanceof Error ? error.message : 'An error occurred');
           throw error;
         }
@@ -334,16 +316,7 @@ export function useChatFlow() {
       // Use edit flow for existing projects
       await handleSiteEdit(content);
     },
-    [
-      requireAuth,
-      startSiteGeneration,
-      handleSiteEdit,
-      addMessage,
-      setLoading,
-      setError,
-      navigate,
-      hasGeneratedSite,
-    ]
+    [startSiteGeneration, handleSiteEdit, addMessage, setError, navigate, hasGeneratedSite]
   );
 
   /**

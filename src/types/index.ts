@@ -194,10 +194,9 @@ export interface EditPlan {
 // Updated Project interface for storage migration
 export interface Project {
   id: string;
-  user_id: string;
   prompt: string;
-  storage_folder?: string; // NEW: Storage location reference
-  plan?: SiteMap; // Keep SiteMap in DB for fast queries
+  storage_folder?: string;
+  plan?: SiteMap;
   created_at: string;
   updated_at: string;
 }

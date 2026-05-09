@@ -7,7 +7,6 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 
 // Import all slice creators
-import { AuthState, createAuthSlice } from '@/store/slices/auth';
 import { UIState, createUISlice } from '@/store/slices/ui';
 import { ProjectsState, createProjectsSlice } from '@/store/slices/projects';
 import { ChatState, createChatSlice } from '@/store/slices/chat';
@@ -30,7 +29,7 @@ import {
 
 // Combined app state interface
 interface AppState
-  extends AuthState,
+  extends
     UIState,
     ProjectsState,
     ChatState,
@@ -47,9 +46,6 @@ interface AppState
 export const useAppStore = create<AppState>()(
   devtools(
     (...args) => ({
-      // Auth slice
-      ...createAuthSlice(...args),
-
       // UI slice
       ...createUISlice(...args),
 
@@ -110,10 +106,8 @@ export const useAppStore = create<AppState>()(
         options: {
           // Group related state for better debugging
           map: {
-            auth: ['user', 'session', 'isAuthenticated', 'loading'],
             ui: [
               'sidebarVisible',
-              'showAuthModal',
               'isCodeEditorCollapsed',
               'showDeployResult',
               'deployResult',
@@ -140,7 +134,6 @@ export const useAppStore = create<AppState>()(
 
 // Export individual slice types for component usage
 export type {
-  AuthState,
   UIState,
   ProjectsState,
   ChatState,
