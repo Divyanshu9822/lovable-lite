@@ -17,31 +17,26 @@ export const useProjectPageLogic = () => {
     hasInitialized,
     isCodeEditorCollapsed,
     toggleCodeEditor,
+    messages,
   } = useAppStore();
 
   const { sendMessage } = useChatFlow();
 
   // Once the project is loaded, decide what to do:
-  //  - head_version_id is null AND messages contains exactly the first user prompt → kick off the initial generation
-  //  - head_version_id is set → state is already restored by initializeProject; nothing to do
+  //  - head_version_id is null  → first generation; use the first persisted user message as the prompt
+  //  - head_version_id is set   → site state was restored by initializeProject; nothing to kick off
   useEffect(() => {
     if (!currentProject || !hasInitialized) return;
     if (projectProcessedRef.current === currentProject.id) return;
     projectProcessedRef.current = currentProject.id;
 
-    if (currentProject.head_version_id) {
-      // Already generated; initializeProject restored site state.
-      return;
-    }
+    if (currentProject.head_version_id) return;
 
-    // No head version yet — first generation. Use the first persisted user
-    // message as the prompt (server created it during POST /api/projects).
-    const { messages } = useAppStore.getState();
     const firstUserMessage = messages.find((m) => m.role === 'user');
     if (firstUserMessage) {
       startGenerationWithPrompt(firstUserMessage.content);
     }
-  }, [currentProject, hasInitialized, startGenerationWithPrompt, projectProcessedRef]);
+  }, [currentProject, hasInitialized, messages, startGenerationWithPrompt, projectProcessedRef]);
 
   const handleToggleCodeEditor = useCallback(() => {
     toggleCodeEditor();

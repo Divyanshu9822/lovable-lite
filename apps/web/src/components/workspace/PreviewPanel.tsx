@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { SiteMap } from '@/types';
 import { ExternalLink, Download, Globe, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
-import { StaticSiteService } from '@/services/core/generation';
 import { useAppStore } from '@/store';
 import { SERVER_BASE_URL, PREVIEW_PORT } from '@/config/constants';
 
@@ -24,6 +23,7 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
   const isEditing = useAppStore((state) => state.isEditing);
   const siteProgress = useAppStore((state) => state.siteProgress);
   const isFullscreen = useAppStore((state) => state.isFullscreen);
+  const syncToPreviewServer = useAppStore((state) => state.syncToPreviewServer);
 
   // Check if any operations are in progress
   const isOperationInProgress = isGeneratingSite || isEditing || siteProgress.stage !== 'complete';
@@ -74,15 +74,10 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
   // iframe reflects new content on its next reload.
   useEffect(() => {
     if (!siteFiles || !siteMap) return;
-    const payload = StaticSiteService.generateSitePayload(siteMap, siteFiles);
-    StaticSiteService.sendToPreviewServer(payload).then((result) => {
-      if (result.success && iframeRef.current) {
-        iframeRef.current.src = iframeSrc;
-      } else if (!result.success) {
-        console.error('Failed to sync site to preview server:', result.error);
-      }
+    syncToPreviewServer(siteMap).then(() => {
+      if (iframeRef.current) iframeRef.current.src = iframeSrc;
     });
-  }, [siteFiles, siteMap, iframeSrc]);
+  }, [siteFiles, siteMap, iframeSrc, syncToPreviewServer]);
 
   const handleDownload = useCallback(() => {
     onDownload?.();

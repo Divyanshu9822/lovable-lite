@@ -21,6 +21,7 @@ function AppContent() {
   const {
     sidebarVisible,
     setSidebarVisible,
+    setCreatingProject,
     clearProject,
     clearChat,
     resetProgress,
@@ -32,7 +33,6 @@ function AppContent() {
   const currentProjectId = isWorkspaceView ? location.pathname.split('/')[2] : undefined;
 
   const handleNewChat = () => {
-    const { setCreatingProject } = useAppStore.getState();
     clearChat();
     clearProject();
     resetProgress();

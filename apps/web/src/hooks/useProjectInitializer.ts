@@ -12,7 +12,15 @@ export function useProjectInitializer() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
 
-  const { hasInitialized, initializeProject, resetProjectState } = useAppStore();
+  const {
+    hasInitialized,
+    initializeProject,
+    resetProjectState,
+    resetProgress,
+    clearFiles,
+    resetSiteState,
+    clearChat,
+  } = useAppStore();
 
   const { startGenerationWithPrompt } = useChatFlow();
 
@@ -30,7 +38,6 @@ export function useProjectInitializer() {
       initializationRef.current = true;
       loadingProjectRef.current = projectId;
 
-      const { resetProgress, clearFiles, resetSiteState, clearChat } = useAppStore.getState();
       clearChat();
       resetProgress();
       clearFiles();
@@ -43,7 +50,16 @@ export function useProjectInitializer() {
         setTimeout(() => navigate('/'), 3000);
       });
     }
-  }, [projectId, hasInitialized, navigate, initializeProject]);
+  }, [
+    projectId,
+    hasInitialized,
+    navigate,
+    initializeProject,
+    clearChat,
+    resetProgress,
+    clearFiles,
+    resetSiteState,
+  ]);
 
   // Whenever the URL projectId changes, reset the per-project guards so the
   // initializer above can re-fire for the new id.
