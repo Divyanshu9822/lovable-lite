@@ -20,7 +20,6 @@ export const ProjectPage = memo(function ProjectPage({ header }: ProjectPageProp
     hasMessages,
     hasGeneratedSite,
     sendMessage,
-    handleRegenerateSection,
     handleDeployToNetlify,
     handleToggleCodeEditor,
   } = useProjectPageLogic();
@@ -80,7 +79,6 @@ export const ProjectPage = memo(function ProjectPage({ header }: ProjectPageProp
             isCodeEditorCollapsed={isCodeEditorCollapsed}
             hasMessages={hasMessages}
             onSendMessage={sendMessage}
-            onRegenerateSection={handleRegenerateSection}
           />
 
           <WorkspacePanel

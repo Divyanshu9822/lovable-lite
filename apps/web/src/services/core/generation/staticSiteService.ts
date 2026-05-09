@@ -1,21 +1,14 @@
 import { SiteMap, MultiPageFiles, GeneratedSitePayload } from '@/types';
+import { API_BASE_URL } from '@/config/constants';
 
-/**
- * Service for generating static site files for the preview server
- */
 export class StaticSiteService {
-  /**
-   * Generate a static site payload from SiteMap and MultiPageFiles
-   * Frontend sends complete files - just use them as-is
-   */
+  /** Build the payload the preview server expects. Files are passed through as-is. */
   static generateSitePayload(siteMap: SiteMap, siteFiles: MultiPageFiles): GeneratedSitePayload {
     const files: { [filename: string]: string } = {};
 
-    // Use the complete files from frontend as-is
     files['style.css'] = siteFiles.globalStyles || '';
     files['script.js'] = siteFiles.globalScripts || '';
 
-    // Use the complete HTML files from frontend as-is
     siteMap.pages.forEach((page) => {
       const filename = page.url === '/' ? 'index.html' : `${page.url.replace('/', '')}.html`;
       const pageFiles = siteFiles.pages[page.id];
@@ -25,18 +18,14 @@ export class StaticSiteService {
     return { files };
   }
 
-  /**
-   * Send the generated site to the preview server
-   */
+  /** POST the payload to the preview server so subsequent iframe loads see new content. */
   static async sendToPreviewServer(
     payload: GeneratedSitePayload
   ): Promise<{ success: boolean; previewUrl?: string; error?: string }> {
     try {
-      const response = await fetch('http://localhost:5001/api/generate-site', {
+      const response = await fetch(`${API_BASE_URL}/generate-site`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
 

@@ -3,13 +3,11 @@ import { useAppStore } from '@/store';
 import { useChatFlow } from '@/hooks/useChatFlow';
 import { useProjectInitializer } from '@/hooks/useProjectInitializer';
 import { useWorkspaceSync } from '@/hooks/useWorkspaceSync';
-import { useSectionUpdateHandler } from '@/hooks/useSectionUpdateHandler';
 import { useDeployment } from '@/hooks/useDeployment';
 
 export const useProjectPageLogic = () => {
   const { projectProcessedRef, startGenerationWithPrompt } = useProjectInitializer();
   const { hasGeneratedSite, hasMessages } = useWorkspaceSync();
-  const { handleRegenerateSection } = useSectionUpdateHandler();
   const { handleDeployToNetlify } = useDeployment();
 
   const {
@@ -57,7 +55,6 @@ export const useProjectPageLogic = () => {
     hasMessages,
     hasGeneratedSite,
     sendMessage,
-    handleRegenerateSection,
     handleDeployToNetlify,
     handleToggleCodeEditor,
   };

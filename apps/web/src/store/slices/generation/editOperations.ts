@@ -112,23 +112,14 @@ export const createEditOperationsSlice: StateCreator<EditOperationsState> = (set
     const state = get() as unknown as EditOperationsDependencies;
     const currentSiteMap = state.siteMap;
 
-    // Prevent unnecessary restoration if we already have the same site loaded
+    // Skip if the same site is already loaded — avoids redundant work on revisits.
     if (
       currentSiteMap?.id === siteMap?.id &&
       currentSiteMap?.pages &&
       currentSiteMap.pages.length > 0
     ) {
-      console.log('Skipping restoration - same site already loaded');
       return;
     }
-
-    console.log('Restoring site state from files:', {
-      hasFiles: !!(Object.keys(siteFiles.pages).length > 0),
-      siteMap: !!siteMap,
-      hasPlaceholders:
-        Object.values(siteFiles.pages).some((page) => hasPlaceholders(page)) ||
-        hasPlaceholders({ html: '', css: siteFiles.globalStyles, js: siteFiles.globalScripts }),
-    });
 
     if (Object.keys(siteFiles.pages).length > 0 && siteMap) {
       let restoredSiteMap: SiteMap;
@@ -249,22 +240,13 @@ export const createEditOperationsSlice: StateCreator<EditOperationsState> = (set
           sharedNavbar: restoredNavbar,
           sharedFooter: restoredFooter,
         };
-
-        console.log(
-          'Site state restored from placeholders:',
-          restoredPages.length,
-          'pages with sections'
-        );
       } else {
-        // Legacy: When we have a site map but no placeholders, use the provided site map as-is
+        // No placeholders to splice in — use the supplied site map as-is.
         restoredSiteMap = siteMap;
-        console.log('Site state restored with legacy site map');
       }
 
       state.setSiteMap(restoredSiteMap);
       state.setSiteFiles(siteFiles);
-      // Don't automatically select a file - let the user choose
-      // state.setSelectedFile('html', restoredSiteMap.pages[0]?.id);
       state.setEditing(false);
       state.setSiteProgress({
         stage: 'complete',
@@ -275,37 +257,17 @@ export const createEditOperationsSlice: StateCreator<EditOperationsState> = (set
         currentPageProgress: { current: 0, total: 0 },
       });
 
-      // Auto-sync to preview server after restoration
-      state
-        .getComposedSiteFiles(restoredSiteMap)
-        .then(() => {
-          console.log('🔄 Site restored and synced to preview server');
-        })
-        .catch((error) => {
-          console.warn('Failed to sync restored site to preview server:', error);
-        });
+      state.getComposedSiteFiles(restoredSiteMap).catch((error) => {
+        console.error('Failed to sync restored site to preview server:', error);
+      });
     } else {
-      // If no files or site map, reset to empty state
       if (siteMap) {
         state.setSiteMap(siteMap);
-
-        // Auto-sync to preview server if we have a site map
-        state
-          .getComposedSiteFiles(siteMap)
-          .then(() => {
-            console.log('🔄 Site map loaded and synced to preview server');
-          })
-          .catch((error) => {
-            console.warn('Failed to sync site map to preview server:', error);
-          });
+        state.getComposedSiteFiles(siteMap).catch((error) => {
+          console.error('Failed to sync site map to preview server:', error);
+        });
       }
       state.setSiteFiles(siteFiles);
-      // Don't automatically select a file - let the user choose
-      // if (siteMap && siteMap.pages[0]) {
-      //   state.setSelectedFile('html', siteMap.pages[0].id);
-      // } else {
-      //   state.setSelectedFile('html');
-      // }
       state.setEditing(false);
       state.setSiteProgress({
         stage: 'planning',

@@ -42,17 +42,6 @@ export function EditorAndPreviewPanel({
     [setSelectedFile]
   );
 
-  const handleCodeUpdate = useCallback(
-    (newCode: string) => {
-      if (!selectedFile) return;
-
-      // For now, we'll handle updates through the store
-      // In a full implementation, you'd want to update specific sections or page content
-      console.log('Code update for site:', selectedFile, newCode);
-    },
-    [selectedFile]
-  );
-
   const editorContent = useMemo(() => {
     if (!selectedFile || !siteFiles) return '';
 
@@ -153,11 +142,7 @@ export function EditorAndPreviewPanel({
         {/* Code Editor */}
         <div className="flex-1 bg-[#0e0e0e]">
           {selectedFile ? (
-            <CodeEditor
-              language={editorLanguage}
-              value={editorContent}
-              onChange={handleCodeUpdate}
-            />
+            <CodeEditor language={editorLanguage} value={editorContent} />
           ) : (
             <div className="h-full flex items-center justify-center text-[#858585] font-mono">
               <div className="text-center">

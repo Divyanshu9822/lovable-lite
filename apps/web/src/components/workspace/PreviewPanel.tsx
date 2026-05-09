@@ -3,6 +3,7 @@ import { SiteMap } from '@/types';
 import { ExternalLink, Download, Globe, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
 import { StaticSiteService } from '@/services/core/generation';
 import { useAppStore } from '@/store';
+import { SERVER_BASE_URL, PREVIEW_PORT } from '@/config/constants';
 
 interface PreviewPanelProps {
   siteMap: SiteMap;
@@ -33,10 +34,7 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
   }, [siteMap.pages, currentUrl]);
 
   // Generate the iframe source URL for the local server
-  const iframeSrc = useMemo(() => {
-    const baseUrl = 'http://localhost:5001';
-    return `${baseUrl}${currentUrl}`;
-  }, [currentUrl]);
+  const iframeSrc = useMemo(() => `${SERVER_BASE_URL}${currentUrl}`, [currentUrl]);
 
   // Handle URL input changes
   const handleUrlChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -53,18 +51,11 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
         const pageExists = siteMap.pages.some((p) => p.url === inputUrl);
 
         if (pageExists) {
-          lastManualUrlRef.current = inputUrl; // Track manual navigation
+          lastManualUrlRef.current = inputUrl;
           setCurrentUrl(inputUrl);
           setInputValue(inputUrl);
         } else {
-          // If URL doesn't exist, revert to current URL
           setInputValue(currentUrl);
-
-          // Show available routes in console for developer feedback
-          console.log(
-            'Available routes:',
-            siteMap.pages.map((p) => p.url)
-          );
         }
       }
     },
@@ -79,37 +70,23 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
     }
   }, [iframeSrc]);
 
-  // Sync files to local server when site data changes
+  // Push the latest files to the preview server whenever they change so the
+  // iframe reflects new content on its next reload.
   useEffect(() => {
-    if (siteFiles && siteMap) {
-      try {
-        const payload = StaticSiteService.generateSitePayload(siteMap, siteFiles);
-        StaticSiteService.sendToPreviewServer(payload).then((result) => {
-          if (result.success) {
-            console.log('Site synced to preview server');
-            // Refresh iframe after successful sync
-            if (iframeRef.current) {
-              iframeRef.current.src = iframeSrc;
-            }
-          } else {
-            console.warn('Failed to sync site to preview server:', result.error);
-          }
-        });
-      } catch (error) {
-        console.warn('Background sync failed:', error);
+    if (!siteFiles || !siteMap) return;
+    const payload = StaticSiteService.generateSitePayload(siteMap, siteFiles);
+    StaticSiteService.sendToPreviewServer(payload).then((result) => {
+      if (result.success && iframeRef.current) {
+        iframeRef.current.src = iframeSrc;
+      } else if (!result.success) {
+        console.error('Failed to sync site to preview server:', result.error);
       }
-    }
+    });
   }, [siteFiles, siteMap, iframeSrc]);
 
-  // Handle download
   const handleDownload = useCallback(() => {
-    if (onDownload) {
-      onDownload();
-    } else {
-      // Fallback download - just trigger the passed download function
-      console.log('Download triggered for current page:', currentPage?.title);
-    }
-  }, [onDownload, currentPage]);
+    onDownload?.();
+  }, [onDownload]);
 
   // Handle deploy
   const handleDeploy = useCallback(() => {
@@ -125,14 +102,13 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
     }
   }, [onFullscreen]);
 
-  // Handle navigation messages from iframe (server-injected script)
+  // The server injects a tiny script into preview HTML that postMessages
+  // every navigation back to us. Mirror it in the URL bar without re-driving
+  // the iframe (which would re-trigger the sync effect).
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (event.data.type === 'navigate' && event.data.url) {
-        const newUrl = event.data.url;
-        console.log('Navigation detected:', newUrl);
-        // Only update UI state, don't change currentUrl to avoid triggering effects
-        setInputValue(newUrl);
+        setInputValue(event.data.url);
       }
     };
 
@@ -175,7 +151,7 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
                 <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
                 <div className="absolute inset-0 w-1.5 h-1.5 bg-white rounded-full animate-ping opacity-75"></div>
               </div>
-              <span>5001</span>
+              <span>{PREVIEW_PORT}</span>
             </div>
 
             <input
@@ -192,7 +168,7 @@ export function PreviewPanel({ siteMap, onDownload, onDeploy, onFullscreen }: Pr
           <div className="flex items-center gap-1">
             {/* Open in new tab - Simple anchor tag */}
             <a
-              href={isOperationInProgress ? undefined : 'http://localhost:5001/'}
+              href={isOperationInProgress ? undefined : `${SERVER_BASE_URL}/`}
               target="_blank"
               rel="noopener noreferrer"
               className={`p-1.5 transition-colors rounded inline-flex items-center justify-center ${

@@ -1,8 +1,5 @@
-import { LLM_MODEL_NAME } from '@/config/constants';
+import { API_BASE_URL, LLM_MODEL_NAME } from '@/config/constants';
 
-/**
- * Configuration options for generating content
- */
 export interface GenerateContentOptions {
   systemInstruction: string;
   prompt: string;
@@ -10,7 +7,7 @@ export interface GenerateContentOptions {
   modelName?: string;
 }
 
-const API_BASE = 'http://localhost:5001/api/llm';
+const LLM_ENDPOINT = `${API_BASE_URL}/llm`;
 
 /**
  * Calls the local server's LLM proxy. The Gemini API key lives server-side only.
@@ -23,7 +20,7 @@ export async function generateContent(options: GenerateContentOptions): Promise<
     modelName = LLM_MODEL_NAME,
   } = options;
 
-  const res = await fetch(`${API_BASE}/generate`, {
+  const res = await fetch(`${LLM_ENDPOINT}/generate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ systemInstruction, prompt, responseMimeType, modelName }),

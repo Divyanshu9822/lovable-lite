@@ -48,20 +48,17 @@ export const createFilesSlice: StateCreator<FilesState> = (set, get) => ({
   },
 
   getComposedSiteFiles: async (siteMap: SiteMap) => {
-    if (!siteMap) {
-      throw new Error('No site map available');
-    }
+    if (!siteMap) throw new Error('No site map available');
 
     const composedFiles = await composeSite(siteMap);
     set({ siteFiles: composedFiles });
 
-    // Auto-sync to preview server after composing files
+    // Best-effort sync to the preview server. Failure here does not break
+    // the generation flow; the user can still see/edit files in the app.
     try {
-      const { syncToPreviewServer } = get();
-      await syncToPreviewServer(siteMap);
+      await get().syncToPreviewServer(siteMap);
     } catch (error) {
-      console.warn('Failed to sync to preview server:', error);
-      // Don't throw - this shouldn't break the main flow
+      console.error('Failed to sync to preview server:', error);
     }
 
     return composedFiles;
@@ -69,24 +66,16 @@ export const createFilesSlice: StateCreator<FilesState> = (set, get) => ({
 
   syncToPreviewServer: async (siteMap: SiteMap) => {
     const { siteFiles } = get();
-
-    if (!siteFiles || !siteMap) {
-      console.warn('Cannot sync to preview server: missing siteFiles or siteMap');
-      return;
-    }
+    if (!siteFiles || !siteMap) return;
 
     try {
       const payload = StaticSiteService.generateSitePayload(siteMap, siteFiles);
       const result = await StaticSiteService.sendToPreviewServer(payload);
-
-      if (result.success) {
-        console.log('✅ Preview server synced successfully');
-      } else {
-        console.warn('⚠️ Preview server sync failed:', result.error);
+      if (!result.success) {
+        console.error('Preview server sync failed:', result.error);
       }
     } catch (error) {
-      console.warn('⚠️ Preview server sync error:', error);
-      // Don't throw - preview server might not be running
+      console.error('Preview server sync error:', error);
     }
   },
 

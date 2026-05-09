@@ -14,11 +14,10 @@ import type {
 } from '@onyx/shared';
 import type { MultiPageFiles } from '@/types';
 import { convertToStorageFormat, convertFromStorageFormat } from '@/services/core';
-
-const API_BASE = 'http://localhost:5001/api';
+import { API_BASE_URL } from '@/config/constants';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
   });

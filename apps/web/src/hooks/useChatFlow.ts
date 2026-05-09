@@ -231,10 +231,7 @@ export function useChatFlow() {
   const startGenerationWithPrompt = useCallback(
     async (prompt: string) => {
       const state = useAppStore.getState();
-      if (state.isLoading || state.isGeneratingSite) {
-        console.log('Generation already in progress, skipping duplicate call');
-        return;
-      }
+      if (state.isLoading || state.isGeneratingSite) return;
       await startSiteGeneration(prompt);
     },
     [startSiteGeneration]

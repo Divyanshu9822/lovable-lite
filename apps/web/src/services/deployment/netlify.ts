@@ -81,7 +81,7 @@ export async function deployToNetlify(files: EditorFile[]): Promise<DeployResult
           errorMessage = errorData.message;
         }
       } catch (parseError) {
-        console.warn('Failed to parse error response:', parseError);
+        console.error('Failed to parse error response:', parseError);
       }
 
       return {

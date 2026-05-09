@@ -110,14 +110,9 @@ export const createSiteGenerationSlice: StateCreator<
 
     // Then sync to preview server
     const state = get() as unknown as SiteGenerationDependencies;
-    state
-      .getComposedSiteFiles(updatedSiteMap)
-      .then(() => {
-        console.log('🔄 Section updated and synced to preview server');
-      })
-      .catch((error) => {
-        console.warn('Failed to sync section update to preview server:', error);
-      });
+    state.getComposedSiteFiles(updatedSiteMap).catch((error) => {
+      console.error('Failed to sync section update to preview server:', error);
+    });
   },
 
   hasGeneratedSite: () => {
@@ -126,13 +121,10 @@ export const createSiteGenerationSlice: StateCreator<
   },
 
   restoreSiteStateFromPlan: (siteMap: SiteMap) => {
-    // Get dependencies from combined store
     const state = get() as unknown as SiteGenerationDependencies;
 
     set({ siteMap });
 
-    // Don't automatically select a file - let the user choose
-    // state.setSelectedFile({ type: 'html', pageId: siteMap.pages[0]?.id });
     state.setEditing(false);
     state.setGeneratingSite(false);
     state.setSiteProgress({
@@ -144,10 +136,8 @@ export const createSiteGenerationSlice: StateCreator<
       currentPageProgress: { current: 0, total: 0 },
     });
 
-    // Compose site files and auto-sync to preview server
     state.getComposedSiteFiles(siteMap).then((composedFiles) => {
       state.setSiteFiles(composedFiles);
-      console.log('🔄 Project restored and synced to preview server');
     });
   },
 

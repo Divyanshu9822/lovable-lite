@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { MessageBubble } from '@/components/chat/MessageBubble';
-import { Message, MultiPageGenerationProgress } from '@/types';
+import type { Message, MultiPageGenerationProgress } from '@/types';
 
 interface ChatMessagesProps {
   messages: Message[];
@@ -23,7 +23,6 @@ interface ChatMessagesProps {
   };
   isEditing?: boolean;
   hasMessages: boolean;
-  onRegenerateSection: (sectionId: string) => void;
   messagesEndRef: React.RefObject<HTMLDivElement>;
 }
 
@@ -35,31 +34,27 @@ export const ChatMessages = memo(function ChatMessages({
   editProgress,
   isEditing = false,
   hasMessages,
-  onRegenerateSection,
   messagesEndRef,
 }: ChatMessagesProps) {
   return (
     <div className="flex-1 overflow-y-auto">
       <div className="p-6 space-y-6 bg-onyx-bg-primary">
         {messages.map((message) => {
-          const shouldShowSiteProgress = message.id === currentLoadingMessageId && siteProgress;
-          const shouldShowEditProgress =
-            message.id === currentLoadingMessageId && isEditing && editProgress;
-
+          const isLoadingThisMessage = message.id === currentLoadingMessageId;
           return (
             <MessageBubble
               key={message.id}
               message={message}
-              siteProgress={shouldShowSiteProgress ? siteProgress : undefined}
-              editProgress={shouldShowEditProgress ? editProgress : undefined}
-              isEditing={!!shouldShowEditProgress}
-              onRegenerateSection={onRegenerateSection}
+              siteProgress={isLoadingThisMessage ? siteProgress : undefined}
+              editProgress={isLoadingThisMessage && isEditing ? editProgress : undefined}
+              isEditing={isLoadingThisMessage && isEditing && !!editProgress}
             />
           );
         })}
 
-        {/* Loading indicator */}
-        {isLoading && !currentLoadingMessageId && (
+        {/* Generic loading bubble — shown when a turn is in flight but no
+            corresponding assistant message has been persisted yet. */}
+        {isLoading && (
           <div className="flex justify-start">
             <div className="flex items-start gap-3 max-w-full w-full">
               <div className="bg-onyx-surface p-4 rounded-2xl rounded-tl-md shadow-sm border border-onyx-border">
@@ -80,25 +75,6 @@ export const ChatMessages = memo(function ChatMessages({
                   </span>
                 </div>
               </div>
-            </div>
-          </div>
-        )}
-
-        {/* Placeholder loading message */}
-        {currentLoadingMessageId && !messages.some((m) => m.id === currentLoadingMessageId) && (
-          <div className="flex justify-start">
-            <div className="flex items-start gap-3 max-w-full w-full">
-              <MessageBubble
-                message={{
-                  id: currentLoadingMessageId,
-                  type: 'assistant',
-                  content: '',
-                  timestamp: new Date(),
-                }}
-                siteProgress={siteProgress}
-                editProgress={editProgress}
-                isEditing={!!editProgress}
-              />
             </div>
           </div>
         )}

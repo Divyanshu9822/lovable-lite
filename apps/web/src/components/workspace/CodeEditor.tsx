@@ -1,15 +1,16 @@
-import React, { memo } from 'react';
+import { memo } from 'react';
 import Editor from '@monaco-editor/react';
 
 interface CodeEditorProps {
   language: string;
   value: string;
-  onChange: (value: string) => void;
+  /** Optional. When omitted, the editor is read-only. */
+  onChange?: (value: string) => void;
 }
 
 export const CodeEditor = memo(function CodeEditor({ language, value, onChange }: CodeEditorProps) {
   const handleEditorChange = (value: string | undefined) => {
-    onChange(value || '');
+    onChange?.(value ?? '');
   };
 
   const editorOptions = {

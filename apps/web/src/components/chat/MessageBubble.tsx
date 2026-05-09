@@ -26,7 +26,6 @@ interface MessageBubbleProps {
     }>;
   };
   isEditing?: boolean;
-  onRegenerateSection?: (sectionId: string) => void;
 }
 
 // Memoized user message component
