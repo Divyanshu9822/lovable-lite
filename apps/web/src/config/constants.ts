@@ -10,11 +10,18 @@ const envInt = (raw: string | undefined, fallback: number): number => {
 
 // ===== Server endpoints =====
 
-/** Base URL of the local server (Express). */
+/**
+ * Origin of the Express server — used only for the preview iframe src.
+ * For remote self-hosting set VITE_SERVER_BASE=http://yourhost:5001 and rebuild.
+ */
 export const SERVER_BASE_URL = import.meta.env.VITE_SERVER_BASE ?? 'http://localhost:5001';
 
-/** Root URL for the JSON API. */
-export const API_BASE_URL = `${SERVER_BASE_URL}/api`;
+/**
+ * Root URL for all JSON API fetch calls.
+ * Always a relative path so it works via the Vite dev proxy and the nginx proxy in Docker
+ * without baking a hostname into the bundle.
+ */
+export const API_BASE_URL = '/api';
 
 // ===== LLM call tuning (frontend retry behavior) =====
 

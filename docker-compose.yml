@@ -1,0 +1,29 @@
+services:
+  server:
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+    container_name: onyx-server
+    ports:
+      - "${SERVER_PORT:-5001}:5001"
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?GEMINI_API_KEY is required — set it in .env}
+      DATA_DIR: /data
+      PORT: 5001
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_SERVER_BASE: ${VITE_SERVER_BASE:-http://localhost:5001}
+        VITE_NETLIFY_TOKEN: ${VITE_NETLIFY_TOKEN:-}
+    container_name: onyx-web
+    ports:
+      - "${WEB_PORT:-3000}:80"
+    depends_on:
+      - server
+    restart: unless-stopped

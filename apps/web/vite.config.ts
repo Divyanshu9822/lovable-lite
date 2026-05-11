@@ -46,6 +46,7 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      // More-specific rule first — Netlify API passthrough for the deploy button.
       '/api/netlify': {
         target: 'https://api.netlify.com',
         changeOrigin: true,
@@ -53,6 +54,12 @@ export default defineConfig({
         headers: {
           'User-Agent': 'Vite-Proxy-Client',
         },
+      },
+      // General API proxy — forwards /api/* to the local Express server.
+      // Keeps API_BASE_URL as a relative path in both dev and Docker.
+      '/api': {
+        target: 'http://localhost:5001',
+        changeOrigin: true,
       },
     },
   },
